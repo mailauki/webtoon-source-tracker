@@ -146,7 +146,7 @@ export function AccountSync({
   }
 
   return (
-    <div className="grid gap-3 rounded-2xl bg-card p-4">
+    <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="sync_direction" className="sr-only">
           Sync direction

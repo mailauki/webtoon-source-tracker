@@ -265,7 +265,7 @@ export default async function LibraryPage() {
               {unpushedToAniList}{" "}
               {unpushedToAniList === 1 ? "title isn't" : "titles aren't"} on
               AniList yet. Refreshing only brings titles in —{" "}
-              <Link href="/settings#copy-between-sites" className="font-semibold text-primary">
+              <Link href="/settings/copy-between-sites" className="font-semibold text-primary">
                 copy them to AniList
               </Link>{" "}
               from Settings.
@@ -277,7 +277,7 @@ export default async function LibraryPage() {
               {duplicateCount}{" "}
               {duplicateCount === 1 ? "title may be" : "titles may be"} in your
               library twice, once from each site.{" "}
-              <Link href="/settings#duplicates" className="font-semibold text-primary">
+              <Link href="/settings/duplicates" className="font-semibold text-primary">
                 Review
               </Link>
             </p>

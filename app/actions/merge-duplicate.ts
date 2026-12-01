@@ -32,6 +32,7 @@ export async function mergeDuplicate(
 
   revalidatePath("/library");
   revalidatePath("/settings");
+  revalidatePath("/settings/duplicates");
   revalidatePath(`/entry/${result.entryId}`);
   return result;
 }

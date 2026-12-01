@@ -47,6 +47,7 @@ export async function dismissDuplicate(
 
   revalidatePath("/library");
   revalidatePath("/settings");
+  revalidatePath("/settings/duplicates");
   revalidatePath("/entry/[id]", "page");
   return { ok: true };
 }

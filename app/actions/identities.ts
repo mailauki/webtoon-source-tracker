@@ -129,42 +129,27 @@ export async function unlinkProvider(
 }
 
 /**
- * Add a password to an account created through OAuth, so the user gains an
- * email/password login (and with it, password recovery).
+ * Email the signed-in user a password reset link.
+ *
+ * The address comes from the session, never the form, so this can only ever
+ * mail the account's own inbox. The link runs through the same recovery flow
+ * as the public "Forgot password" page (/auth/confirm → /auth/reset-password,
+ * where updateUser sets the new password) — which also works for an account
+ * made with Google or Discord: following the link sets its first password.
  */
-export async function setPassword(
-  _prev: IdentityState,
-  formData: FormData,
-): Promise<IdentityState> {
+export async function sendPasswordReset(): Promise<IdentityState> {
   await verifySession();
-
-  const parsed = z
-    .object({
-      password: z.string().min(8, "Password must be at least 8 characters."),
-      confirm: z.string(),
-    })
-    .refine((v) => v.password === v.confirm, {
-      message: "Passwords do not match.",
-      path: ["confirm"],
-    })
-    .safeParse({
-      password: formData.get("password"),
-      confirm: formData.get("confirm"),
-    });
-
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
-  }
-
   const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({
-    password: parsed.data.password,
-  });
-
-  if (error) {
-    return { error: error.message };
+  const { data } = await supabase.auth.getClaims();
+  const email = data?.claims?.email;
+  if (typeof email !== "string" || !email) {
+    return { error: "Your account has no email address to send a link to." };
   }
 
-  revalidatePath("/settings");
-  return { message: "Password set. You can now sign in with your email too." };
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteUrl()}/auth/confirm?type=recovery&next=/auth/reset-password`,
+  });
+  if (error) return { error: error.message };
+
+  return { message: `A reset link is on its way to ${email}.` };
 }

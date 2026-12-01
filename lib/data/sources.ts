@@ -74,3 +74,17 @@ export async function getRemovalRules() {
     .order("created_at");
   return data ?? [];
 }
+
+/**
+ * Titles per source id, from a shelf already in hand. getLibrary has screened
+ * out adult titles for a viewer who hides them, so those go uncounted.
+ */
+export function countTitlesBySource(
+  library: { entry_sources: { sources: { id: number } | null }[] }[],
+): Record<number, number> {
+  const counts: Record<number, number> = {};
+  for (const es of library.flatMap((e) => e.entry_sources)) {
+    if (es.sources) counts[es.sources.id] = (counts[es.sources.id] ?? 0) + 1;
+  }
+  return counts;
+}

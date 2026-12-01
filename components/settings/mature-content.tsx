@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 
 import { saveLibraryPrefs } from "@/app/actions/library-prefs";
-import { rowClass, Switch } from "@/components/grouped-list";
+import { ListItem } from "konsta/react";
+
+import { Switch } from "@/components/grouped-list";
 
 /**
  * The include/exclude switch for adult titles.
@@ -64,28 +66,28 @@ export function MatureContent({
   const effectivelyHidden = locked || hidden;
 
   return (
-    <div className={rowClass}>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-semibold">
-          {effectivelyHidden ? "Adult titles are hidden" : "Adult titles are shown"}
-        </span>
-        <span className="text-[13px] leading-[18px] text-muted-foreground">
-          {locked
-            ? "Confirm you are 18 or over above to change this."
-            : hidden
-              ? "They stay out of your library, your collections and the category pages."
-              : "Everything MyAnimeList rates as adult appears wherever it normally would."}
-        </span>
-      </div>
-      {pending ? (
-        <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
-      ) : null}
-      <Switch
-        on={effectivelyHidden}
-        label="Hide adult titles"
-        onClick={toggle}
-        disabled={pending || locked}
-      />
-    </div>
+    <ListItem
+      title={effectivelyHidden ? "Adult titles are hidden" : "Adult titles are shown"}
+      footer={
+        locked
+          ? "Confirm you are 18 or over above to change this."
+          : hidden
+            ? "They stay out of your library, your collections and the category pages."
+            : "Everything MyAnimeList rates as adult appears wherever it normally would."
+      }
+      after={
+        <div className="flex items-center gap-2">
+          {pending ? (
+            <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
+          ) : null}
+          <Switch
+            on={effectivelyHidden}
+            label="Hide adult titles"
+            onClick={toggle}
+            disabled={pending || locked}
+          />
+        </div>
+      }
+    />
   );
 }

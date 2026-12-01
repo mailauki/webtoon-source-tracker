@@ -11,7 +11,7 @@ export function ThemeProvider({
   return (
     <NextThemesProvider {...props}>
       <KonstaProvider theme="ios">
-				<App>
+				<App theme="ios">
 					{children}
 				</App>
 			</KonstaProvider>

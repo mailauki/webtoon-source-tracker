@@ -1,12 +1,8 @@
 "use client";
 
-import { useSyncExternalStore, useTransition } from "react";
-import { useTheme } from "next-themes";
-import { toast } from "sonner";
-
-import { saveTheme } from "@/app/actions/theme";
-import { ACCOUNT_THEME_KEY } from "@/components/theme-default";
+import { useThemeChoice } from "@/components/use-theme-choice";
 import { cn } from "@/lib/utils";
+import { Segmented, SegmentedButton } from "konsta/react";
 
 const OPTIONS = [
   { value: "system", label: "System" },
@@ -14,42 +10,19 @@ const OPTIONS = [
   { value: "dark", label: "Dark" },
 ] as const;
 
-const noop = () => () => {};
-
 /**
  * The theme section on /settings.
  *
- * Unlike the app-bar toggle, which only changes this device, a pick here is
- * also saved to the account and applied on every device that hasn't picked
- * its own there (see ThemeDefault).
+ * The same choice as the header's theme button (see useThemeChoice): a pick
+ * in either applies here at once, is saved to the account, and shows in the
+ * other.
  */
 export function ThemePreference({ saved }: { saved: string | null }) {
-  const { theme, setTheme } = useTheme();
-  const [pending, startTransition] = useTransition();
-
-  // next-themes only knows the theme in the browser; until then show the
-  // account's choice so the server and client render the same thing.
-  const mounted = useSyncExternalStore(
-    noop,
-    () => true,
-    () => false,
-  );
-  const current = mounted ? theme : (saved ?? "system");
-
-  function pick(value: string) {
-    setTheme(value);
-    // This device now follows the account again (see ThemeDefault).
-    try {
-      localStorage.setItem(ACCOUNT_THEME_KEY, value);
-    } catch {}
-    startTransition(async () => {
-      const { error } = await saveTheme(value);
-      if (error) toast.error(error);
-    });
-  }
+  const { current, pick, pending } = useThemeChoice({ saveToAccount: true, saved });
 
   return (
-    <div
+		<>
+    {/* <div
       role="radiogroup"
       aria-label="Theme"
       className="inline-flex shrink-0 gap-0.5 rounded-[10px] bg-secondary p-0.5"
@@ -72,6 +45,21 @@ export function ThemePreference({ saved }: { saved: string | null }) {
           {label}
         </button>
       ))}
-    </div>
+    </div> */}
+		<Segmented strong rounded aria-label="Theme">
+			{OPTIONS.map(({ value, label }) => (
+				<SegmentedButton
+          key={value}
+          aria-checked={current === value}
+          disabled={pending}
+          onClick={() => pick(value)}
+          active={current === value}
+					
+          >
+            <span className="px-4">{label}</span>
+          </SegmentedButton>
+			))}
+        </Segmented>
+		</>
   );
 }

@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 /**
  * The design's inset-grouped list, as plain markup: a titled section, a
  * rounded card that holds rows, and the row itself. Server-safe, so both the
- * entry page and its client editors can use it.
+ * entry page and its client editors can use it — which is why this is not
+ * built on Konsta: its components read React context, so they can't render
+ * in a server component (Settings uses Konsta's lists in its client body).
  */
 export function Section({
   title,
