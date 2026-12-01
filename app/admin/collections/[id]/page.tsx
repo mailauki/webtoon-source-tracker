@@ -1,12 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import { BackLink } from "@/components/grouped-list";
 import { CuratedItemList } from "@/components/admin/curated-item-list";
 import { CuratedTitlePicker } from "@/components/admin/curated-title-picker";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   getCuratedCollectionForAdmin,
   searchCatalogTitles,
@@ -72,19 +70,14 @@ export default async function AdminCollectionPage({
       // form, not a button, so it stays with the results it filters.
       secondaryRow={
         <div className="flex items-center justify-between gap-2">
-          <Button asChild variant="ghost" size="sm" className="rounded-pill text-muted-foreground">
-            <Link href="/admin/collections">
-              <ArrowLeft data-icon="inline-start" />
-              Collections
-            </Link>
-          </Button>
+          <BackLink href="/admin/collections" label="Collections" />
         </div>
       }
     >
     <div className="grid gap-6">
-      <div className="grid gap-1">
+      <div className="grid gap-1 px-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-display text-2xl font-bold tracking-tight">
+          <h1 className="text-[34px] font-bold leading-[41px] text-balance">
             {collection.name}
           </h1>
           {collection.isActive ? null : (
@@ -96,7 +89,7 @@ export default async function AdminCollectionPage({
             {collection.description}
           </p>
         ) : null}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] leading-[18px] text-muted-foreground">
           /discover/collection/{collection.slug} · {collection.items.length}{" "}
           {collection.items.length === 1 ? "title" : "titles"}
         </p>
@@ -110,7 +103,7 @@ export default async function AdminCollectionPage({
       />
 
       <section className="grid gap-3">
-        <h2 className="font-display text-base font-bold">On this shelf</h2>
+        <h2 className="px-1 text-xl font-semibold leading-[25px]">On this shelf</h2>
         <CuratedItemList
           collectionId={collection.id}
           items={collection.items}

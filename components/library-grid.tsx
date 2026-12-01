@@ -375,13 +375,10 @@ export function LibraryGrid({
       <div
         className={
           layout === "row"
-            ? // One column. The row carries its own internal columns — cover,
-              // text, stat strip — so the list is a stack, not a grid.
-              "grid gap-2"
-            : // Fewer, wider columns than the old bare-cover grid: the card now
-              // carries a title, a chip row and a stat strip over the art, and
-              // at 8-across none of them had the width to be legible.
-              "grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            ? // One inset-grouped block: the rows paint only their ground, and
+              // the list supplies the radius and the hairlines between them.
+              "divide-y divide-border overflow-hidden rounded-2xl"
+            : "grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5"
         }
       >
         {ordered.map((entry) => (

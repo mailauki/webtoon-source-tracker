@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { PullToRefresh } from "@/components/pull-to-refresh";
+import { TabNav } from "@/components/tab-nav";
 import { ThemeDefault } from "@/components/theme-default";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -154,12 +155,12 @@ function ShellFrame({
           PullToRefresh measures the sticky row rather than taking an offset. */}
       <PullToRefresh />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 mt-15">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 mt-15 pb-20 md:pb-6">
         {children}
       </main>
 
       {profile !== undefined ? (
-        <footer className="border-t border-border px-4 py-6">
+        <footer className="border-t border-border px-4 py-6 md:block hidden">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <p>Signed in as {profile?.display_name ?? "your account"}</p>
             <nav className="flex gap-4">
@@ -173,6 +174,8 @@ function ShellFrame({
           </div>
         </footer>
       ) : null}
+
+      <TabNav />
     </div>
   );
 }

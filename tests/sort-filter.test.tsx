@@ -59,15 +59,9 @@ function setup(sort: Sort = DEFAULT_SORT) {
 const visibleIds = () =>
   screen.queryAllByTestId("entry").map((n) => Number(n.textContent));
 
-/**
- * Opens the filter menu and steps into its Sort submenu.
- *
- * Sort used to have a trigger of its own; it is one branch of the single
- * filter menu now, so getting to an option is two clicks rather than one.
- */
+/** Opens the filter sheet, where the sort is two chip groups. */
 async function openMenu() {
   await userEvent.click(screen.getByRole("button", { name: /^Filters:/ }));
-  await userEvent.click(await screen.findByRole("menuitem", { name: /^Sort/ }));
 }
 
 // Vitest does not enable RTL's auto-cleanup.
@@ -76,20 +70,19 @@ beforeEach(() => saveLibraryPrefs.mockClear());
 
 describe("the sort menu", () => {
   // A grid of covers gives no other clue as to how it is ordered, so the
-  // order has to be readable without opening the submenu. It moved from a
-  // dedicated trigger to the Sort row of the one filter menu.
-  it("names the current order on the menu row", async () => {
+  // sheet shows the active key and direction as chosen chips.
+  it("shows the current order as the chosen chips", async () => {
     setup({ key: "added", direction: "asc" });
-    await userEvent.click(screen.getByRole("button", { name: /^Filters:/ }));
+    await openMenu();
 
-    const row = await screen.findByRole("menuitem", { name: /^Sort/ });
-    expect(row).toHaveTextContent("Oldest");
+    expect(screen.getByRole("radio", { name: "Date added" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Oldest first/ })).toBeChecked();
   });
 
   it("reorders the grid when a key is chosen", async () => {
     setup();
     await openMenu();
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Title" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Title" }));
 
     // Title, descending: Gamma, Beta, Alpha.
     expect(visibleIds()).toEqual([3, 1, 2]);
@@ -101,7 +94,7 @@ describe("the sort menu", () => {
 
     await openMenu();
     await userEvent.click(
-      screen.getByRole("menuitemradio", { name: /Oldest first/ }),
+      screen.getByRole("radio", { name: /Oldest first/ }),
     );
     expect(visibleIds()).toEqual([1, 3, 2]);
   });
@@ -112,7 +105,7 @@ describe("the sort menu", () => {
     setup({ key: "updated", direction: "asc" });
     await openMenu();
     await userEvent.click(
-      screen.getByRole("menuitemradio", { name: "Date added" }),
+      screen.getByRole("radio", { name: "Date added" }),
     );
 
     expect(saveLibraryPrefs).toHaveBeenCalledWith({ sort: "added:asc" });
@@ -124,7 +117,7 @@ describe("the sort menu", () => {
     await openMenu();
     // "Ascending" would leave the user to work out which end of a date it is.
     expect(
-      screen.getByRole("menuitemradio", { name: /A–Z first/ }),
+      screen.getByRole("radio", { name: /A–Z first/ }),
     ).toBeInTheDocument();
   });
 
@@ -132,7 +125,7 @@ describe("the sort menu", () => {
     setup();
     await openMenu();
     await userEvent.click(
-      screen.getByRole("menuitemradio", { name: "Progress" }),
+      screen.getByRole("radio", { name: "Progress" }),
     );
     expect(saveLibraryPrefs).toHaveBeenCalledWith({ sort: "progress:desc" });
   });

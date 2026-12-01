@@ -1,13 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import { BackLink } from "@/components/grouped-list";
 import { TagForm } from "@/components/admin/tag-form";
 import { TagTitlePicker } from "@/components/admin/tag-title-picker";
 import { TaggedTitleList } from "@/components/admin/tagged-title-list";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   getTagForAdmin,
   getTaggedTitlesForAdmin,
@@ -57,19 +55,14 @@ export default async function AdminTagPage({
     <AppShell
       secondaryRow={
         <div className="flex items-center justify-between gap-2">
-          <Button asChild variant="ghost" size="sm" className="rounded-pill text-muted-foreground">
-            <Link href="/admin/tags">
-              <ArrowLeft data-icon="inline-start" />
-              Tags
-            </Link>
-          </Button>
+          <BackLink href="/admin/tags" label="Tags" />
         </div>
       }
     >
     <div className="grid gap-6">
-      <div className="grid gap-1">
+      <div className="grid gap-1 px-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-display text-2xl font-bold tracking-tight">
+          <h1 className="text-[34px] font-bold leading-[41px] text-balance">
             {tag.name}
           </h1>
           <Badge variant="outline">{tag.kind}</Badge>
@@ -84,9 +77,11 @@ export default async function AdminTagPage({
         </p>
       </div>
 
-      <section className="grid gap-3 rounded-lg border border-border p-4">
-        <h2 className="font-display text-base font-bold">Details</h2>
-        <TagForm tag={tag} />
+      <section className="grid gap-2">
+        <h2 className="px-1 text-xl font-semibold leading-[25px]">Details</h2>
+        <div className="rounded-2xl bg-card p-4">
+          <TagForm tag={tag} />
+        </div>
       </section>
 
       <TagTitlePicker
@@ -97,7 +92,7 @@ export default async function AdminTagPage({
       />
 
       <section className="grid gap-3">
-        <h2 className="font-display text-base font-bold">Tagged titles</h2>
+        <h2 className="px-1 text-xl font-semibold leading-[25px]">Tagged titles</h2>
         <TaggedTitleList tagId={tag.id} titles={titles} />
       </section>
     </div>

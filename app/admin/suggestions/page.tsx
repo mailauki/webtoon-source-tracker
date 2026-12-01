@@ -1,9 +1,7 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import { BackLink } from "@/components/grouped-list";
 import { SuggestionReview } from "@/components/admin/suggestion-review";
-import { Button } from "@/components/ui/button";
 import { displayTitle } from "@/lib/data/display-title";
 import { getPendingSuggestions } from "@/lib/data/suggestions";
 
@@ -21,21 +19,16 @@ export default async function AdminSuggestionsPage() {
   return (
     <AppShell
       secondaryRow={
-        <Button asChild variant="ghost">
-          <Link href="/admin">
-            <ArrowLeft data-icon="inline-start" />
-            Admin
-          </Link>
-        </Button>
+        <BackLink href="/admin" label="Admin" />
       }
     >
       <div className="grid gap-8">
         <section className="grid gap-3">
-          <h2 className="font-display text-lg font-semibold">Tags</h2>
+          <h2 className="px-1 text-xl font-semibold leading-[25px]">Tags</h2>
           {tags.length === 0 ? (
             <Empty>No tag suggestions.</Empty>
           ) : (
-            <ul className="grid gap-1">
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
               {tags.map((s) => (
                 <li key={s.id}>
                   <SuggestionReview kind="tag" id={s.id}>
@@ -52,9 +45,9 @@ export default async function AdminSuggestionsPage() {
         </section>
 
         <section className="grid gap-3">
-          <div>
-            <h2 className="font-display text-lg font-semibold">Collections</h2>
-            <p className="text-sm text-muted-foreground">
+          <div className="grid gap-0.5">
+            <h2 className="px-1 text-xl font-semibold leading-[25px]">Collections</h2>
+            <p className="px-1 text-[13px] leading-[18px] text-muted-foreground">
               Approving adds a copy to Discover as a curated collection,
               editable under Collections.
             </p>
@@ -62,7 +55,7 @@ export default async function AdminSuggestionsPage() {
           {collections.length === 0 ? (
             <Empty>No collection suggestions.</Empty>
           ) : (
-            <ul className="grid gap-1">
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
               {collections.map((s) => (
                 <li key={s.id}>
                   <SuggestionReview kind="collection" id={s.id}>
@@ -90,7 +83,7 @@ export default async function AdminSuggestionsPage() {
 
 function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+    <p className="rounded-2xl bg-card px-4 py-6 text-center text-[15px] leading-5 text-muted-foreground">
       {children}
     </p>
   );

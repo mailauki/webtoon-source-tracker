@@ -1,32 +1,36 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* The only Konsta entry its package exports; it also @source-scans Konsta's
+   components so their classes get generated. */
+@import "konsta/react/theme.css";
 
+/* Redeclared after Konsta's, which also matches .dark itself. */
 @custom-variant dark (&:is(.dark *));
+
+/* Konsta derives --k-color-* from this at build time. */
+@theme {
+  --color-brand-primary: #0066cc;
+}
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  /* Font families MUST be literal strings here.
-     `@theme inline` resolves custom properties at PARSE time, so a runtime
-     variable from next/font (e.g. var(--font-inter)) resolves to nothing and
-     the font silently falls back with no error. */
-  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Poppins", "Poppins Fallback", ui-sans-serif, system-ui,
-    sans-serif;
+  /* System font matching the SwiftUI design tokens */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: "Poppins", "Poppins Fallback", ui-sans-serif, system-ui,
-    sans-serif;
+  --font-heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
 
   /* Tapas-inspired brand tokens (measured from tapas.io) */
   --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
+  --color-on-brand: var(--brand-foreground);
   --color-alert: var(--alert);
   --color-alert-foreground: var(--alert-foreground);
 
-  --radius-pill: 100px;
-  --radius-badge: 5px;
+  --radius-pill: 999px;
+  --radius-badge: 6px;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -66,90 +70,115 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  /* SwiftUI bg-grouped — the inset gray that grouped lists float on */
+  --background: #f2f2f7;
+  --foreground: #000000;
 
-  /* Tapas amber CTA (#f6b606 on #060616) and alert red (#ff3042), measured
-     from tapas.io. Kept as hex here since these are the exact brand values. */
+  /* SwiftUI brand tint (#0066cc passes 4.5:1 on white) */
   --brand: #f6b606;
   --brand-foreground: #060616;
   --alert: #ff3042;
   --alert-foreground: #ffffff;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  /* SwiftUI bg-card — white card surface on the grouped background */
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+
+  /* SwiftUI tint — iOS blue, darkened so white text clears 4.5:1 */
+  --primary: #0066cc;
+  --primary-foreground: #ffffff;
+
+  /* SwiftUI fill — control background (search field, chips) */
+  --secondary: #e9e9eb;
+  --secondary-foreground: #000000;
+  --muted: #e9e9eb;
+  --muted-foreground: #6c6c70;
+
+  /* SwiftUI fill for accent */
+  --accent: #e9e9eb;
+  --accent-foreground: #000000;
+
+  --destructive: #d70015;
+  /* SwiftUI separator */
+  --border: #c6c6c8;
+  --input: #e9e9eb;
+  --ring: #0066cc;
+
+  --chart-1: #007aff;
+  --chart-2: #34c759;
+  --chart-3: #ff9500;
+  --chart-4: #af52de;
+  --chart-5: #ff2d55;
+
+  /* radius-lg (cards/grouped rows) */
+  --radius: 1rem;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #0066cc;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9e9eb;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #c6c6c8;
+  --sidebar-ring: #0066cc;
+
+  /* Konsta primary — wired to the same iOS blue */
+  --k-color-primary: #0066cc;
 }
 
 .dark {
-  /* Measured from tapas.io with class="dark" on <body> (their own dark theme).
-     Key finding: the brand amber, alert red, and frosted stat pill are
-     IDENTICAL across themes — only surfaces and neutrals invert. */
-  --background: #121212; /* rgb(18,18,18) */
+  /* SwiftUI dark theme tokens */
+  --background: #000000;
   --foreground: #ffffff;
 
-  /* Unchanged from light mode — Tapas keeps these constant. */
   --brand: #f6b606;
   --brand-foreground: #060616;
   --alert: #ff3042;
   --alert-foreground: #ffffff;
 
-  --card: #1c1c1c;
+  /* SwiftUI bg-card dark */
+  --card: #1c1c1e;
   --card-foreground: #ffffff;
-  --popover: #1c1c1c;
+  --popover: #1c1c1e;
   --popover-foreground: #ffffff;
-  /* Tapas inverts its dark pill button to white-on-black in dark mode. */
-  --primary: #ffffff;
+
+  /* SwiftUI tint dark — lighter blue, on-tint becomes black */
+  --primary: #0a84ff;
   --primary-foreground: #000000;
-  --secondary: #282828; /* rgb(40,40,40) — the Publish button */
+
+  /* SwiftUI fill dark */
+  --secondary: #2c2c2e;
   --secondary-foreground: #ffffff;
-  --muted: #282828;
-  --muted-foreground: #a1a1a1; /* lifted from Tapas' #525252 for AA contrast */
-  --accent: #282828;
+  --muted: #2c2c2e;
+  --muted-foreground: #aeaeb2;
+
+  --accent: #2c2c2e;
   --accent-foreground: #ffffff;
-  --destructive: #ff3042;
-  --border: oklch(1 0 0 / 15%); /* rgba(255,255,255,0.15) */
-  --input: oklch(1 0 0 / 8%); /* rgba(255,255,255,0.08) */
-  --ring: oklch(1 0 0 / 30%);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+
+  --destructive: #ff453a;
+  /* SwiftUI separator dark */
+  --border: #38383a;
+  --input: #2c2c2e;
+  --ring: #0a84ff;
+
+  --chart-1: #0a84ff;
+  --chart-2: #30d158;
+  --chart-3: #ff9f0a;
+  --chart-4: #bf5af2;
+  --chart-5: #ff375f;
+
+  --sidebar: #1c1c1e;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #0a84ff;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #2c2c2e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #38383a;
+  --sidebar-ring: #0a84ff;
+
+  --k-color-primary: #0a84ff;
 }
 
 @layer base {
@@ -174,23 +203,28 @@
  */
 @layer components {
   .prose-legal h2 {
-    @apply font-display mt-8 mb-2 text-lg font-semibold;
+    @apply mt-8 mb-2 text-xl leading-[25px] font-semibold text-foreground;
   }
 
   .prose-legal h3 {
-    @apply mt-5 mb-1 font-medium;
+    @apply mt-5 mb-1 text-[17px] leading-[22px] font-semibold text-foreground;
   }
 
   .prose-legal p {
-    @apply mt-3 text-sm leading-relaxed text-muted-foreground;
+    @apply mt-3 text-[17px] leading-relaxed text-muted-foreground;
   }
 
   .prose-legal ul {
-    @apply mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground;
+    @apply mt-3 list-disc space-y-1.5 pl-5 text-[17px] leading-relaxed text-muted-foreground;
   }
 
   /* Inline emphasis reads as foreground against the muted body text. */
+  /* Links take the tint, as text links do everywhere else in the app. */
+  .prose-legal a {
+    @apply font-medium text-primary underline-offset-4 hover:underline;
+  }
+
   .prose-legal strong {
-    @apply font-medium text-foreground;
+    @apply font-semibold text-foreground;
   }
 }

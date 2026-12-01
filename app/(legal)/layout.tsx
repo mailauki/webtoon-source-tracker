@@ -26,22 +26,26 @@ export default function LegalLayout({
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between px-6 py-4">
-        <Link href="/" className="font-display text-lg font-bold tracking-tight">
+        <Link href="/" className="text-[17px] font-bold">
           Source<span className="text-brand">Tracker</span>
         </Link>
         <ThemeToggle />
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-8">
-        {children}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
+        {/* One white card on the grouped ground: long prose reads best on a
+            single surface rather than split into rows. */}
+        <div className="rounded-2xl bg-card px-5 py-6 sm:px-8 sm:py-8">
+          {children}
+        </div>
       </main>
 
-      <footer className="border-t border-border px-6 py-4">
-        <nav className="mx-auto flex max-w-2xl gap-4 text-xs text-muted-foreground">
-          <Link href="/privacy-policy" className="hover:text-foreground">
+      <footer className="px-4 pb-8">
+        <nav className="mx-auto flex max-w-2xl gap-5 px-1 text-[15px]">
+          <Link href="/privacy-policy" className="text-primary hover:underline">
             Privacy
           </Link>
-          <Link href="/terms-of-service" className="hover:text-foreground">
+          <Link href="/terms-of-service" className="text-primary hover:underline">
             Terms
           </Link>
         </nav>

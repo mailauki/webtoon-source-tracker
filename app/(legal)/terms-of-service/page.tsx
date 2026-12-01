@@ -13,8 +13,8 @@ const LAST_UPDATED = "August 21, 2026";
 export default function TermsOfServicePage() {
   return (
     <article className="prose-legal">
-      <h1 className="font-display text-2xl font-bold">Terms of Service</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h1 className="text-[34px] font-bold leading-[41px] text-balance text-foreground">Terms of Service</h1>
+      <p className="mt-1 text-[15px] text-muted-foreground">
         Last updated {LAST_UPDATED}
       </p>
 
@@ -39,7 +39,7 @@ export default function TermsOfServicePage() {
         access to it secure. Provide an email address you actually control —
         it is the only way to recover the account. You may delete your account
         at any time, as described in the{" "}
-        <Link href="/privacy-policy" className="text-brand underline">
+        <Link href="/privacy-policy">
           Privacy Policy
         </Link>
         .
@@ -124,7 +124,7 @@ export default function TermsOfServicePage() {
       <h2>Contact</h2>
       <p>
         Questions:{" "}
-        <a href="mailto:julie.ux.dev@gmail.com" className="text-brand underline">
+        <a href="mailto:julie.ux.dev@gmail.com">
           julie.ux.dev@gmail.com
         </a>
         .

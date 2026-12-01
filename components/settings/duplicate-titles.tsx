@@ -16,11 +16,11 @@ export function DuplicateTitles({ pairs }: { pairs: DuplicatePair<LibraryRow>[] 
   }
 
   return (
-    <ul className="grid gap-2">
+    <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
       {pairs.map(({ anilist, mal }) => (
         <li
           key={anilist.id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm"
+          className="flex min-h-11 flex-wrap items-center justify-between gap-3 px-4 py-3 text-[15px]"
         >
           <div className="grid min-w-0 gap-0.5">
             <Link href={`/entry/${mal.id}`} className="break-words underline-offset-4 hover:underline">

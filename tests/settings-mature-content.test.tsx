@@ -57,12 +57,14 @@ describe("<MatureContent>", () => {
     expect(control()).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("says what the switch will do, not just where it is", async () => {
+  it("names the switch by what it does, with its state carried by pressed", async () => {
     render(<MatureContent initialHidden={false} />);
 
-    expect(control()).toHaveTextContent("Hide");
+    expect(control()).toHaveAccessibleName("Hide adult titles");
+    expect(control()).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(control());
-    expect(control()).toHaveTextContent("Show");
+    expect(control()).toHaveAccessibleName("Hide adult titles");
+    expect(control()).toHaveAttribute("aria-pressed", "true");
   });
 
   it("locks the switch for an account that has not confirmed it is 18+", async () => {

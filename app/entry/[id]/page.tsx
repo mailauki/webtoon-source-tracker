@@ -1,13 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 import { AniListLinkImport } from "@/components/anilist-link-import";
 import { AppShell } from "@/components/app-shell";
 import { EntryAuthorWorks } from "@/components/entry-author-works";
 import { AuthorCheck, EntryAuthors } from "@/components/entry-authors";
-import { Button } from "@/components/ui/button";
 import { EntryCollections } from "@/components/entry-collections";
 import { EntryHeader } from "@/components/entry-header";
 import { EntryMalLink } from "@/components/entry-mal-link";
@@ -131,17 +130,16 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
       // blurred ground from the chrome it sits in, rather than sitting flat
       // over the content scrolling beneath it.
       secondaryRow={
-        <div className="flex items-center justify-between gap-2">
-          <Button asChild variant="ghost" size="sm" className="rounded-pill text-muted-foreground">
-            <Link href="/library">
-              <ArrowLeft data-icon="inline-start" />
-              Back to library
-            </Link>
-          </Button>
-        </div>
+        <Link
+          href="/library"
+          className="inline-flex min-h-11 items-center gap-0.5 rounded-full bg-background/80 pr-3 text-[17px] text-primary backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronLeft aria-hidden className="size-6" />
+          Library
+        </Link>
       }
     >
-      <div className="grid gap-8">
+      <div className="mx-auto grid w-full max-w-3xl gap-6">
         <EntryHeader
           entry={entry}
           formatTag={formatTagFor(title, tags)}
@@ -209,19 +207,6 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
             />
           </Suspense>
         </EntryHeader>
-
-        {/* Below the header rather than inside it: EntryHeader is the shelf
-            row at detail scale, and this is not something a row has. It also
-            replaces the header's own "View on MyAnimeList" link, which builds
-            a URL from `mal_media_id` unconditionally — that is null for a
-            title only AniList has, so the link would point at /manga/null. */}
-        <EntrySyncStatus
-          malMediaId={title.mal_media_id}
-          anilistMediaId={title.anilist_media_id}
-          syncToMal={entry.sync_to_mal}
-          syncToAniList={entry.sync_to_anilist}
-          archived={entry.archived_at !== null}
-        />
 
         {/* Only for a title only AniList has: how to link it to MyAnimeList.
             Streams in, since finding the MyAnimeList twin is a live search. */}
@@ -296,7 +281,19 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
           <EntryAuthorWorks isPro={false} />
         )}
 
-        {/* Last on the page, and visually quiet: this is the one action here
+        {/* The way out to each catalog, and whether progress still travels
+            there. Built from ids rather than a stored URL, so a title only
+            AniList has gets no MyAnimeList link pointing at /manga/null. */}
+        <EntrySyncStatus
+          malMediaId={title.mal_media_id}
+          anilistMediaId={title.anilist_media_id}
+          syncToMal={entry.sync_to_mal}
+          syncToAniList={entry.sync_to_anilist}
+          archived={entry.archived_at !== null}
+          releaseStatus={releaseLabel(title.mal_status)}
+        />
+
+        {/* Last on the page: this is the one action here
             that can reach past the app and change a list on another site. */}
         <EntryRemove
           entryId={entry.id}
@@ -324,7 +321,7 @@ async function ChapterCheck({
   if (!difference) return null;
 
   return (
-    <div role="status" className="grid gap-1 rounded-xl border border-alert/40 p-3">
+    <div role="status" className="grid gap-1 rounded-2xl bg-card px-4 py-3">
       <h2 className="text-sm font-semibold">Chapter counts differ</h2>
       <p className="text-sm text-muted-foreground">{difference}</p>
     </div>
@@ -517,6 +514,20 @@ async function AniListLinks({
       suggestions={suggestSourceLinks(media.externalLinks, attached)}
     />
   );
+}
+
+const RELEASE_LABELS: Record<string, string> = {
+  currently_publishing: "Ongoing",
+  finished: "Finished",
+  on_hiatus: "On hiatus",
+  discontinued: "Discontinued",
+  not_yet_published: "Not yet published",
+};
+
+/** MyAnimeList's publishing state, worded for a reader. */
+function releaseLabel(status: string | null): string | null {
+  if (!status) return null;
+  return RELEASE_LABELS[status] ?? status.replaceAll("_", " ");
 }
 
 /** The saved tags MyAnimeList or AniList put on the title. */

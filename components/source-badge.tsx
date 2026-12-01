@@ -18,6 +18,20 @@ export type SourceBadgeData = {
   isOwned?: boolean;
 };
 
+/** "Tapas · paid · owned": every flag a source carries, as one tooltip. */
+export function sourceTitle(source: SourceBadgeData) {
+  return [
+    source.name,
+    source.isPrimary ? "primary" : null,
+    source.isPaid ? "paid" : null,
+    source.isOfficial === false ? "unofficial" : null,
+    source.isHiatus ? "on hiatus" : null,
+    source.isOwned ? "owned" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /**
  * A single source pill.
  *
@@ -38,16 +52,7 @@ export function SourceBadge({
     <Badge
       variant={overlay ? "frosted" : "source"}
       className={cn("gap-1", className)}
-      title={[
-        source.name,
-        source.isPrimary ? "primary" : null,
-        source.isPaid ? "paid" : null,
-        source.isOfficial === false ? "unofficial" : null,
-        source.isHiatus ? "on hiatus" : null,
-        source.isOwned ? "owned" : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")}
+      title={sourceTitle(source)}
     >
       {source.isPrimary ? (
         <Crown className="size-2.5" aria-label="Primary source" />

@@ -80,17 +80,15 @@ export function CatalogResults({
   if (query === "") return null;
 
   return (
-    <section className="grid gap-3 border-t border-border pt-6">
-      <div className="flex items-center gap-2">
-        <h2 className="font-display text-lg font-semibold">
-          Add from MyAnimeList or AniList
-        </h2>
-      </div>
+    <section className="grid gap-3 pt-2">
+      <h2 className="px-1 text-xl font-semibold leading-[25px]">
+        Add from MyAnimeList or AniList
+      </h2>
 
       {query.length < MIN_QUERY_LENGTH ? (
         // Not an error: MyAnimeList's own minimum is three characters, and
         // anything shorter comes back as noise from either site.
-        <p className="text-sm text-muted-foreground">
+        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
           Keep typing — searching needs at least {MIN_QUERY_LENGTH} characters.
         </p>
       ) : (
@@ -190,14 +188,14 @@ function CatalogPanel({
   return (
     <div className="grid gap-3">
       {busy ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 px-1 text-[15px] text-muted-foreground">
           <Loader2 aria-hidden className="size-4 animate-spin" />
           Searching MyAnimeList and AniList…
         </p>
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-sm text-alert">
+        <p role="alert" className="rounded-2xl bg-card px-4 py-3 text-[15px] text-destructive">
           {error}
         </p>
       ) : null}
@@ -206,7 +204,7 @@ function CatalogPanel({
           narrower than they look. Saying which half is missing is what keeps a
           partial answer from reading as a complete one. */}
       {!busy && !error && unavailable.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
           {unavailable.includes("mal") ? "MyAnimeList" : "AniList"} could
           not be reached, so these results are from{" "}
           {unavailable.includes("mal") ? "AniList" : "MyAnimeList"} only.
@@ -218,14 +216,14 @@ function CatalogPanel({
           readings. The copy names the switch rather than claiming the catalogs
           came up empty, because that is the one the user can act on. */}
       {!busy && !error && results.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
           No {mediaKind === "novels" ? "novels" : "webtoons, manga or manhwa"}{" "}
           match “{query}” that you don&rsquo;t already have.
         </p>
       ) : null}
 
       {results.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
           {results.map((result) => (
             <CatalogResultCard
               key={result.key}
@@ -335,22 +333,21 @@ function CatalogResultCard({
   const hasMismatch = result.mismatches.length > 0;
 
   return (
-    <li className="grid gap-1.5">
-      <div className="relative aspect-[1/2] overflow-hidden rounded-md bg-muted">
+    <li className="grid content-start gap-2 rounded-2xl bg-card p-2 sm:p-3">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-[10px] bg-muted">
         <CoverImage
           src={result.main_picture_url}
           title={displayTitle(result)}
-          sizes="(max-width: 640px) 33vw, (max-width: 1024px) 20vw, 130px"
-          className="object-cover"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
         />
 
         {/* Which catalogs had this title. Top-left so it never collides with
             the title block, which grows upward from the bottom. */}
         <span
-          className={`absolute left-1 top-1 rounded-pill px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide ${
+          className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold backdrop-blur-sm ${
             result.source === "both"
-              ? "bg-black/70 text-white/90"
-              : "bg-accent/90 text-accent-foreground"
+              ? "bg-black/60 text-white"
+              : "bg-card/90 text-foreground"
           }`}
           // A name match is the app's inference, not AniList's own link, so
           // it says so on hover rather than reading exactly like one.
@@ -363,10 +360,10 @@ function CatalogResultCard({
           {SOURCE_LABELS[result.source]}
         </span>
 
-        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+      </div>
 
-        <div className="absolute inset-x-0 bottom-0 grid gap-0.5 p-2">
-          <h3 className="line-clamp-3 font-display text-sm font-bold leading-tight text-white drop-shadow">
+      <div className="grid gap-0.5 px-0.5">
+          <h3 className="line-clamp-2 text-[15px] font-semibold leading-5 sm:text-[17px] sm:leading-[22px]">
             {displayTitle(result)}
           </h3>
           {/* MAL's own value, underscores and all ("light_novel"), or
@@ -375,11 +372,10 @@ function CatalogResultCard({
               the switch at a time, and the kind is how you tell a light novel
               from the manga adaptation with the same name. */}
           {result.media_kind ? (
-            <p className="text-[10px] uppercase tracking-wide text-white/70">
+            <p className="text-[13px] leading-[18px] capitalize text-muted-foreground">
               {result.media_kind.replace("_", " ").toLowerCase()}
             </p>
           ) : null}
-        </div>
       </div>
 
       {/* The point of searching both at once: where the two catalogs describe
@@ -391,9 +387,9 @@ function CatalogResultCard({
           {result.mismatches.map((mismatch) => (
             <li
               key={mismatch.field}
-              className="text-[10px] leading-tight text-muted-foreground"
+              className="px-0.5 text-[13px] leading-[18px] text-muted-foreground"
             >
-              <span className="font-medium text-alert">
+              <span className="font-semibold text-destructive">
                 {FIELD_LABELS[mismatch.field]}
               </span>{" "}
               differs — MAL {mismatch.mal}, AniList {mismatch.anilist}
@@ -415,7 +411,7 @@ function CatalogResultCard({
           href={anilistEditUrl(result.anilist_media_id)}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[10px] leading-tight text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          className="px-0.5 text-[13px] leading-[18px] text-primary hover:underline"
         >
           AniList has no MAL link — suggest ID {result.mal_media_id}
         </a>
@@ -424,8 +420,8 @@ function CatalogResultCard({
       {/* Results arrive already filtered to titles the user lacks, so the only
           "in library" state reachable here is one they just added. */}
       {added ? (
-        <p className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
-          <Check className="size-3" />
+        <p className="flex min-h-9 items-center justify-center gap-1 text-[15px] text-muted-foreground">
+          <Check aria-hidden className="size-4" />
           Added
         </p>
       ) : anilistOnly && !anilistConnected ? (
@@ -434,7 +430,7 @@ function CatalogResultCard({
         // says what is missing rather than offering a button that would fail.
         <Link
           href="/api/anilist/connect"
-          className="text-center text-[10px] leading-tight text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          className="flex min-h-9 items-center justify-center text-[15px] text-primary hover:underline"
         >
           Connect AniList to add
         </Link>
@@ -465,15 +461,14 @@ function CatalogResultCard({
           <input type="hidden" name="list_status" value="plan_to_read" />
           <Button
             type="submit"
-            size="sm"
-            variant="outline"
+            variant="secondary"
             disabled={pending}
-            className="w-full rounded-pill text-[11px]"
+            className="h-9 w-full rounded-[10px] text-[15px] font-semibold text-primary"
           >
             {pending ? (
-              <Loader2 className="size-3 animate-spin" />
+              <Loader2 aria-hidden className="size-4 animate-spin" />
             ) : (
-              <Plus className="size-3" />
+              <Plus aria-hidden className="size-4" />
             )}
             {pending ? "Adding…" : "Add"}
           </Button>
@@ -481,7 +476,7 @@ function CatalogResultCard({
       )}
 
       {state?.ok === false ? (
-        <p role="alert" className="text-[11px] text-alert">
+        <p role="alert" className="px-0.5 text-[13px] text-destructive">
           {state.error}
         </p>
       ) : null}

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { saveLibraryPrefs } from "@/app/actions/library-prefs";
-import { Button } from "@/components/ui/button";
+import { rowClass, Switch } from "@/components/grouped-list";
 
 /**
  * The include/exclude switch for adult titles.
@@ -64,38 +64,28 @@ export function MatureContent({
   const effectivelyHidden = locked || hidden;
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xl border border-border p-4">
-      <div className="grid gap-0.5">
-        <p className="text-sm font-medium">
+    <div className={rowClass}>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-semibold">
           {effectivelyHidden ? "Adult titles are hidden" : "Adult titles are shown"}
-        </p>
-        <p className="text-sm text-muted-foreground">
+        </span>
+        <span className="text-[13px] leading-[18px] text-muted-foreground">
           {locked
             ? "Confirm you are 18 or over above to change this."
             : hidden
               ? "They stay out of your library, your collections and the category pages."
               : "Everything MyAnimeList rates as adult appears wherever it normally would."}
-        </p>
+        </span>
       </div>
-
-      <Button
-        type="button"
+      {pending ? (
+        <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
+      ) : null}
+      <Switch
+        on={effectivelyHidden}
+        label="Hide adult titles"
         onClick={toggle}
-        aria-pressed={effectivelyHidden}
-        variant={effectivelyHidden ? "secondary" : "outline"}
-        size="sm"
         disabled={pending || locked}
-        className="rounded-pill shrink-0"
-      >
-        {pending ? (
-          <Loader2 aria-hidden data-icon="inline-start" className="animate-spin" />
-        ) : effectivelyHidden ? (
-          <EyeOff aria-hidden data-icon="inline-start" />
-        ) : (
-          <Eye aria-hidden data-icon="inline-start" />
-        )}
-        {effectivelyHidden ? "Show" : "Hide"}
-      </Button>
+      />
     </div>
   );
 }

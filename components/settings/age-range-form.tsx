@@ -47,7 +47,7 @@ export function AgeRangeForm({ current }: { current: string | null }) {
   const label = ageRangeLabel(current);
 
   return (
-    <div className="grid gap-3 rounded-xl border border-border p-4">
+    <div className="grid gap-3 rounded-2xl bg-card p-4">
       <p className="text-sm">
         {label ? (
           <>

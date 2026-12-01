@@ -12,8 +12,8 @@ const LAST_UPDATED = "September 21, 2026";
 export default function PrivacyPolicyPage() {
   return (
     <article className="prose-legal">
-      <h1 className="font-display text-2xl font-bold">Privacy Policy</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h1 className="text-[34px] font-bold leading-[41px] text-balance text-foreground">Privacy Policy</h1>
+      <p className="mt-1 text-[15px] text-muted-foreground">
         Last updated {LAST_UPDATED}
       </p>
 
@@ -172,7 +172,7 @@ export default function PrivacyPolicyPage() {
       <h2>Contact</h2>
       <p>
         Questions or deletion requests:{" "}
-        <a href="mailto:julie.ux.dev@gmail.com" className="text-brand underline">
+        <a href="mailto:julie.ux.dev@gmail.com">
           julie.ux.dev@gmail.com
         </a>
         .

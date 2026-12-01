@@ -8,7 +8,7 @@ import {
   disconnectAniList,
   type AniListConnectionState,
 } from "@/app/actions/anilist-connection";
-import { Button } from "@/components/ui/button";
+import { textButtonClass } from "@/components/grouped-list";
 
 /**
  * The Disconnect button beside AniList on /settings.
@@ -35,18 +35,10 @@ export function AniListDisconnect() {
 
   return (
     <form action={action}>
-      <Button
-        type="submit"
-        variant="ghost"
-        size="sm"
-        disabled={pending}
-        className="rounded-pill"
-      >
-        {pending ? (
-          <Loader2 aria-hidden data-icon="inline-start" className="animate-spin" />
-        ) : null}
+      <button type="submit" disabled={pending} className={textButtonClass}>
+        {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
         Disconnect
-      </Button>
+      </button>
     </form>
   );
 }

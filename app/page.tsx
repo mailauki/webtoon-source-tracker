@@ -158,7 +158,7 @@ export default async function RootPage({ searchParams }: PageProps<"/">) {
                 "Tag each title with where you read it, and keep the URL, progress, and notes that go with it.",
               ].map((step, i) => (
                 <li key={step} className="flex gap-4">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand font-display text-sm font-bold text-brand-foreground">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand font-display text-sm font-bold text-on-brand">
                     {i + 1}
                   </span>
                   <span className="pt-0.5 text-sm leading-relaxed text-muted-foreground">

@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import { KeyRound } from "lucide-react";
+
+import { AuthHeader } from "@/components/auth/auth-parts";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 
 export const metadata = { title: "Reset password" };
@@ -7,19 +10,16 @@ export const metadata = { title: "Reset password" };
 export default function ForgotPasswordPage() {
   return (
     <div className="grid gap-6">
-      <div className="grid gap-1.5 text-center">
-        <h1 className="font-display text-2xl font-bold">Reset your password</h1>
-        <p className="text-sm text-muted-foreground">
-          We&apos;ll email you a link to set a new one.
-        </p>
-      </div>
+      <AuthHeader icon={KeyRound} title="Reset your password">
+        We&apos;ll email you a link to set a new one.
+      </AuthHeader>
 
       <ForgotPasswordForm />
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-[15px]">
         <Link
           href="/auth/login"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="font-semibold text-primary underline-offset-4 hover:underline"
         >
           Back to sign in
         </Link>

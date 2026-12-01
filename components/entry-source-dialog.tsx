@@ -168,7 +168,7 @@ export function EntrySourceDialog({
             )}
             <SubmitButton
               pending={isPending}
-              className="rounded-pill bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90"
+              className="rounded-pill bg-brand px-6 font-bold text-on-brand hover:bg-brand/90"
             >
               {isPending ? (editing ? "Saving…" : "Adding…") : editing ? "Save" : "Add"}
             </SubmitButton>

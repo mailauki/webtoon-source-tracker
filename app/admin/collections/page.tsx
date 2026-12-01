@@ -1,10 +1,8 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import { BackLink } from "@/components/grouped-list";
 import { CuratedCollectionList } from "@/components/admin/curated-collection-list";
 import { NewCollectionButton } from "@/components/admin/new-collection-button";
-import { Button } from "@/components/ui/button";
 import { getAllCuratedCollections } from "@/lib/data/admin";
 
 export const metadata = { title: "Collections · Admin" };
@@ -24,12 +22,7 @@ export default async function AdminCollectionsPage() {
     <AppShell
       secondaryRow={
         <div className="flex items-center justify-between gap-2">
-          <Button asChild variant="ghost">
-            <Link href="/admin">
-              <ArrowLeft data-icon="inline-start" />
-              Admin
-            </Link>
-          </Button>
+          <BackLink href="/admin" label="Admin" />
           <NewCollectionButton />
         </div>
       }

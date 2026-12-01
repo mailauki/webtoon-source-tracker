@@ -56,11 +56,11 @@ export function CuratedCollectionList({
 
   return (
     <div className="grid gap-6">
-      <div className="grid gap-1">
-        <h1 className="font-display text-2xl font-bold tracking-tight">
+      <div className="grid gap-1 px-1">
+        <h1 className="text-[34px] font-bold leading-[41px] text-balance">
           Curated collections
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[15px] leading-5 text-muted-foreground">
           {collections.length === 0
             ? "No curated collections yet."
             : `${collections.length} ${collections.length === 1 ? "shelf" : "shelves"}, retired ones included.`}
@@ -68,17 +68,17 @@ export function CuratedCollectionList({
       </div>
 
       {collections.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+        <p className="rounded-2xl bg-card px-4 py-6 text-center text-[15px] leading-5 text-muted-foreground">
           A curated collection is an editorial shelf on Discover — the same
           table as a reader&rsquo;s own collections, kept apart by having no
           owner.
         </p>
       ) : (
-        <ul className="grid gap-1">
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
           {collections.map((collection) => (
             <li
               key={collection.id}
-              className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
+              className="flex items-center gap-3 min-h-11 px-4 py-2.5"
             >
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <Link
@@ -245,7 +245,7 @@ function DeleteCollectionBody({
           <Button
             type="submit"
             disabled={pending}
-            className="w-full rounded-pill bg-alert font-bold text-alert-foreground hover:bg-alert/90"
+            className="h-11 w-full rounded-[10px] bg-destructive text-[17px] font-semibold text-white hover:bg-destructive/90"
           >
             Delete
           </Button>

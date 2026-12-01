@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
-import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/grouped-list";
 import { CollectionFilters } from "@/components/collection-filters";
 import { verifySession } from "@/lib/auth/dal";
 import { getCuratedCollection } from "@/lib/data/collections";
@@ -48,18 +46,13 @@ export default async function CollectionPage({
       // view is in the same place across the app.
       secondaryRow={
         <div className="flex items-center justify-between gap-2">
-          <Button asChild variant="ghost" size="sm" className="rounded-pill text-muted-foreground">
-            <Link href="/discover">
-              <ArrowLeft data-icon="inline-start" />
-              Discover
-            </Link>
-          </Button>
+          <BackLink href="/discover" label="Discover" />
         </div>
       }
     >
       <div className="grid gap-6">
-        <div className="grid gap-1">
-          <h1 className="font-display text-2xl font-bold tracking-tight">
+        <div className="grid gap-1 px-1">
+          <h1 className="text-[34px] font-bold leading-[41px] text-balance">
             {collection.name}
           </h1>
           {collection.description ? (
@@ -67,7 +60,7 @@ export default async function CollectionPage({
               {collection.description}
             </p>
           ) : null}
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-[18px] text-muted-foreground">
             {collection.items.length}{" "}
             {collection.items.length === 1 ? "title" : "titles"}
           </p>

@@ -1,15 +1,22 @@
 import Link from "next/link";
-import { Compass, LayoutGrid } from "lucide-react";
+import { ChevronRight, Compass, LayoutGrid } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { CollectionShelf } from "@/components/collection-shelf";
 import { NewCollection } from "@/components/collections/new-collection";
 import { RandomPick } from "@/components/random-pick";
-import { Button } from "@/components/ui/button";
+import {
+  Group,
+  LargeTitle,
+  rowClass,
+  Section,
+  textButtonClass,
+} from "@/components/grouped-list";
 import { getLibraryPrefs, verifySession } from "@/lib/auth/dal";
 import { getCuratedShelves, getMyShelves } from "@/lib/data/collections";
 import { getLibrary } from "@/lib/data/entries";
 import { getIsPro } from "@/lib/data/pro";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Discover" };
 
@@ -52,42 +59,32 @@ export default async function DiscoverPage() {
 
   return (
     <AppShell>
-      <div className="grid gap-8">
-        <div className="grid gap-1">
-          <h1 className="font-display text-2xl font-bold tracking-tight">
-            Discover
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Your own collections alongside curated picks of titles worth a look
-            — add any of them straight to your library.
-          </p>
-        </div>
+      <div className="mx-auto grid w-full max-w-5xl gap-6">
+        <LargeTitle
+          title="Discover"
+          subtitle="Your own collections alongside curated picks — add any of them straight to your library."
+        />
 
-        {/* A banner rather than a button, in the same shape as RandomPick
-            below it. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border border-border bg-card px-4 py-3">
-          <div className="flex min-w-50 flex-1 items-center gap-3">
-            <LayoutGrid className="size-5 shrink-0 text-brand" aria-hidden />
-            <div className="min-w-0">
-              <p className="font-display text-sm font-semibold">
-                Looking for something specific?
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Browse by genre, trope, theme or type.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              asChild
-              size="sm"
-              className="rounded-full bg-brand font-bold text-brand-foreground hover:bg-brand/90"
-            >
-              <Link href="/discover/categories">Browse by category</Link>
-            </Button>
-          </div>
-        </div>
+        <Group>
+          <Link
+            href="/discover/categories"
+            className={cn(
+              rowClass,
+              "transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            )}
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-primary text-primary-foreground">
+              <LayoutGrid aria-hidden className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="font-semibold">Browse by category</span>
+              <span className="text-[13px] leading-[18px] text-muted-foreground">
+                Genre, trope, theme or type
+              </span>
+            </span>
+            <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+          </Link>
+        </Group>
 
         {library.length > 0 ? (
           <RandomPick
@@ -100,21 +97,15 @@ export default async function DiscoverPage() {
 
         {/* Anchored so the entry page's "Make one" and "Manage your
             collections" links land on this section rather than the top. */}
-        <section id="your-collections" className="grid scroll-mt-32 gap-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="grid gap-1">
-              <h2 className="font-display text-xl font-bold tracking-tight">
-                Your collections
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Your own groupings, private to you.
-              </p>
-            </div>
-            <NewCollection />
-          </div>
-
+        <Section
+          id="your-collections"
+          className="scroll-mt-32 gap-4"
+          title="Your collections"
+          description="Your own groupings, private to you."
+          action={<NewCollection />}
+        >
           {mine.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            <p className="rounded-2xl bg-card px-4 py-3 text-[15px] leading-5 text-muted-foreground">
               Make one for anything you want to keep together — comfort rereads,
               a shortlist for a friend, everything you started and never
               finished.
@@ -128,37 +119,31 @@ export default async function DiscoverPage() {
               />
             ))
           )}
-        </section>
+        </Section>
 
-        <section className="grid gap-6">
-          <div className="grid gap-1">
-            <h2 className="font-display text-xl font-bold tracking-tight">
-              Curated collections
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Hand-picked titles worth a look.
-            </p>
-          </div>
-
+        <Section
+          className="gap-4"
+          title="Curated collections"
+          description="Hand-picked titles worth a look."
+        >
           {shelves.length === 0 ? (
             // Curated collections are written from /admin, so an empty section
             // here means none have been published yet rather than that anything
-            // failed. Say so, and send the reader somewhere useful
-            // — the category banner above is still a way on from here.
-            <div className="flex min-h-[30vh] flex-col items-center justify-center gap-3 text-center">
-              <Compass className="size-8 text-muted-foreground" />
-              <h3 className="font-display text-lg font-bold">
-                No curated collections yet
-              </h3>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                Curated collections show up here once they have been put
-                together. In the meantime, your own shelf is where the reading
-                happens.
-              </p>
-              <Link
-                href="/library"
-                className="text-sm font-semibold text-brand hover:underline"
-              >
+            // failed. Say so, and send the reader somewhere useful.
+            <div className="flex flex-col items-center gap-4 rounded-2xl bg-card px-4 py-8 text-center">
+              <div className="grid size-16 place-items-center rounded-full bg-secondary text-muted-foreground">
+                <Compass aria-hidden className="size-8" strokeWidth={1.6} />
+              </div>
+              <div className="grid max-w-sm gap-1">
+                <h3 className="text-[17px] font-semibold leading-[22px]">
+                  No curated collections yet
+                </h3>
+                <p className="text-[15px] leading-5 text-muted-foreground">
+                  They show up here once they have been put together. In the
+                  meantime, your own shelf is where the reading happens.
+                </p>
+              </div>
+              <Link href="/library" className={textButtonClass}>
                 Go to your library
               </Link>
             </div>
@@ -171,7 +156,7 @@ export default async function DiscoverPage() {
               />
             ))
           )}
-        </section>
+        </Section>
       </div>
     </AppShell>
   );

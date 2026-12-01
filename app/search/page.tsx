@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
+import { LargeTitle } from "@/components/grouped-list";
 import { CatalogResults } from "@/components/search/catalog-results";
 import { LibraryResults } from "@/components/search/library-results";
 import { SearchField } from "@/components/search/search-field";
@@ -85,23 +86,28 @@ export default async function SearchPage() {
       // Presentation only; the route enforces the same floor on every request.
       matureLocked={!isAdult}
     >
-      <AppShell
-        secondaryRow={<SearchField />}
-        // A tier below the field rather than beside it: on a phone the field
-        // needs the full width, and the switches change what a search means
-        // rather than how it is typed.
-        tertiaryRow={<SearchSwitches />}
-      >
-        <div className="grid gap-6">
+      <AppShell>
+        <div className="grid gap-4">
+          <LargeTitle title="Search" />
+
+          {/* Sticky, as the library's toolbar is: the field follows the reader
+              down a long result list. The switches sit under it rather than
+              beside it — on a phone the field needs the full width, and they
+              change what a search means rather than how it is typed. */}
+          <div className="sticky top-15 z-30 -mx-4 grid gap-2 bg-background/85 px-4 py-2 backdrop-blur">
+            <SearchField />
+            <SearchSwitches />
+          </div>
+
           {/* Searching no longer depends on this — the catalog half falls back
               to the app's own client id — so the banner says what an expired
               connection actually costs now: adding a title still writes to
               MyAnimeList, and that needs a live token. */}
           {connection?.status === "needs_reauth" ? (
-            <p className="rounded-md bg-alert/10 px-3 py-2 text-sm text-alert">
+            <p className="rounded-2xl bg-card px-4 py-3 text-[15px] leading-5 text-destructive">
               Your MyAnimeList connection expired. Search still works, but you
               cannot add titles until you{" "}
-              <Link href="/api/mal/connect" className="font-medium underline">
+              <Link href="/api/mal/connect" className="font-semibold text-primary">
                 reconnect
               </Link>
               .

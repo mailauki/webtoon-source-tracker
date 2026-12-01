@@ -37,7 +37,7 @@ export function CuratedItemList({
 }) {
   if (items.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+      <p className="rounded-2xl bg-card px-4 py-6 text-center text-[15px] leading-5 text-muted-foreground">
         Nothing on this shelf yet. Search the catalog above to add the first
         title.
       </p>
@@ -45,7 +45,7 @@ export function CuratedItemList({
   }
 
   return (
-    <ol className="grid gap-1">
+    <ol className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
       {items.map((item, index) => (
         <li key={item.id}>
           <CuratedItemRow
@@ -114,7 +114,7 @@ function CuratedItemRow({
   const pending = moving || removing;
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
+    <div className="flex items-center gap-3 min-h-11 px-4 py-2.5">
       <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
         {position}
       </span>

@@ -9,7 +9,7 @@ import {
   type CollectionState,
 } from "@/app/actions/collections";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { Button } from "@/components/ui/button";
+import { textButtonClass } from "@/components/grouped-list";
 import {
   Dialog,
   DialogContent,
@@ -50,14 +50,10 @@ export function NewCollection() {
 
   return (
     <>
-      <Button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="rounded-pill bg-brand font-bold text-brand-foreground hover:bg-brand/90"
-      >
-        <Plus className="size-4" />
+      <button type="button" onClick={() => setOpen(true)} className={textButtonClass}>
+        <Plus aria-hidden className="size-5" />
         New collection
-      </Button>
+      </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

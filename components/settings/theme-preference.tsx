@@ -1,18 +1,17 @@
 "use client";
 
 import { useSyncExternalStore, useTransition } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 
 import { saveTheme } from "@/app/actions/theme";
 import { ACCOUNT_THEME_KEY } from "@/components/theme-default";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const OPTIONS = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
 ] as const;
 
 const noop = () => () => {};
@@ -50,22 +49,28 @@ export function ThemePreference({ saved }: { saved: string | null }) {
   }
 
   return (
-    <div role="radiogroup" aria-label="Theme" className="flex flex-wrap gap-2">
-      {OPTIONS.map(({ value, label, icon: Icon }) => (
-        <Button
+    <div
+      role="radiogroup"
+      aria-label="Theme"
+      className="inline-flex shrink-0 gap-0.5 rounded-[10px] bg-secondary p-0.5"
+    >
+      {OPTIONS.map(({ value, label }) => (
+        <button
           key={value}
           type="button"
           role="radio"
           aria-checked={current === value}
-          variant={current === value ? "secondary" : "outline"}
-          size="sm"
           disabled={pending}
           onClick={() => pick(value)}
-          className="rounded-pill"
+          className={cn(
+            "min-h-10 rounded-lg px-3.5 text-[15px] leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+            current === value
+              ? "bg-card font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.2)]"
+              : "text-foreground",
+          )}
         >
-          <Icon data-icon="inline-start" />
           {label}
-        </Button>
+        </button>
       ))}
     </div>
   );

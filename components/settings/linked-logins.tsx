@@ -30,11 +30,11 @@ export function LinkedLogins({ identities }: { identities: UserIdentity[] }) {
 
   return (
     <div className="grid gap-4">
-      <ul className="grid gap-2">
+      <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
         {identities.map((identity) => (
           <li
             key={identity.identity_id}
-            className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3"
+            className="flex min-h-11 items-center justify-between gap-4 px-4 py-3"
           >
             <div className="min-w-0">
               <p className="font-medium">

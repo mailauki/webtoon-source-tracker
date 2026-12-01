@@ -27,6 +27,7 @@ import {
 } from "@/app/actions/entry-sources";
 import { createCustomSource } from "@/app/actions/custom-sources";
 import { SubmitButton } from "@/components/auth/submit-button";
+import { actionRowClass, Group, rowClass, Section } from "@/components/grouped-list";
 import { SourceFields, type EntrySource } from "@/components/source-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ import { ownedCountLabel, type ChapterTotal } from "@/lib/data/chapter-totals";
 import type { RankedSource, Source } from "@/lib/data/rank-sources";
 import { submitKeepingFields } from "@/lib/forms/submit-keeping-fields";
 import { useSettled } from "@/lib/hooks/use-settled";
+import { cn } from "@/lib/utils";
 import {
   applySourceChange,
   sourceColumnsFrom,
@@ -117,31 +119,15 @@ export function EntrySourceEditor({
 
   return (
     // Anchor kept so /entry/[id]#sources lands on this section.
-    <section id="sources" className="grid gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-lg font-semibold">
-            Where I read it
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {listed.length === 0
-              ? "No source recorded yet."
-              : `${listed.length} ${listed.length === 1 ? "source" : "sources"}`}
-          </p>
-        </div>
-        {!adding && available.length > 0 ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setAdding(true)}
-            className="rounded-pill bg-brand font-bold text-brand-foreground hover:bg-brand/90"
-          >
-            <Plus className="size-4" />
-            Add source
-          </Button>
-        ) : null}
-      </div>
-
+    <Section
+      id="sources"
+      title="Where I read it"
+      description={
+        listed.length === 0
+          ? "No source recorded yet."
+          : `${listed.length} ${listed.length === 1 ? "source" : "sources"}`
+      }
+    >
       <OwnedAcrossSources sources={listed} total={total} />
 
       {/* The usual sources, one press each, where not already attached. The
@@ -185,13 +171,12 @@ export function EntrySourceEditor({
         />
       ) : null}
 
-      {listed.length === 0 && !adding ? (
-        <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          Record where you read this — the app, the site, or a physical copy.
-        </p>
-      ) : null}
-
-      <ul className="grid gap-2">
+      <Group as="ul">
+        {listed.length === 0 && !adding ? (
+          <li className={cn(rowClass, "text-[15px] text-muted-foreground")}>
+            Record where you read this — the app, the site, or a physical copy.
+          </li>
+        ) : null}
         {sources.map((source) =>
           editingId === source.id ? (
             <li key={source.id}>
@@ -210,16 +195,18 @@ export function EntrySourceEditor({
               // A row still being added has no id to edit or remove by yet.
               aria-busy={source.id < 0 || undefined}
               hidden={removing.has(source.id)}
-              className={`flex items-start justify-between gap-4 rounded-lg border border-border bg-card p-3 ${
-                source.id < 0 ? "opacity-60" : ""
-              }`}
+              className={cn(
+                rowClass,
+                "items-start justify-between",
+                source.id < 0 && "opacity-60",
+              )}
             >
               <div className="min-w-0 grid gap-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{source.sources?.name}</span>
+                  <span className="font-semibold">{source.sources?.name}</span>
                   {source.is_primary ? (
-                    <span className="inline-flex items-center gap-1 rounded-pill bg-brand/15 px-2 py-0.5 text-[11px] font-semibold text-brand-foreground dark:text-brand">
-                      <Crown className="size-3" /> Primary
+                    <span className="inline-flex min-h-7 items-center gap-1 rounded-full bg-secondary px-3 text-[13px] font-semibold leading-[18px] text-primary">
+                      <Crown className="size-3" aria-hidden /> Primary source
                     </span>
                   ) : null}
                   {source.is_paid ? (
@@ -307,8 +294,20 @@ export function EntrySourceEditor({
             </li>
           ),
         )}
-      </ul>
-    </section>
+        {!adding && available.length > 0 ? (
+          <li>
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className={actionRowClass()}
+            >
+              <Plus aria-hidden className="size-5" />
+              Add source
+            </button>
+          </li>
+        ) : null}
+      </Group>
+    </Section>
   );
 }
 
@@ -380,7 +379,7 @@ function OwnedAcrossSources({
   const rest = gaps.length - named.length;
 
   return (
-    <div className="grid gap-1 rounded-lg border border-border bg-card p-3">
+    <div className="grid gap-1 rounded-2xl bg-card px-4 py-3">
       <p className="text-sm font-medium">
         {ownedCountLabel(countChapters(ranges), total, "in total")}
       </p>
@@ -435,7 +434,7 @@ function AddSourceForm({
   const quickAdds = available.filter((s) => anilistLinks[s.id]);
 
   return (
-    <div className="grid gap-3 rounded-lg border border-border bg-card p-4">
+    <div className="grid gap-3 rounded-2xl bg-card p-4">
       {quickAdds.length > 0 ? (
         <div className="grid gap-2">
           <p className="text-sm font-medium">Add from AniList</p>
@@ -536,7 +535,7 @@ function AddSourceForm({
         <div className="flex gap-2">
           <SubmitButton
             pending={isPending}
-            className="rounded-pill bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90"
+            className="rounded-[10px] px-6 font-semibold"
           >
             {isPending ? "Adding…" : "Add"}
           </SubmitButton>
@@ -648,7 +647,7 @@ function EditSourceForm({
   return (
     <form
       onSubmit={submitKeepingFields(action)}
-      className="grid gap-3 rounded-lg border border-border bg-card p-4"
+      className="grid gap-3 p-4"
     >
       <input type="hidden" name="id" value={source.id} />
       <input type="hidden" name="entry_id" value={entryId} />
@@ -677,7 +676,7 @@ function EditSourceForm({
 
       <SubmitButton
         pending={isPending}
-        className="rounded-pill bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90"
+        className="rounded-[10px] px-6 font-semibold"
       >
         {isPending ? "Saving…" : "Save"}
       </SubmitButton>

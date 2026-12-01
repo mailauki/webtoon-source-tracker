@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -93,46 +93,42 @@ const visibleIds = () =>
  * helper safe to call from any state.
  */
 async function openMenu() {
-  const trigger = screen.queryByRole("button", { name: /^Filters:/ });
-  if (!trigger) {
-    // A menu is already open over it.
-    await userEvent.keyboard("{Escape}");
-  }
+  // The sheet stays open after a toggle, and covers the trigger while it is.
+  if (screen.queryByRole("dialog")) return;
   await userEvent.click(screen.getByRole("button", { name: /^Filters:/ }));
 }
 
 /**
- * Pick a status or source, the way a user would: open the menu, open that
- * filter's submenu, click the item.
+ * Pick a status or source, the way a user would: open the sheet, click that
+ * group's chip, and close it again.
  *
- * Both submenus contain an "All" item, so the item lookup is scoped to the
- * submenu that was just opened rather than searched for document-wide.
+ * Several groups have an "All" chip, so the lookup is scoped to the one
+ * group rather than searched for document-wide.
  */
 async function choose(group: "Status" | "Source" | "Series", label: string) {
   await openMenu();
-  await userEvent.click(await screen.findByRole("menuitem", { name: new RegExp(`^${group}`) }));
-
-  const items = await screen.findAllByRole("menuitemradio");
-  const match = items.find((el) =>
+  const chips = within(screen.getByRole("radiogroup", { name: group })).getAllByRole("radio");
+  const match = chips.find((el) =>
     new RegExp(`^${label}`).test(el.textContent ?? ""),
   );
   if (!match) throw new Error(`No ${group} option matching ${label}`);
   await userEvent.click(match);
+  await userEvent.keyboard("{Escape}");
 }
 
-/** The checkbox item for one of the two boolean filters. */
+/** The switch for one of the boolean filters. */
 async function toggleItem(name: RegExp) {
   await openMenu();
-  const item = await screen.findByRole("menuitemcheckbox", { name });
+  const item = await screen.findByRole("button", { name });
   await userEvent.click(item);
   return item;
 }
 
-/** Reads a toggle's state without leaving the menu open for the next act. */
+/** Reads a switch's state without leaving the sheet open for the next act. */
 async function toggleState(name: RegExp) {
   await openMenu();
-  const item = await screen.findByRole("menuitemcheckbox", { name });
-  const checked = item.getAttribute("aria-checked");
+  const item = await screen.findByRole("button", { name });
+  const checked = item.getAttribute("aria-pressed");
   await userEvent.keyboard("{Escape}");
   return checked;
 }
@@ -250,7 +246,7 @@ describe("persistence", () => {
   it("clears every active filter at once", async () => {
     setup({ status: "reading", source: "webtoon" });
     await openMenu();
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Clear all" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
 
     expect(saveLibraryPrefs).toHaveBeenCalledWith({ status: "all" });
     expect(saveLibraryPrefs).toHaveBeenCalledWith({ source: "all" });
@@ -262,7 +258,7 @@ describe("persistence", () => {
     setup();
     await openMenu();
     expect(
-      screen.queryByRole("menuitem", { name: "Clear all" }),
+      screen.queryByRole("button", { name: "Reset" }),
     ).not.toBeInTheDocument();
   });
 
@@ -509,33 +505,33 @@ describe("the hide-adult-titles toggle", () => {
 
   it("is offered to a confirmed adult", async () => {
     setupNsfw(true);
-    await userEvent.click(screen.getByRole("button", { name: /filter/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^Filters:/ }));
 
     expect(
-      screen.getByRole("menuitemcheckbox", { name: "Hide adult titles" }),
+      screen.getByRole("button", { name: "Hide adult titles" }),
     ).toBeInTheDocument();
   });
 
   it("is absent for an account under the age floor", async () => {
     setupNsfw(false);
-    await userEvent.click(screen.getByRole("button", { name: /filter/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^Filters:/ }));
 
     // Absent, not disabled: it cannot change what is on screen, and it would
     // advertise a category the app is not offering this account.
     expect(
-      screen.queryByRole("menuitemcheckbox", { name: "Hide adult titles" }),
+      screen.queryByRole("button", { name: "Hide adult titles" }),
     ).toBeNull();
   });
 
   it("leaves the neighbouring toggles alone either way", async () => {
     setupNsfw(false);
-    await userEvent.click(screen.getByRole("button", { name: /filter/i }));
+    await userEvent.click(screen.getByRole("button", { name: /^Filters:/ }));
 
     expect(
-      screen.getByRole("menuitemcheckbox", { name: "Hide hiatus" }),
+      screen.getByRole("button", { name: "Hide hiatus" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitemcheckbox", { name: "Owned only" }),
+      screen.getByRole("button", { name: "Owned only" }),
     ).toBeInTheDocument();
   });
 });
@@ -610,7 +606,7 @@ describe("series filter", () => {
   it("is cleared along with the other filters", async () => {
     setupShelf("completed");
     await openMenu();
-    await userEvent.click(await screen.findByRole("menuitem", { name: /Clear/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(saveLibraryPrefs).toHaveBeenCalledWith({ publication: "all" });
     expect(visibleIds()).toEqual([7, 8, 9, 10, 11]);
   });

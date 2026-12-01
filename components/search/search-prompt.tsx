@@ -28,16 +28,20 @@ export function SearchPrompt() {
   if (query.trim() !== "") return null;
 
   return (
-    <div className="flex min-h-[30vh] flex-col items-center justify-center gap-3 text-center">
-      <Search aria-hidden className="size-8 text-muted-foreground" />
-      <p className="font-display text-lg font-semibold">
+    <div className="mx-auto flex min-h-[40vh] w-full max-w-[360px] flex-col items-center justify-center gap-5 text-center">
+      <div className="grid size-24 place-items-center rounded-full bg-secondary text-muted-foreground">
+        <Search aria-hidden className="size-12" strokeWidth={1.6} />
+      </div>
+      <div className="grid gap-1.5">
+      <p className="text-[22px] font-bold leading-7">
         Search for a title
       </p>
-      <p className="max-w-sm text-sm text-pretty text-muted-foreground">
+      <p className="text-[17px] leading-[22px] text-pretty text-muted-foreground">
         {mediaKind === "novels"
           ? "Looking through novels and light novels on MyAnimeList, and the ones already on your shelf."
           : "Looking through webtoons, manga and manhwa on MyAnimeList, and the ones already on your shelf."}
       </p>
+      </div>
     </div>
   );
 }

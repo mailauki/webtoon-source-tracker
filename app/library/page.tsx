@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { BookOpen, Search } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
-import { LibraryFilterMenu } from "@/components/library-filter-menu";
+import { LayoutToggle, LibraryFilterMenu } from "@/components/library-filter-menu";
 import {
   LibraryFilters,
   LibraryGrid,
@@ -29,6 +30,11 @@ import { resolveOfficial } from "@/lib/data/pick-random";
 import { getIsPro } from "@/lib/data/pro";
 import { getSources } from "@/lib/data/sources";
 import { formatLastSynced, isStale, nextRefreshDue } from "@/lib/sync/staleness";
+import { cn } from "@/lib/utils";
+
+const TITLE_CLASS = "px-1 text-[34px] font-bold leading-[41px]";
+const NOTICE_CLASS = "rounded-2xl bg-card px-4 py-3 text-[15px] leading-5";
+const BIG_BUTTON = "h-11 w-full rounded-[10px] text-[17px] font-semibold";
 
 const STATUS_CHIPS = [
   { value: "reading", label: "Reading" },
@@ -61,34 +67,27 @@ export default async function LibraryPage() {
   if (!malLinked && !anilistLinked) {
     return (
       <AppShell>
-        <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center">
-          <h1 className="font-display text-2xl font-bold">
-            Connect a reading list
-          </h1>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Your reading list lives on MyAnimeList or AniList. Connect either
-            one to bring your titles in, then record where you actually read
-            each one.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button
-              asChild
-              className="rounded-pill bg-brand font-bold text-brand-foreground hover:bg-brand/90"
-            >
-              <Link href="/api/mal/connect">Connect MyAnimeList</Link>
-            </Button>
-            <Button asChild variant="outline" className="rounded-pill">
-              <Link href="/api/anilist/connect">Connect AniList</Link>
-            </Button>
-          </div>
-          {connection?.status === "disconnected" ||
-          anilist?.status === "disconnected" ? (
-            <p className="text-xs text-muted-foreground">
-              Your saved sources are still here — reconnecting restores
-              everything.
-            </p>
-          ) : null}
-        </div>
+        <h1 className={TITLE_CLASS}>Library</h1>
+        <EmptyState
+          title="Connect a reading list"
+          body="Your reading list lives on MyAnimeList or AniList. Connect either one to bring your titles in, then record where you actually read each one."
+          note={
+            connection?.status === "disconnected" ||
+            anilist?.status === "disconnected"
+              ? "Your saved sources are still here — reconnecting restores everything."
+              : undefined
+          }
+          actions={
+            <>
+              <Button asChild className={BIG_BUTTON}>
+                <Link href="/api/mal/connect">Connect MyAnimeList</Link>
+              </Button>
+              <Button asChild variant="secondary" className={cn(BIG_BUTTON, "font-normal")}>
+                <Link href="/api/anilist/connect">Connect AniList</Link>
+              </Button>
+            </>
+          }
+        />
       </AppShell>
     );
   }
@@ -213,29 +212,16 @@ export default async function LibraryPage() {
       }}
       entries={entries}
     >
-      <AppShell
-        // One row, one control. This used to be two sticky tiers — status
-        // chips and three buttons above, source chips below — which on a
-        // phone cost more height than the first row of covers. Everything
-        // they did now lives in the menu; see LibraryFilterMenu for why each
-        // filter became the kind of menu item it did.
-        secondaryRow={
-          <div className="flex items-center gap-2">
-            <LibraryFilterMenu statuses={statusChips} sources={sourceChips} />
-            <SelectToggle />
-          </div>
-        }
-      >
-        <div className="grid gap-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="font-display text-2xl font-bold">Library</h1>
+      <AppShell>
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+            <div className="grid gap-0.5">
+              <h1 className={TITLE_CLASS}>Library</h1>
               {/* The whole shelf, deliberately — this is a standing fact
                   about the library, not a running count of what the filters
-                  have left. The grid below shows that. */}
-              <p className="text-sm text-muted-foreground">
-                {entries.length} {entries.length === 1 ? "title" : "titles"} ·{" "}
-                {linkedLabel}
+                  have left. The filter sheet's button shows that. */}
+              <p className="px-1 text-[15px] leading-5 text-muted-foreground">
+                {entries.length} series · {linkedLabel}
               </p>
             </div>
 
@@ -246,10 +232,26 @@ export default async function LibraryPage() {
             />
           </div>
 
+          {/* One sticky row of controls, as the design's toolbar: search, the
+              filter sheet, the view switch and select. Sticky so the shelf's
+              controls stay one tap away however far down it the reader is. */}
+          <div className="sticky top-15 z-30 -mx-4 flex items-center gap-2 bg-background/85 px-4 py-2 backdrop-blur">
+            <Link
+              href="/search"
+              className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-secondary px-3 text-[17px] text-muted-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Search aria-hidden className="size-5 shrink-0" />
+              <span className="truncate">Search</span>
+            </Link>
+            <LibraryFilterMenu statuses={statusChips} sources={sourceChips} />
+            <LayoutToggle />
+            <SelectToggle />
+          </div>
+
           {connection?.status === "needs_reauth" ? (
-            <p className="rounded-md bg-alert/10 px-3 py-2 text-sm text-alert">
+            <p className={cn(NOTICE_CLASS, "text-destructive")}>
               Your MyAnimeList connection expired.{" "}
-              <Link href="/api/mal/connect" className="font-medium underline">
+              <Link href="/api/mal/connect" className="font-semibold text-primary">
                 Reconnect
               </Link>
             </p>
@@ -259,11 +261,11 @@ export default async function LibraryPage() {
               AniList is actually connected — otherwise the AniList section on
               /settings is the thing to point at, not the sync. */}
           {unpushedToAniList > 0 && anilist?.status === "active" ? (
-            <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+            <p className={cn(NOTICE_CLASS, "text-muted-foreground")}>
               {unpushedToAniList}{" "}
               {unpushedToAniList === 1 ? "title isn't" : "titles aren't"} on
               AniList yet. Refreshing only brings titles in —{" "}
-              <Link href="/settings#copy-between-sites" className="font-medium underline">
+              <Link href="/settings#copy-between-sites" className="font-semibold text-primary">
                 copy them to AniList
               </Link>{" "}
               from Settings.
@@ -271,20 +273,20 @@ export default async function LibraryPage() {
           ) : null}
 
           {duplicateCount > 0 ? (
-            <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+            <p className={cn(NOTICE_CLASS, "text-muted-foreground")}>
               {duplicateCount}{" "}
               {duplicateCount === 1 ? "title may be" : "titles may be"} in your
               library twice, once from each site.{" "}
-              <Link href="/settings#duplicates" className="font-medium underline">
+              <Link href="/settings#duplicates" className="font-semibold text-primary">
                 Review
               </Link>
             </p>
           ) : null}
 
           {anilist?.status === "needs_reauth" ? (
-            <p className="rounded-md bg-alert/10 px-3 py-2 text-sm text-alert">
+            <p className={cn(NOTICE_CLASS, "text-destructive")}>
               Your AniList connection expired.{" "}
-              <Link href="/api/anilist/connect" className="font-medium underline">
+              <Link href="/api/anilist/connect" className="font-semibold text-primary">
                 Reconnect
               </Link>
             </p>
@@ -306,8 +308,13 @@ export default async function LibraryPage() {
             // without re-rendering this page per click.
             emptyUnfiltered={
               <EmptyState
-                title="Nothing here yet"
-                body="Use the refresh button beside the title to bring your list in."
+                title="Your library is empty"
+                body="Use the refresh button beside the title to bring your list in, or find a series to add."
+                actions={
+                  <Button asChild className={BIG_BUTTON}>
+                    <Link href="/search">Add your first series</Link>
+                  </Button>
+                }
               />
             }
           />
@@ -317,11 +324,33 @@ export default async function LibraryPage() {
   );
 }
 
-function EmptyState({ title, body }: { title: string; body: string }) {
+/** The design's empty state: an icon in a circle, a title, a line, actions. */
+function EmptyState({
+  title,
+  body,
+  actions,
+  note,
+}: {
+  title: string;
+  body: string;
+  actions?: React.ReactNode;
+  note?: string;
+}) {
   return (
-    <div className="flex min-h-[30vh] flex-col items-center justify-center gap-3 text-center">
-      <p className="font-display text-lg font-semibold">{title}</p>
-      <p className="max-w-sm text-sm text-pretty text-muted-foreground">{body}</p>
+    <div className="flex min-h-[50vh] items-center justify-center py-8">
+      <div className="flex w-full max-w-[360px] flex-col items-center gap-5 text-center">
+        <div className="flex size-24 items-center justify-center rounded-full bg-secondary text-muted-foreground">
+          <BookOpen aria-hidden className="size-12" strokeWidth={1.6} />
+        </div>
+        <div className="grid gap-1.5">
+          <p className="text-[22px] font-bold leading-7">{title}</p>
+          <p className="text-[17px] leading-[22px] text-pretty text-muted-foreground">{body}</p>
+        </div>
+        {actions ? <div className="grid w-full gap-2">{actions}</div> : null}
+        {note ? (
+          <p className="text-[13px] leading-[18px] text-muted-foreground">{note}</p>
+        ) : null}
+      </div>
     </div>
   );
 }

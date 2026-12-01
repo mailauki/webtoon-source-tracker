@@ -221,7 +221,7 @@ export function PosterPicker({
                     or the link is not one the server would take. */}
                 {choice === initial ||
                 (choice === CUSTOM && !linkReady) ? null : (
-                  <SubmitButton className="rounded-pill bg-brand font-bold text-brand-foreground hover:bg-brand/90">
+                  <SubmitButton className="rounded-pill bg-brand font-bold text-on-brand hover:bg-brand/90">
                     Save poster
                   </SubmitButton>
                 )}

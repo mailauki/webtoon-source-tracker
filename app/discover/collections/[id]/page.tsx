@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
-import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/grouped-list";
 import { CollectionFilters } from "@/components/collection-filters";
 import { AddTitlesDialog } from "@/components/collections/add-titles-dialog";
 import { CollectionHeader } from "@/components/collections/collection-header";
@@ -59,12 +57,7 @@ export default async function MyCollectionPage({
       // the reader down a long shelf rather than scrolling off the top.
       secondaryRow={
         <div className="flex items-center justify-between gap-2">
-          <Button asChild variant="ghost" size="sm" className="rounded-pill text-muted-foreground">
-            <Link href="/discover">
-              <ArrowLeft data-icon="inline-start" />
-              Discover
-            </Link>
-          </Button>
+          <BackLink href="/discover" label="Discover" />
           <AddTitlesDialog
             collectionId={collection.id}
             library={library}
@@ -88,7 +81,7 @@ export default async function MyCollectionPage({
 
         {collection.items.length === 0 ? (
           <div className="flex min-h-[30vh] flex-col items-center justify-center gap-2 text-center">
-            <p className="font-display text-lg font-bold">Nothing in here yet</p>
+            <p className="text-[22px] font-bold leading-7">Nothing in here yet</p>
             <p className="max-w-sm text-sm text-muted-foreground">
               Add titles from your library to start building this collection.
             </p>

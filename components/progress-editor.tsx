@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState, useOptimistic, useState, useTransition } from "react";
+import { useActionState, useId, useOptimistic, useState, useTransition } from "react";
 import { Check, Loader2, Minus, Plus } from "lucide-react";
 
 import { updateProgress, type ProgressState } from "@/app/actions/progress";
+import { actionRowClass, Group, rowClass, Section } from "@/components/grouped-list";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { EntryDetail } from "@/lib/data/entries";
 import { syncTargets } from "@/lib/data/sync-targets";
 import { useSettled } from "@/lib/hooks/use-settled";
+import { cn } from "@/lib/utils";
 
 const STATUS_OPTIONS = [
   { value: "reading", label: "Reading" },
@@ -86,6 +86,7 @@ export function ProgressEditor({
     null,
   );
   const [, startTransition] = useTransition();
+  const formId = useId();
 
   function submitChapters(next: number) {
     const clamped = Math.max(0, total && total > 0 ? Math.min(next, total) : next);
@@ -98,171 +99,170 @@ export function ProgressEditor({
   }
 
   const optimisticChapters = shown.num_chapters_read;
+  const atEnd = total !== null && total > 0 && optimisticChapters >= total;
+  const selectClass =
+    "min-w-0 appearance-none rounded-md bg-transparent py-1 pl-2 text-right text-[17px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const stepClass =
+    "size-11 shrink-0 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80";
 
   return (
-    <section className="grid gap-4">
-      <div>
-        <h2 className="font-display text-lg font-semibold">Progress</h2>
-        <p className="text-sm text-muted-foreground">
-          {nowhereToSave
-            ? "This title is only on AniList, and you've turned AniList syncing off for it — so there's nowhere to record progress."
-            : `Changes are saved to ${remote}.`}
-        </p>
-      </div>
+    <Section
+      title="Details"
+      description={
+        nowhereToSave
+          ? "This title is only on AniList, and you've turned AniList syncing off for it — so there's nowhere to record progress."
+          : `Changes are saved to ${remote}.`
+      }
+    >
+      {/* Outside the group, so every row stays a direct child of it and gets
+          its hairline; the fields join it through their `form` attribute. */}
+      <form id={formId} action={action} className="hidden">
+        <input type="hidden" name="entry_id" value={entry.id} />
+        {total ? <input type="hidden" name="total" value={total} /> : null}
+      </form>
 
-      <div className="grid gap-4 rounded-lg border border-border bg-card p-4">
-        <div className="grid gap-2">
-          <Label htmlFor="chapters">Chapters read</Label>
-          <div className="flex items-center gap-2">
+      <Group>
+        <div className={rowClass}>
+          <span className="flex-1 font-semibold">Chapters read</span>
+          {isPending ? (
+            <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
+          ) : null}
+          <div className="flex items-center gap-3">
             <Button
               type="button"
-              variant="outline"
               size="icon"
-              className="rounded-pill"
+              className={stepClass}
               disabled={isPending || nowhereToSave || optimisticChapters <= 0}
               onClick={() => submitChapters(optimisticChapters - 1)}
               aria-label="One chapter back"
             >
-              <Minus className="size-4" />
+              <Minus className="size-[18px]" />
             </Button>
-
-            <div className="flex items-baseline gap-1 tabular-nums">
-              <span className="font-display text-2xl font-bold">
-                {optimisticChapters}
-              </span>
+            <span
+              aria-live="polite"
+              className="flex min-w-16 items-baseline justify-center gap-1 tabular-nums"
+            >
+              <span>{optimisticChapters}</span>
               <span className="text-muted-foreground">
                 / {total && total > 0 ? total : "—"}
               </span>
-            </div>
-
+            </span>
             <Button
               type="button"
-              variant="outline"
               size="icon"
-              className="rounded-pill"
-              disabled={
-                isPending ||
-                nowhereToSave ||
-                (total !== null && total > 0 && optimisticChapters >= total)
-              }
+              className={stepClass}
+              disabled={isPending || nowhereToSave || atEnd}
               onClick={() => submitChapters(optimisticChapters + 1)}
               aria-label="One chapter forward"
             >
-              <Plus className="size-4" />
+              <Plus className="size-[18px]" />
             </Button>
-
-            {isPending ? (
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
-            ) : null}
           </div>
-          {total && total > 0 && optimisticChapters >= total ? (
-            <p className="text-xs text-muted-foreground">
-              Finishing the last chapter marks this completed
-              {targets.length > 0 ? ` on ${remote}` : ""}.
-            </p>
-          ) : null}
         </div>
 
-        <form action={action} className="grid gap-4 sm:grid-cols-3">
-          <input type="hidden" name="entry_id" value={entry.id} />
-          {total ? <input type="hidden" name="total" value={total} /> : null}
+        <div className={rowClass}>
+          <label htmlFor="chapters-exact" className="flex-1 font-semibold">
+            Set exactly
+          </label>
+          <input
+            id="chapters-exact"
+            form={formId}
+            name="num_chapters_read"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={total && total > 0 ? total : undefined}
+            value={draft.chapters}
+            onChange={(e) => setDraft((d) => ({ ...d, chapters: e.target.value }))}
+            className="w-24 rounded-md bg-secondary px-2 py-1 text-right tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="chapters-exact">Set exactly</Label>
-            <Input
-              id="chapters-exact"
-              name="num_chapters_read"
-              type="number"
-              min={0}
-              max={total && total > 0 ? total : undefined}
-              value={draft.chapters}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, chapters: e.target.value }))
-              }
-            />
-          </div>
+        <div className={rowClass}>
+          <label htmlFor="list_status" className="flex-1 font-semibold">
+            Status
+          </label>
+          <select
+            id="list_status"
+            form={formId}
+            name="list_status"
+            value={draft.status}
+            onChange={(e) => setDraft((d) => ({ ...d, status: e.target.value }))}
+            className={selectClass}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="list_status">Status</Label>
-            <select
-              id="list_status"
-              name="list_status"
-              value={draft.status}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, status: e.target.value }))
-              }
-              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className={rowClass}>
+          <label htmlFor="score" className="flex-1 font-semibold">
+            Score
+          </label>
+          <select
+            id="score"
+            form={formId}
+            name="score"
+            value={draft.score}
+            onChange={(e) => setDraft((d) => ({ ...d, score: Number(e.target.value) }))}
+            className={selectClass}
+          >
+            <option value={0}>Not scored</option>
+            {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
+              <option key={n} value={n}>
+                ★ {n}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="score">Score</Label>
-            <select
-              id="score"
-              name="score"
-              value={draft.score}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, score: Number(e.target.value) }))
-              }
-              className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <option value={0}>Not scored</option>
-              {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </div>
+        <button
+          type="submit"
+          form={formId}
+          // Disabled rather than left to fail on submit: the action refuses
+          // this case, and letting someone type a chapter number before
+          // telling them is the worse of the two.
+          disabled={isPending || nowhereToSave}
+          className={cn(actionRowClass(), "font-semibold")}
+        >
+          {isPending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+          {isPending
+            ? "Saving…"
+            : targets.length > 0
+              ? `Save to ${remote}`
+              : "Save"}
+        </button>
+      </Group>
 
-          <div className="sm:col-span-3">
-            <Button
-              type="submit"
-              // Disabled rather than left to fail on submit: the action
-              // refuses this case, and letting someone type a chapter number
-              // before telling them is the worse of the two.
-              disabled={isPending || nowhereToSave}
-              className="rounded-pill bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90"
-            >
-              {isPending ? (
-                <Loader2 aria-hidden className="size-4 animate-spin" />
-              ) : null}
-              {isPending
-                ? "Saving…"
-                : targets.length > 0
-                  ? `Save to ${remote}`
-                  : "Save"}
-            </Button>
-          </div>
-        </form>
-
-        {state?.ok === false ? (
-          <p role="alert" className="text-sm text-alert">
-            {state.error}
-            {state.needsReauth ? (
-              <>
-                {" "}
-                <a href="/api/mal/connect" className="font-medium underline">
-                  Reconnect
-                </a>
-              </>
-            ) : null}
-          </p>
-        ) : null}
-        {state?.ok === true && !isPending ? (
-          <p className="flex items-center gap-1 text-sm text-muted-foreground">
-            <Check className="size-4" />
-            {state.message}
-          </p>
-        ) : null}
-      </div>
-    </section>
+      {atEnd ? (
+        <p className="px-1 text-[13px] leading-[18px] text-muted-foreground">
+          Finishing the last chapter marks this completed
+          {targets.length > 0 ? ` on ${remote}` : ""}.
+        </p>
+      ) : null}
+      {state?.ok === false ? (
+        <p role="alert" className="px-1 text-sm text-destructive">
+          {state.error}
+          {state.needsReauth ? (
+            <>
+              {" "}
+              <a href="/api/mal/connect" className="font-medium underline">
+                Reconnect
+              </a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      {state?.ok === true && !isPending ? (
+        <p className="flex items-center gap-1 px-1 text-sm text-muted-foreground">
+          <Check className="size-4" />
+          {state.message}
+        </p>
+      ) : null}
+    </Section>
   );
 }
 

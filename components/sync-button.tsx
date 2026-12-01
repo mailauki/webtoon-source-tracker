@@ -166,7 +166,7 @@ export function SyncButton({
             {stale ? (
               <span
                 aria-hidden
-                className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-brand ring-2 ring-background"
+                className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-background"
               />
             ) : null}
           </span>

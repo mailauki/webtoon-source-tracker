@@ -91,13 +91,13 @@ export function RemovalRules({
   return (
     <div className="grid gap-4">
       {rules.length ? (
-        <ul className="grid gap-2">
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
           {rules.map((rule) => {
             const { title, where } = describe(rule);
             return (
               <li
                 key={rule.id}
-                className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3"
+                className="flex min-h-11 items-center justify-between gap-4 px-4 py-3"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{title}</p>
@@ -125,7 +125,7 @@ export function RemovalRules({
         <p role="alert" className="text-sm text-alert">{deleteState.error}</p>
       ) : null}
 
-      <form action={action} className="grid gap-3 rounded-lg border border-border p-4">
+      <form action={action} className="grid gap-3 rounded-2xl bg-card p-4">
         <div className="flex flex-wrap gap-2">
           <select
             name="kind"

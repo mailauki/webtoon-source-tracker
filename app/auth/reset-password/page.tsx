@@ -1,3 +1,6 @@
+import { LockKeyhole } from "lucide-react";
+
+import { AuthHeader } from "@/components/auth/auth-parts";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { verifySession } from "@/lib/auth/dal";
 
@@ -13,12 +16,9 @@ export default async function ResetPasswordPage() {
 
   return (
     <div className="grid gap-6">
-      <div className="grid gap-1.5 text-center">
-        <h1 className="font-display text-2xl font-bold">Set a new password</h1>
-        <p className="text-sm text-muted-foreground">
-          Choose something you haven&apos;t used before.
-        </p>
-      </div>
+      <AuthHeader icon={LockKeyhole} title="Set a new password">
+        Choose something you haven&apos;t used before.
+      </AuthHeader>
 
       <ResetPasswordForm />
     </div>

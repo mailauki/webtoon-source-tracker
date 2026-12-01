@@ -4,8 +4,7 @@ import { useActionState } from "react";
 
 import { signUpWithEmail, type AuthState } from "@/app/actions/auth";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FieldGroup, FormDone, FormError, TextField } from "@/components/auth/auth-parts";
 
 export function SignupForm() {
   const [state, action] = useActionState<AuthState, FormData>(
@@ -17,44 +16,35 @@ export function SignupForm() {
   // already existed, so we replace the form rather than leave it submittable.
   if (state?.message) {
     return (
-      <div className="rounded-lg border border-border bg-card p-4">
-        <p className="text-sm text-card-foreground">{state.message}</p>
-      </div>
+      <FormDone>{state.message}</FormDone>
     );
   }
 
   return (
     <form action={action} className="grid gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
+      <FieldGroup hint="At least 8 characters.">
+        <TextField
           id="email"
+          label="Email"
           name="email"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
           required
         />
-      </div>
-
-      <div className="grid gap-2">
-        <Label htmlFor="password">Password</Label>
-        <Input
+        <TextField
           id="password"
+          label="Password"
           name="password"
           type="password"
           autoComplete="new-password"
           minLength={8}
+          placeholder="Required"
           required
         />
-        <p className="text-xs text-muted-foreground">At least 8 characters.</p>
-      </div>
+      </FieldGroup>
 
-      {state?.error ? (
-        <p role="alert" className="text-sm text-alert">
-          {state.error}
-        </p>
-      ) : null}
+      {state?.error ? <FormError>{state.error}</FormError> : null}
 
       <SubmitButton>Create account</SubmitButton>
     </form>

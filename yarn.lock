@@ -6529,6 +6529,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"konsta@npm:^5.6.0":
+  version: 5.6.0
+  resolution: "konsta@npm:5.6.0"
+  dependencies:
+    tailwind-merge: "npm:^3.3.1"
+  checksum: 10c0/cf0faeab4c1e78f8db2a945924a98a9e8e58e191e65cffcf556829d9c87d3944752e54fef86e1796bacd6575819f5f194a88879e988c983e5ee23d1e3b90c96d
+  languageName: node
+  linkType: hard
+
 "language-subtag-registry@npm:^0.3.20":
   version: 0.3.23
   resolution: "language-subtag-registry@npm:0.3.23"
@@ -8898,6 +8907,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"tailwind-merge@npm:^3.3.1":
+  version: 3.7.1
+  resolution: "tailwind-merge@npm:3.7.1"
+  checksum: 10c0/ff35907809ab2712a652fc9a9dfa89a215bb0f7a8065071cffc806076d7a143dc2ed8271be84b98d31004984b5dfdca7ec2276d121085322e55abe68b4e80ac5
+  languageName: node
+  linkType: hard
+
 "tailwindcss@npm:4.3.3, tailwindcss@npm:^4":
   version: 4.3.3
   resolution: "tailwindcss@npm:4.3.3"
@@ -9583,6 +9599,7 @@ __metadata:
     eslint: "npm:^9"
     eslint-config-next: "npm:16.3.1"
     jsdom: "npm:^30.0.1"
+    konsta: "npm:^5.6.0"
     lucide-react: "npm:^1.33.0"
     next: "npm:^16.3.1"
     next-themes: "npm:^0.4.6"

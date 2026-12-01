@@ -5,11 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function DiscoverLoading() {
   return (
     <ShellSkeleton>
-      <div className="grid gap-8">
+      <div className="mx-auto grid w-full max-w-5xl gap-6">
         <HeadingSkeleton title="w-40" line="w-96" />
 
         {/* The "Browse by category" banner. */}
-        <Skeleton className="h-16 w-full rounded-lg" />
+        <Skeleton className="h-16 w-full rounded-2xl" />
 
         {/* "Your collections" heading and its New collection button. */}
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -17,7 +17,7 @@ export default function DiscoverLoading() {
             <Skeleton className="h-7 w-44" />
             <Skeleton className="h-5 w-56" />
           </div>
-          <Skeleton className="h-9 w-36 rounded-pill" />
+          <Skeleton className="h-6 w-36 rounded-lg" />
         </div>
 
         {/* Two shelves' worth. The real page renders as many as there are
@@ -30,13 +30,13 @@ export default function DiscoverLoading() {
                 <Skeleton className="h-6 w-48" />
                 <Skeleton className="h-4 w-64 max-w-full" />
               </div>
-              <Skeleton className="size-8 rounded-pill" />
+              <Skeleton className="h-5 w-16 rounded-lg" />
             </div>
             <div className="-mx-4 flex gap-3 overflow-hidden px-4 pb-2">
               {Array.from({ length: 8 }).map((_, i) => (
                 <Skeleton
                   key={i}
-                  className="aspect-[9/16] w-[130px] shrink-0 rounded-xl"
+                  className="h-[260px] w-[150px] shrink-0 rounded-2xl sm:w-[170px]"
                 />
               ))}
             </div>

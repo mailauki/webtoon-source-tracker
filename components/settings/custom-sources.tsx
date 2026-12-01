@@ -57,7 +57,7 @@ export function CustomSources({
         </p>
       ) : null}
 
-      <ul className="grid gap-2">
+      <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
         {sources.map((source) =>
           editingId === source.id ? (
             <li key={source.id}>
@@ -66,7 +66,7 @@ export function CustomSources({
           ) : (
             <li
               key={source.id}
-              className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3"
+              className="flex min-h-11 items-center justify-between gap-4 px-4 py-3"
             >
               <div className="min-w-0">
                 <p className="truncate font-medium">{source.name}</p>
@@ -115,7 +115,7 @@ export function CustomSources({
       {adding ? (
         <form
           action={action}
-          className="grid gap-3 rounded-lg border border-border bg-card p-4"
+          className="grid gap-3 rounded-2xl bg-card p-4"
         >
           <div className="grid gap-2">
             <Label htmlFor="new-source-name">Name</Label>
@@ -141,7 +141,7 @@ export function CustomSources({
             </p>
           ) : null}
           <div className="flex gap-2">
-            <SubmitButton className="rounded-pill bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90">
+            <SubmitButton className="rounded-[10px] px-6 font-semibold">
               Add source
             </SubmitButton>
             <Button
@@ -171,8 +171,8 @@ export function CustomSources({
 
       {others.length > 0 ? (
         <div className="grid gap-2 pt-2">
-          <h3 className="text-sm font-medium">Other sources</h3>
-          <ul className="grid divide-y divide-border rounded-lg border border-border bg-card">
+          <h3 className="px-1 text-[13px] font-semibold leading-[18px] text-muted-foreground">Other sources</h3>
+          <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
             {others.map((source) => (
               <li
                 key={source.id}
@@ -208,7 +208,7 @@ function RenameForm({
   return (
     <form
       action={action}
-      className="grid gap-2 rounded-lg border border-border bg-card p-4"
+      className="grid gap-2 p-4"
     >
       <input type="hidden" name="id" value={source.id} />
       <div className="flex items-center gap-2">

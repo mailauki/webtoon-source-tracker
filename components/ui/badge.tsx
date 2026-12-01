@@ -46,7 +46,7 @@ const badgeVariants = cva(
         // voice. Still not `alert`: red stays with the missing-source gap,
         // which is the only badge here that asks to be acted on.
         owned:
-          "bg-brand/90 text-brand-foreground rounded-badge px-1.5 text-xs font-bold backdrop-blur-sm",
+          "bg-brand/90 text-on-brand rounded-badge px-1.5 text-xs font-bold backdrop-blur-sm",
       },
     },
     defaultVariants: {
