@@ -10,8 +10,11 @@
  *   they pass straight through; Next's experimental `useOffline` holds and
  *   retries them once the connection is back.
  *
- * The cached pages hold the reader's own library, so signing out (or the DAL
- * clearing a dead session) deletes them.
+ * The cached pages hold the reader's own library, so any visit to /auth
+ * (sign out, a cleared session, the sign-in page) or a bounce to it deletes
+ * them. Next's dynamic pages say `no-store`, which is deliberately not
+ * honoured here: it is the HTTP cache's rule, and obeying it would leave
+ * nothing to show offline.
  *
  * Bump VERSION to drop every old cache on the next visit.
  */
@@ -47,11 +50,14 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
 
-  if (sameOrigin && (url.pathname === "/auth/logout" || url.pathname === "/auth/clear-session")) {
-    event.waitUntil(caches.delete(PAGES));
+  // Any visit to /auth (sign out, a cleared session, the sign-in page a
+  // different person may be about to use) drops what the last reader cached.
+  if (sameOrigin && url.pathname.startsWith("/auth/")) {
+    event.waitUntil(clearReaderCaches());
     return;
   }
   if (request.method !== "GET") return;
+  if (sameOrigin && url.pathname.startsWith("/api/")) return;
 
   if (
     (sameOrigin && url.pathname.startsWith("/_next/static/")) ||
@@ -61,15 +67,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (!sameOrigin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) {
-    return;
-  }
+  if (!sameOrigin) return;
 
   const isRsc = request.headers.get("RSC") === "1" || url.searchParams.has("_rsc");
   if (request.mode === "navigate" || isRsc) {
     event.respondWith(networkFirst(request, isRsc));
   }
 });
+
+/** Both caches: covers can be a reader's own poster choices. */
+function clearReaderCaches() {
+  return Promise.all([caches.delete(PAGES), caches.delete(ASSETS)]);
+}
 
 async function cacheFirst(request) {
   const cached = await caches.match(request);
@@ -93,6 +102,9 @@ async function networkFirst(request, isRsc) {
     if (response.ok && !response.redirected) {
       const copy = response.clone();
       caches.open(PAGES).then((cache) => cache.put(request, copy));
+    } else if (response.redirected && new URL(response.url).pathname.startsWith("/auth/")) {
+      // Bounced to sign-in: the session is gone, so its pages must be too.
+      await clearReaderCaches();
     }
     return response;
   } catch (cause) {

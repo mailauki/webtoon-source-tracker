@@ -113,6 +113,24 @@ export async function refreshStaleLiveDetails(
   userId: string,
   limit = 20,
 ): Promise<void> {
+  // Repeated presses must not stack runs of the same fan-out.
+  // ponytail: per-instance guard; a DB marker if instances multiply.
+  if (refreshing.has(userId)) return;
+  refreshing.add(userId);
+  try {
+    await refreshOldest(supabase, userId, limit);
+  } finally {
+    refreshing.delete(userId);
+  }
+}
+
+const refreshing = new Set<string>();
+
+async function refreshOldest(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  limit: number,
+): Promise<void> {
   const cutoff = new Date(Date.now() - LIVE_DETAILS_STALE_MINUTES * 60_000).toISOString();
   const { data, error } = await supabase
     .from("media_titles")
