@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { useTheme } from "next-themes";
 
 import { createClient } from "@/lib/supabase/client";
@@ -30,39 +30,55 @@ export function ThemeDefault({
 }) {
   const { setTheme } = useTheme();
 
-  useEffect(() => {
-    function follow(next: string | null) {
-      if (!next) return;
-      try {
-        const device = localStorage.getItem("theme");
-        if (device === null || device === localStorage.getItem(ACCOUNT_THEME_KEY)) {
-          setTheme(next);
-          localStorage.setItem(ACCOUNT_THEME_KEY, next);
-        }
-      } catch {
-        // Storage blocked: stay on the default rather than fail the page.
+  // An effect event, not a dependency: next-themes hands out a new setTheme
+  // whenever the theme changes, so depending on it re-ran the effects below
+  // on every pick — re-applying this page's server-rendered theme over the
+  // pick just made, and reopening the Realtime channel each time.
+  const follow = useEffectEvent((next: string | null) => {
+    if (!next) return;
+    try {
+      const device = localStorage.getItem("theme");
+      if (device === null || device === localStorage.getItem(ACCOUNT_THEME_KEY)) {
+        setTheme(next);
+        localStorage.setItem(ACCOUNT_THEME_KEY, next);
       }
+    } catch {
+      // Storage blocked: stay on the default rather than fail the page.
     }
+  });
 
+  useEffect(() => {
     follow(theme);
+  }, [theme]);
+
+  useEffect(() => {
     if (!userId) return;
 
     // RLS (profiles_select_own) limits what Realtime sends to this user's row;
-    // the filter just keeps the subscription to it.
+    // the filter just keeps the subscription to it. setAuth() first: the
+    // socket otherwise joins with the publishable key alone, as anon, and RLS
+    // then drops every change without a word — so a theme picked on another
+    // device never arrived.
     const supabase = createClient();
-    const channel = supabase
-      .channel(`profile-theme:${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${userId}` },
-        (payload) => follow((payload.new as { theme?: string | null }).theme ?? null),
-      )
-      .subscribe();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+    void supabase.realtime.setAuth().then(() => {
+      if (cancelled) return;
+      channel = supabase
+        .channel(`profile-theme:${userId}`)
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${userId}` },
+          (payload) => follow((payload.new as { theme?: string | null }).theme ?? null),
+        )
+        .subscribe();
+    });
 
     return () => {
-      void supabase.removeChannel(channel);
+      cancelled = true;
+      if (channel) void supabase.removeChannel(channel);
     };
-  }, [userId, theme, setTheme]);
+  }, [userId]);
 
   return null;
 }
