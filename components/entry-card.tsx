@@ -274,7 +274,9 @@ function CardControls({
           href={readAt.url!}
           // Konsta types Button's props as a <button>'s, but passes the rest
           // through to the <a> it renders; a spread gets these past the type.
-          {...{ target: "_blank", rel: "noopener noreferrer" }}
+          // role overrides the role="button" Konsta puts on every Button, so
+          // this is announced as the link it is.
+          {...{ target: "_blank", rel: "noopener noreferrer", role: "link" }}
           title={`Read on ${readAt.sources!.name}`}
           aria-label={`Read ${view.name} on ${readAt.sources!.name}`}
           rounded
