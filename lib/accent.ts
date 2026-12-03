@@ -3,18 +3,18 @@
  * friends, see globals.css) through `data-accent` on <html>; blue is the
  * default the stylesheet already has.
  *
- * The light shades are Apple's system colours darkened to 4.5:1 on the grey
- * page background; the dark ones are Apple's dark-mode colours, which clear
- * 4.5:1 on dark cards as they are.
+ * Each is Apple's system colour, darkened (light) or lightened (dark) only as
+ * far as reading at 4.5:1 on the theme's grey fills (--secondary) needs, so
+ * accent text and icons pass on every surface the app draws them on.
  */
 export const ACCENTS = [
-  { value: "blue", label: "Blue", swatch: "bg-[#0066cc] dark:bg-[#0a84ff]" },
-  { value: "purple", label: "Purple", swatch: "bg-[#9c49c6] dark:bg-[#bf5af2]" },
-  { value: "pink", label: "Pink", swatch: "bg-[#d42547] dark:bg-[#ff375f]" },
-  { value: "red", label: "Red", swatch: "bg-[#d13027] dark:bg-[#ff453a]" },
-  { value: "orange", label: "Orange", swatch: "bg-[#a25f00] dark:bg-[#ff9f0a]" },
-  { value: "yellow", label: "Yellow", swatch: "bg-[#876c00] dark:bg-[#ffd60a]" },
-  { value: "green", label: "Green", swatch: "bg-[#217f39] dark:bg-[#30d158]" },
+  { value: "blue", label: "Blue", swatch: "bg-[#0066cc] dark:bg-[#2b94ff]" },
+  { value: "purple", label: "Purple", swatch: "bg-[#9445bc] dark:bg-[#c66bf3]" },
+  { value: "pink", label: "Pink", swatch: "bg-[#ca2443] dark:bg-[#ff5476]" },
+  { value: "red", label: "Red", swatch: "bg-[#c72e26] dark:bg-[#ff594f]" },
+  { value: "orange", label: "Orange", swatch: "bg-[#9a5a00] dark:bg-[#ff9f0a]" },
+  { value: "yellow", label: "Yellow", swatch: "bg-[#806600] dark:bg-[#ffd60a]" },
+  { value: "green", label: "Green", swatch: "bg-[#1f7836] dark:bg-[#30d158]" },
 ] as const;
 
 export type Accent = (typeof ACCENTS)[number]["value"];

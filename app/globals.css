@@ -145,7 +145,7 @@
   --popover-foreground: #ffffff;
 
   /* SwiftUI tint dark — lighter blue, on-tint becomes black */
-  --primary: #0a84ff;
+  --primary: #2b94ff;
   --primary-foreground: #000000;
 
   /* SwiftUI fill dark */
@@ -161,7 +161,7 @@
   /* SwiftUI separator dark */
   --border: #38383a;
   --input: #2c2c2e;
-  --ring: #0a84ff;
+  --ring: #2b94ff;
 
   --chart-1: #0a84ff;
   --chart-2: #30d158;
@@ -171,25 +171,30 @@
 
   --sidebar: #1c1c1e;
   --sidebar-foreground: #ffffff;
-  --sidebar-primary: #0a84ff;
+  --sidebar-primary: #2b94ff;
   --sidebar-primary-foreground: #000000;
   --sidebar-accent: #2c2c2e;
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #38383a;
-  --sidebar-ring: #0a84ff;
+  --sidebar-ring: #2b94ff;
 
-  --k-color-primary: #0a84ff;
+  --k-color-primary: #2b94ff;
 }
 
 /* The accent picked in Settings (lib/accent.ts), as data-accent on <html>.
    Each sets its light and dark tint; the two rules below put whichever
-   applies everywhere the blue above was. :root raises these above .dark. */
-:root[data-accent="purple"] { --tint-light: #9c49c6; --tint-dark: #bf5af2; }
-:root[data-accent="pink"] { --tint-light: #d42547; --tint-dark: #ff375f; }
-:root[data-accent="red"] { --tint-light: #d13027; --tint-dark: #ff453a; }
-:root[data-accent="orange"] { --tint-light: #a25f00; --tint-dark: #ff9f0a; }
-:root[data-accent="yellow"] { --tint-light: #876c00; --tint-dark: #ffd60a; }
-:root[data-accent="green"] { --tint-light: #217f39; --tint-dark: #30d158; }
+   applies everywhere the blue above was. :root raises these above .dark.
+
+   Every tint, blue's included, clears 4.5:1 as text on the hardest surface
+   of its theme: --secondary (#e9e9eb light, #2c2c2e dark), the grey fills
+   badges and hovered buttons sit on. Card, page and the white or black text
+   drawn on a tint all clear it by more. */
+:root[data-accent="purple"] { --tint-light: #9445bc; --tint-dark: #c66bf3; }
+:root[data-accent="pink"] { --tint-light: #ca2443; --tint-dark: #ff5476; }
+:root[data-accent="red"] { --tint-light: #c72e26; --tint-dark: #ff594f; }
+:root[data-accent="orange"] { --tint-light: #9a5a00; --tint-dark: #ff9f0a; }
+:root[data-accent="yellow"] { --tint-light: #806600; --tint-dark: #ffd60a; }
+:root[data-accent="green"] { --tint-light: #1f7836; --tint-dark: #30d158; }
 
 :root[data-accent] {
   --primary: var(--tint-light);
