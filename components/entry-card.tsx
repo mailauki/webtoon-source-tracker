@@ -28,7 +28,7 @@ import { progressLabel, statusLabel } from "@/lib/data/entry-labels";
 import { entryView, type EntryView } from "@/lib/data/entry-view";
 import type { Source } from "@/lib/data/rank-sources";
 import { cn } from "@/lib/utils";
-import { Block, Button, Card, Chip } from "konsta/react";
+import { Button, Card } from "konsta/react";
 
 /**
  * How one title is drawn.
@@ -251,22 +251,14 @@ export const EntryCard = memo(function EntryCard({
 function CardControls({
   view,
   onOpenSheet,
-  overlay,
 }: {
   view: EntryView;
   onOpenSheet: () => void;
-  /** Frosted dark for cover art; theme surfaces for the row's solid ground. */
-  overlay: boolean;
 }) {
   const entry = view.entry;
   if (!entry) return null;
 
   const readAt = entry.readAt;
-  const skin = overlay
-    ? "bg-slate-900/70 text-white backdrop-blur-sm hover:bg-slate-900/90"
-    : "bg-secondary text-secondary-foreground hover:bg-secondary/80";
-  const ring =
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
   return (
     <>
@@ -276,54 +268,31 @@ function CardControls({
 
       Only the primary source gets a button. The rest are in the menu, which
       is the surface built for the full list. */}
-      {/* {readAt ? (
-        <a
+      {readAt && (
+        <Button
+          component="a"
           href={readAt.url!}
-          target="_blank"
-          rel="noopener noreferrer"
+          // Konsta types Button's props as a <button>'s, but passes the rest
+          // through to the <a> it renders; a spread gets these past the type.
+          {...{ target: "_blank", rel: "noopener noreferrer" }}
           title={`Read on ${readAt.sources!.name}`}
           aria-label={`Read ${view.name} on ${readAt.sources!.name}`}
-          className={`inline-flex items-center justify-center rounded-full transition-colors ${skin} ${ring} ${
-            overlay
-              ? "size-7 pointer-coarse:size-10 pointer-coarse:[&_svg]:size-5"
-              : "size-8 pointer-coarse:size-10"
-          }`}
+          rounded
+          className="px-2 bg-black/40 backdrop-blur"
         >
-          <ExternalLink className={overlay ? "size-3.5" : "size-4"} />
-        </a>
-      ) : null} */}
-			{readAt && (
-				<Button 
-					component='a'
-          href={readAt.url!}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={`Read on ${readAt.sources!.name}`}
-          aria-label={`Read ${view.name} on ${readAt.sources!.name}`}
-					rounded
-					className="px-2 bg-black/40 backdrop-blur"
-					>
-						<ExternalLink className="size-4" />
-					</Button>
-			)}
+          <ExternalLink className="size-4" />
+        </Button>
+      )}
 
-      {/* <button
+      <Button
         type="button"
         onClick={onOpenSheet}
         aria-label={`Actions for ${view.name}`}
-        className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${skin} ${ring} pointer-fine:sr-only pointer-fine:focus-visible:not-sr-only`}
+        rounded
+        className="px-2 bg-black/40 backdrop-blur"
       >
-        <Ellipsis className="size-5" />
-      </button> */}
-				<Button 
-					type="button"
-					onClick={onOpenSheet}
-					aria-label={`Actions for ${view.name}`}
-					rounded
-					className="px-2 bg-black/40 backdrop-blur"
-					>
-						<Ellipsis className="size-4" />
-					</Button>
+        <Ellipsis className="size-4" />
+      </Button>
     </>
   );
 }
@@ -483,7 +452,7 @@ const EntryGridBody = forwardRef<
     is also what <ContextMenuTrigger asChild> injects its handlers into. */
     <div className="group/card h-full" ref={ref} {...trigger}>
       <Card
-			className="relative flex h-full w-full flex-col my-0 ml-0"
+        className="relative flex h-full w-full flex-col my-0 ml-0"
       >
         <CardLink
           href={view.entryHref}
@@ -528,14 +497,13 @@ const EntryGridBody = forwardRef<
                     entry.score ? `★ ${entry.score}` : null,
                   ]}
                 />
-								{/* <ProgressRail pct={entry.pct} /> */}
               </>
             ) : null}
           </div>
         </CardLink>
 
         <div className={cn("absolute flex flex-col-reverse items-center gap-1", corner)}>
-          <CardControls view={view} onOpenSheet={onOpenSheet} overlay />
+          <CardControls view={view} onOpenSheet={onOpenSheet} />
         </div>
 
         {removable ? (
@@ -553,27 +521,6 @@ const EntryGridBody = forwardRef<
     </div>
   );
 });
-
-/**
- * The bar along the cover's bottom edge. With no known total there is no
- * percentage to draw, so the element is decorative and drops its role.
- */
-function ProgressRail({ pct }: { pct: number | null }) {
-  if (pct === null) return null;
-
-  return (
-    <div
-      className="absolute inset-x-0 bottom-0 h-1 bg-black/25"
-      role="progressbar"
-      aria-valuenow={pct}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-label={`${pct}% read`}
-    >
-      <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------------------ */
 /* Row                                                                       */
@@ -631,7 +578,7 @@ const EntryRowBody = forwardRef<
       </CardLink>
 
       <div className="absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-1">
-        <CardControls view={view} onOpenSheet={onOpenSheet} overlay={false} />
+        <CardControls view={view} onOpenSheet={onOpenSheet} />
         {/* No MyAnimeList id means no way to add it: addEntry writes to MAL
             first, so the button could only fail. */}
         {!entry && !view.entryHref && view.malMediaId !== null ? (

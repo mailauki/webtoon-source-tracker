@@ -21,7 +21,7 @@ import {
 } from "@/lib/data/library-prefs";
 import { genresOf, resolveOfficial, selectCandidates } from "@/lib/data/pick-random";
 import { cn } from "@/lib/utils";
-import { Block, Segmented, SegmentedButton } from "konsta/react";
+import { Segmented, SegmentedButton } from "konsta/react";
 
 export type FilterChip = { value: string; label: string; count?: number };
 
@@ -387,22 +387,22 @@ export function LayoutToggle() {
   ];
 
   return (
-		<div>
-			<Segmented strong rounded>
-				{options.map(({ value, label, Icon }) => (
-				<SegmentedButton
-						key={value}
-						type="button"
-						role="radio"
-						aria-checked={layout === value}
-						aria-label={label}
-						onClick={() => layout !== value && setLayout(value)}
-						active={layout === value}
-					>
-						<Icon aria-hidden className="size-5" />
-					</SegmentedButton>
-				))}
-			</Segmented>
-		</div>
+    <div role="radiogroup" aria-label="View">
+      <Segmented strong rounded>
+        {options.map(({ value, label, Icon }) => (
+          <SegmentedButton
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={layout === value}
+            aria-label={label}
+            onClick={() => layout !== value && setLayout(value)}
+            active={layout === value}
+          >
+            <Icon aria-hidden className="size-5" />
+          </SegmentedButton>
+        ))}
+      </Segmented>
+    </div>
   );
 }
