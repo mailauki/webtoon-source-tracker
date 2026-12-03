@@ -4,6 +4,8 @@ import { ImageOff } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 /**
  * A cover image, with a placeholder for every way it can fail to appear.
  *
@@ -68,10 +70,16 @@ export function CoverImage({
   // rows are reused across renders, and a stale `true` would blank a cover
   // that loads perfectly well.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
 
-  const catchPrehydrationError = useCallback(
+  // A load that finished before hydration fires no onLoad either, so the same
+  // check that catches early errors also has to catch early successes, or the
+  // cover would stay faded out.
+  const catchPrehydrationLoad = useCallback(
     (node: HTMLImageElement | null) => {
-      if (node?.complete && node.naturalWidth === 0) setFailedSrc(src);
+      if (!node?.complete) return;
+      if (node.naturalWidth === 0) setFailedSrc(src);
+      else setLoadedSrc(src);
     },
     [src],
   );
@@ -86,8 +94,14 @@ export function CoverImage({
         sizes={sizes}
         preload={preload}
         unoptimized
-        className={className}
-        ref={catchPrehydrationError}
+        decoding="async"
+        className={cn(
+          "object-cover object-top transition-opacity duration-300",
+          loadedSrc === src ? "opacity-100" : "opacity-0",
+          className,
+        )}
+        ref={catchPrehydrationLoad}
+        onLoad={() => setLoadedSrc(src)}
         onError={() => setFailedSrc(src)}
       />
     );

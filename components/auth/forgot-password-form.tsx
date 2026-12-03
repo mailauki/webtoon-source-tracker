@@ -4,8 +4,7 @@ import { useActionState } from "react";
 
 import { requestPasswordReset, type AuthState } from "@/app/actions/auth";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FieldGroup, FormDone, FormError, TextField } from "@/components/auth/auth-parts";
 
 export function ForgotPasswordForm() {
   const [state, action] = useActionState<AuthState, FormData>(
@@ -15,31 +14,25 @@ export function ForgotPasswordForm() {
 
   if (state?.message) {
     return (
-      <div className="rounded-lg border border-border bg-card p-4">
-        <p className="text-sm text-card-foreground">{state.message}</p>
-      </div>
+      <FormDone>{state.message}</FormDone>
     );
   }
 
   return (
     <form action={action} className="grid gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
+      <FieldGroup>
+        <TextField
           id="email"
+          label="Email"
           name="email"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
           required
         />
-      </div>
+      </FieldGroup>
 
-      {state?.error ? (
-        <p role="alert" className="text-sm text-alert">
-          {state.error}
-        </p>
-      ) : null}
+      {state?.error ? <FormError>{state.error}</FormError> : null}
 
       <SubmitButton>Send reset link</SubmitButton>
     </form>

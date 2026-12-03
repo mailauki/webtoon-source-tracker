@@ -1,7 +1,19 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { startTransition, useActionState, useState } from "react";
+import NextLink from "next/link";
+import {
+  Actions,
+  ActionsButton,
+  ActionsGroup,
+  ActionsLabel,
+  BlockFooter,
+  List,
+  ListButton,
+  ListInput,
+  ListItem,
+} from "konsta/react";
+import { Plus, X } from "lucide-react";
 
 import {
   createCustomSource,
@@ -12,27 +24,17 @@ import {
 import { SubmitButton } from "@/components/auth/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { Source } from "@/lib/data/sources";
-
-/** "3 titles", for a source's row. */
-function TitleCount({ count = 0 }: { count?: number }) {
-  return (
-    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-      {count} {count === 1 ? "title" : "titles"}
-    </span>
-  );
-}
 
 export function CustomSources({
   sources,
-  others = [],
+  mainTitleCount = 0,
   counts = {},
 }: {
   /** The user's own sources, which can be renamed and deleted. */
   sources: Source[];
-  /** The shared catalog, listed with counts only. */
-  others?: Source[];
+  /** Library titles across the shared catalog, which has a page of its own. */
+  mainTitleCount?: number;
   /** Source id → titles in the library using it. */
   counts?: Record<number, number>;
 }) {
@@ -47,145 +49,139 @@ export function CustomSources({
     null,
   );
   const [deleteState, deleteAction] = useActionState(deleteCustomSource, null);
+  // The source whose action sheet is open.
+  const [acting, setActing] = useState<Source | null>(null);
+  const close = () => setActing(null);
 
   return (
-    <div className="grid gap-3">
-      {sources.length === 0 && !adding ? (
-        <p className="text-sm text-muted-foreground">
-          No custom sources yet. Add one for a site that isn&apos;t in the
-          catalog — it stays private to you.
-        </p>
-      ) : null}
+    <>
+      <List strong inset dividers>
+        <ListItem
+          link
+          href="/settings/sources"
+          linkComponent={NextLink as unknown as "a"}
+          title="Main sources"
+          after={mainTitleCount}
+        />
 
-      <ul className="grid gap-2">
+        {sources.length === 0 && !adding ? (
+          <ListItem
+            title={
+              <span className="text-[15px] text-muted-foreground">
+                No custom sources yet. Add one for a site that isn&apos;t in the
+                catalog — it stays private to you.
+              </span>
+            }
+          />
+        ) : null}
+
+        {/* Each row reads like the Main sources link — name, count, chevron
+            — and opens the action sheet below. A <button>, not an <a>: it
+            goes nowhere, and a link with no href isn't focusable. */}
         {sources.map((source) =>
           editingId === source.id ? (
             <li key={source.id}>
               <RenameForm source={source} onDone={() => setEditingId(null)} />
             </li>
           ) : (
-            <li
+            <ListItem
               key={source.id}
-              className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-medium">{source.name}</p>
-                {source.base_url ? (
-                  <p className="truncate text-sm text-muted-foreground">
-                    {source.base_url}
-                  </p>
-                ) : null}
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                <TitleCount count={counts[source.id]} />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="rounded-pill"
-                  onClick={() => setEditingId(source.id)}
-                  aria-label={`Rename ${source.name}`}
-                >
-                  <Pencil className="size-4" />
-                </Button>
-                <form action={deleteAction}>
-                  <input type="hidden" name="id" value={source.id} />
-                  <Button
-                    type="submit"
-                    variant="ghost"
-                    size="icon"
-                    className="rounded-pill text-muted-foreground hover:text-alert"
-                    aria-label={`Delete ${source.name}`}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </form>
-              </div>
-            </li>
+              link
+              linkComponent="button"
+              linkProps={{ type: "button", "aria-haspopup": "dialog" }}
+              contentClassName="w-full text-start"
+              onClick={() => setActing(source)}
+              title={source.name}
+              after={counts[source.id] ?? 0}
+            />
           ),
         )}
-      </ul>
+
+        {adding ? null : (
+          <ListButton onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="mr-1 size-5" />
+            Add custom source
+          </ListButton>
+        )}
+
+      </List>
 
       {deleteState?.error ? (
-        <p role="alert" className="text-sm text-alert">
-          {deleteState.error}
-        </p>
+        <BlockFooter inset>
+          <span role="alert" className="text-destructive">{deleteState.error}</span>
+        </BlockFooter>
       ) : null}
 
+      {/* Rename / Delete for the tapped source. Delete needs no second
+          confirmation: choosing the red button in this sheet is that step. */}
+      <Actions
+        opened={acting !== null}
+        onBackdropClick={close}
+        inert={acting === null}
+        role="dialog"
+        aria-modal
+        aria-label={acting ? `Actions for ${acting.name}` : undefined}
+      >
+        <ActionsGroup>
+          <ActionsLabel>
+            {acting?.name}
+            {acting?.base_url ? (
+              <span className="block text-xs">{acting.base_url}</span>
+            ) : null}
+          </ActionsLabel>
+          <ActionsButton
+            onClick={() => {
+              if (acting) setEditingId(acting.id);
+              close();
+            }}
+          >
+            Rename
+          </ActionsButton>
+          <ActionsButton
+            colors={{ textIos: "text-destructive" }}
+            onClick={() => {
+              if (!acting) return;
+              const formData = new FormData();
+              formData.set("id", String(acting.id));
+              startTransition(() => deleteAction(formData));
+              close();
+            }}
+          >
+            Delete
+          </ActionsButton>
+        </ActionsGroup>
+        <ActionsGroup>
+          <ActionsButton bold onClick={close}>
+            Cancel
+          </ActionsButton>
+        </ActionsGroup>
+      </Actions>
+
       {adding ? (
-        <form
-          action={action}
-          className="grid gap-3 rounded-lg border border-border bg-card p-4"
-        >
-          <div className="grid gap-2">
-            <Label htmlFor="new-source-name">Name</Label>
-            <Input
-              id="new-source-name"
+        <form action={action}>
+          <List strong inset dividers>
+            <ListInput
+              label={<label htmlFor="new-source-name">Name</label>}
+              inputId="new-source-name"
               name="name"
               placeholder="e.g. Asura Scans"
               required
             />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="new-source-url">Site (optional)</Label>
-            <Input
-              id="new-source-url"
+            <ListInput
+              label={<label htmlFor="new-source-url">Site (optional)</label>}
+              inputId="new-source-url"
               name="base_url"
               type="url"
               placeholder="https://…"
+              error={state?.error}
             />
-          </div>
-          {state?.error ? (
-            <p role="alert" className="text-sm text-alert">
-              {state.error}
-            </p>
-          ) : null}
-          <div className="flex gap-2">
-            <SubmitButton className="rounded-pill bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90">
-              Add source
-            </SubmitButton>
-            <Button
-              type="button"
-              variant="ghost"
-              className="rounded-pill"
-              onClick={() => setAdding(false)}
-            >
-              Cancel
-            </Button>
-          </div>
+            <ListButton type="submit">Add source</ListButton>
+            <ListButton onClick={() => setAdding(false)}>Cancel</ListButton>
+          </List>
         </form>
-      ) : (
-        <div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-pill"
-            onClick={() => setAdding(true)}
-          >
-            <Plus className="size-4" />
-            Add custom source
-          </Button>
-        </div>
-      )}
-
-      {others.length > 0 ? (
-        <div className="grid gap-2 pt-2">
-          <h3 className="text-sm font-medium">Other sources</h3>
-          <ul className="grid divide-y divide-border rounded-lg border border-border bg-card">
-            {others.map((source) => (
-              <li
-                key={source.id}
-                className="flex items-center justify-between gap-4 px-4 py-2 text-sm"
-              >
-                <span className="truncate">{source.name}</span>
-                <TitleCount count={counts[source.id]} />
-              </li>
-            ))}
-          </ul>
-        </div>
       ) : null}
-    </div>
+
+    </>
   );
 }
 
@@ -208,7 +204,7 @@ function RenameForm({
   return (
     <form
       action={action}
-      className="grid gap-2 rounded-lg border border-border bg-card p-4"
+      className="grid gap-2 p-4"
     >
       <input type="hidden" name="id" value={source.id} />
       <div className="flex items-center gap-2">

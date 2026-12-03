@@ -23,8 +23,8 @@ export function CategoryGrid({ groups }: { groups: TagGroup[] }) {
   return (
     <div className="grid gap-6">
       {groups.map((group) => (
-        <section key={group.kind} className="grid gap-3">
-          <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        <section key={group.kind} className="grid gap-2.5">
+          <h2 className="px-1 text-xl font-semibold leading-[25px]">
             {KIND_LABELS[group.kind]}
           </h2>
 
@@ -54,11 +54,11 @@ function CategoryPill({ tag }: { tag: Tag }) {
     <Link
       href={`/discover/tag/${tag.slug}`}
       title={tag.description ?? undefined}
-      className="inline-flex h-10 items-center gap-2 rounded-pill border border-border bg-card py-1 pr-4 pl-1.5 text-sm font-medium whitespace-nowrap text-foreground shadow-sm transition-colors hover:border-brand hover:bg-brand hover:text-brand-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card py-1.5 pr-[18px] pl-1.5 text-[15px] font-semibold leading-5 whitespace-nowrap text-foreground transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <span
         aria-hidden
-        className="grid size-7 shrink-0 place-items-center rounded-pill bg-muted text-sm leading-none"
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-[15px] leading-none"
       >
         {tagEmoji(tag)}
       </span>

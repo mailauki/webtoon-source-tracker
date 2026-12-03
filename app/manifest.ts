@@ -4,9 +4,8 @@ import type { MetadataRoute } from "next";
  * Web app manifest, served at /manifest.webmanifest.
  *
  * This is what makes the app installable — per Next's PWA guide the only
- * requirements are a valid manifest and HTTPS, so there is deliberately no
- * service worker here. Everything still needs the network, exactly as before;
- * installing just gives it a home-screen icon and its own window.
+ * requirements are a valid manifest and HTTPS. Offline support is separate:
+ * public/sw.js keeps visited pages readable without a network.
  *
  * Colors are the resolved values of the tokens in globals.css. The manifest
  * spec takes plain CSS colors, so `--background: oklch(1 0 0)` is written as

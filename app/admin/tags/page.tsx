@@ -1,11 +1,9 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import { BackLink } from "@/components/grouped-list";
 import { NewTagButton } from "@/components/admin/new-tag-button";
 import { TagList } from "@/components/admin/tag-list";
 import { getAllTags } from "@/lib/data/admin";
-import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Tags · Admin" };
 
@@ -29,12 +27,7 @@ export default async function AdminTagsPage() {
       // sticky row — the same shape the collection detail page uses.
       secondaryRow={
         <div className="flex items-center justify-between gap-2">
-          <Button asChild variant="ghost">
-            <Link href="/admin">
-              <ArrowLeft data-icon="inline-start" />
-              Admin
-            </Link>
-          </Button>
+          <BackLink href="/admin" label="Admin" />
           <NewTagButton />
         </div>
       }

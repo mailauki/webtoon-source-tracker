@@ -1,5 +1,8 @@
 import { ExternalLink } from "lucide-react";
 
+import { Group, rowClass, Section } from "@/components/grouped-list";
+import { cn } from "@/lib/utils";
+
 /**
  * Where this title lives, and whether its progress still travels there.
  *
@@ -34,12 +37,18 @@ export function EntrySyncStatus({
   syncToMal,
   syncToAniList,
   archived,
+  releaseStatus,
+  action,
 }: {
   malMediaId: number | null;
   anilistMediaId: number | null;
   syncToMal: boolean;
   syncToAniList: boolean;
   archived: boolean;
+  /** "Ongoing", "Finished", … — MyAnimeList's publishing state, when known. */
+  releaseStatus?: string | null;
+  /** At the end of the title line: the entry page's refresh button. */
+  action?: React.ReactNode;
 }) {
   const sites: SiteState[] = [
     {
@@ -61,66 +70,60 @@ export function EntrySyncStatus({
   ];
 
   return (
-    <div className="grid gap-2 rounded-xl border border-border p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">Tracked on</h2>
-        {/* An archived title syncs nowhere regardless of its flags, so saying
-            "not syncing" twice below without this would read as two settings
-            the user does not remember changing. */}
-        <p className="text-xs text-muted-foreground">
-          {archived ? "Removed from your library" : "In your library"}
-        </p>
-      </div>
-
-      <ul className="grid gap-1.5">
+    <Section
+      title="More info"
+      action={action}
+      // An archived title syncs nowhere regardless of its flags, so saying
+      // "not syncing" twice below without this would read as two settings
+      // the user does not remember changing.
+      description={archived ? "Removed from your library" : "In your library"}
+    >
+      <Group as="ul">
+        {releaseStatus ? (
+          <li className={rowClass}>
+            <span className="flex-1 font-semibold">Release status</span>
+            <span className="text-[15px] text-muted-foreground">{releaseStatus}</span>
+          </li>
+        ) : null}
         {sites.map((site) => {
           const missing = site.url === null;
-          // Archived overrides the per-site flag: nothing is written anywhere
-          // while a title is off the shelf.
           const active = !missing && site.syncing && !archived;
 
           return (
-            <li
-              key={site.name}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm"
-            >
-              <span className="flex items-center gap-1.5">
-                <span
-                  aria-hidden
-                  className={`size-2 rounded-full ${
-                    active
-                      ? "bg-brand"
-                      : missing
-                        ? "bg-muted-foreground/30"
-                        : "bg-alert"
-                  }`}
-                />
-                {site.url ? (
-                  <a
-                    href={site.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
-                  >
-                    {site.name}
-                    <ExternalLink aria-hidden className="size-3" />
-                  </a>
-                ) : (
-                  <span className="text-muted-foreground">{site.name}</span>
-                )}
-              </span>
+            <li key={site.name} className={cn(rowClass, "flex-wrap justify-between gap-y-1")}>
+              {site.url ? (
+                <a
+                  href={site.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+                >
+                  {site.name}
+                  <ExternalLink aria-hidden className="size-3.5 text-muted-foreground" />
+                </a>
+              ) : (
+                <span className="font-semibold text-muted-foreground">{site.name}</span>
+              )}
 
               <span
-                className={`text-xs ${
-                  active ? "text-muted-foreground" : "text-alert"
-                }`}
+                className={cn(
+                  "inline-flex items-center gap-1.5 text-[15px]",
+                  active || missing ? "text-muted-foreground" : "text-destructive",
+                )}
               >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-2 rounded-full",
+                    active ? "bg-green-500" : missing ? "bg-muted-foreground/30" : "bg-destructive",
+                  )}
+                />
                 {archived && !missing ? "Paused" : siteLabel(site)}
               </span>
             </li>
           );
         })}
-      </ul>
-    </div>
+      </Group>
+    </Section>
   );
 }

@@ -1,13 +1,14 @@
-import { Compass, LibraryBig, LogOut, Search, Settings } from "lucide-react";
+import { LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { OfflineBanner } from "@/components/offline-banner";
 import { PullToRefresh } from "@/components/pull-to-refresh";
+import { HeaderTabs, TabNav } from "@/components/tab-nav";
 import { ThemeDefault } from "@/components/theme-default";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
 import { getProfile, type Profile } from "@/lib/auth/dal";
-import NavLink from "./nav-link";
+import { Page } from "konsta/react";
 
 /**
  * Chrome for the signed-in pages (library, settings, entry).
@@ -57,8 +58,8 @@ export async function AppShell(props: ShellProps) {
  * The shell is rendered by each page rather than a layout, so a loading
  * boundary would otherwise show its skeleton with no header, no nav and no
  * page gutter — and the whole frame would jump in when the page arrived. This
- * draws the same frame synchronously; only the footer, which names the
- * account, waits for the real page.
+ * draws the same frame synchronously; only the saved-theme default, which
+ * needs the profile, waits for the real page.
  */
 export function ShellSkeleton(props: ShellProps) {
   return <ShellFrame {...props} />;
@@ -73,70 +74,56 @@ function ShellFrame({
   return (
     <div className="flex min-h-screen flex-col">
       {profile !== undefined ? (
-        <ThemeDefault theme={profile?.theme ?? null} />
+        <ThemeDefault userId={profile?.id ?? null} theme={profile?.theme ?? null} />
       ) : null}
-      <header className="fixed w-full top-0 z-40 border-b border-border bg-background/80 backdrop-blur px-4">
-        <div className="h-[60px] mx-auto flex max-w-6xl items-center justify-between gap-4 py-3 pl-2">
-					<div className="flex items-center gap-3 max-sm:gap-6">
-						{/* The logo always shows; the wordmark rejoins it once there is
-						    room. One icon serves both themes: it is an amber tile with
-						    its own rounded corners baked into the artwork, so it needs no
-						    per-theme variant and no tinting. `rounded-md` only matches
-						    that existing curve — the art already sits on transparency
-						    outside it — and keeps the tile from fighting the pill shapes
-						    across the rest of the row.
+      {/* A material bar, as a SwiftUI toolbar draws one: translucent and
+          blurred over whatever scrolls beneath, with a hairline under it.
+          Three columns so the tabs stay centred whatever the two sides hold.
 
-						    The wordmark returns at `sm`, alongside the nav labels.
+          The logo is one icon for both themes — an amber tile with its own
+          rounded corners baked into the artwork — so it needs no per-theme
+          variant. It skips the image optimizer: at 32px even a 3x screen
+          wants only 96px, and CoverImage explains why nothing here depends on
+          the optimizer. The image stays `alt=""`; the wordmark beside it is
+          the link's accessible name. */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-border/60 bg-background/75 px-4 backdrop-blur-xl backdrop-saturate-150">
+        <div className="mx-auto grid h-15 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4">
+          <Link
+            href="/"
+            className="flex w-fit items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Image
+              src="/android-chrome-192x192.png"
+              alt=""
+              width={192}
+              height={192}
+              preload
+              unoptimized
+              className="size-8 rounded-[8px]"
+            />
+            <span className="text-[17px] font-semibold">
+              Source<span className="text-brand">Tracker</span>
+            </span>
+          </Link>
 
-						    The image stays `alt=""` and the text carries the link's
-						    accessible name at every width — it only toggles between
-						    sr-only and visible, so the name never doubles up.
+          <HeaderTabs />
 
-						    It points at the 192px asset and skips the image optimizer:
-						    at 32px even a 3x screen wants only 96px, and CoverImage
-						    explains why nothing here depends on the optimizer. */}
-						<Link href="/" className="flex shrink-0 items-center gap-2">
-							<Image
-								src="/android-chrome-192x192.png"
-								alt=""
-								width={192}
-								height={192}
-								preload
-								unoptimized
-								className="size-8 rounded-md"
-							/>
-							<span className="font-display text-lg font-bold tracking-tight max-md:sr-only">
-								Source<span className="text-brand">Tracker</span>
-							</span>
-						</Link>
-
-						<nav className="flex items-center gap-1 max-sm:gap-4">
-							<NavLink icon={<LibraryBig data-icon="inline-start" />} label="Library" url="/library" />
-							{/* Next to the library rather than out in the icon cluster on the
-							    right: it is where you go to add a title, which is the same
-							    kind of errand as browsing the shelf. */}
-							<NavLink icon={<Search data-icon="inline-start" />} label="Search" url="/search" />
-							<NavLink icon={<Compass data-icon="inline-start" />} label="Discover" url="/discover" />
-							<NavLink icon={<Settings data-icon="inline-start" />} label="Settings" url="/settings" />
-						</nav>
-					</div>
-					<div className="flex items-center gap-1">
-						<ThemeToggle />
-						<form action="/auth/logout" method="post">
-							<Button
-								type="submit"
-								variant="ghost"
-								size="sm"
-								className="rounded-full text-muted-foreground max-sm:size-9 max-sm:px-0"
-							>
-								<LogOut data-icon="inline-start" />
-								<span className="max-md:sr-only">Sign out</span>
-							</Button>
-						</form>
-					</div>
+          <div className="flex items-center justify-self-end">
+            <ThemeToggle saveToAccount />
+            <form action="/auth/logout" method="post">
+              <button
+                type="submit"
+                aria-label="Sign out"
+                className="inline-flex size-11 items-center justify-center rounded-full text-primary transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <LogOut aria-hidden className="size-5" />
+              </button>
+            </form>
+          </div>
         </div>
       </header>
 			<div data-app-chrome className="sticky top-15 z-40">
+        <OfflineBanner />
         {/* Secondary row, only on pages that supply one. */}
         {secondaryRow && (
           <div className="mx-auto max-w-6xl px-4 py-2">{secondaryRow}</div>
@@ -154,25 +141,11 @@ function ShellFrame({
           PullToRefresh measures the sticky row rather than taking an offset. */}
       <PullToRefresh />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 mt-15">
-        {children}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 mt-15 pb-20 md:pb-6">
+				{children}
       </main>
 
-      {profile !== undefined ? (
-        <footer className="border-t border-border px-4 py-6">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-muted-foreground">
-            <p>Signed in as {profile?.display_name ?? "your account"}</p>
-            <nav className="flex gap-4">
-              <Link href="/privacy-policy" className="hover:text-foreground">
-                Privacy
-              </Link>
-              <Link href="/terms-of-service" className="hover:text-foreground">
-                Terms
-              </Link>
-            </nav>
-          </div>
-        </footer>
-      ) : null}
+      <TabNav />
     </div>
   );
 }

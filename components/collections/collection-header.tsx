@@ -105,8 +105,8 @@ export function CollectionHeader({
 
   return (
     <div className="flex items-start justify-between gap-4">
-      <div className="grid min-w-0 gap-1">
-        <h1 className="font-display text-2xl font-bold tracking-tight">
+      <div className="grid min-w-0 gap-1 px-1">
+        <h1 className="text-[34px] font-bold leading-[41px] text-balance">
           {collection.name}
         </h1>
         {collection.description ? (
@@ -114,7 +114,7 @@ export function CollectionHeader({
             {collection.description}
           </p>
         ) : null}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] leading-[18px] text-muted-foreground">
           {itemCount} {itemCount === 1 ? "title" : "titles"}
         </p>
       </div>

@@ -1,9 +1,9 @@
 "use client";
 
-import { BookText, Eye, EyeOff, Images } from "lucide-react";
+import { BookText, Images } from "lucide-react";
 
 import { useSearchFilters } from "@/components/search/search-filters";
-import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/grouped-list";
 import { MEDIA_KINDS, type MediaKind } from "@/lib/data/search";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
  */
 export function SearchSwitches() {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <MediaKindSwitch />
       <NsfwToggle />
     </div>
@@ -54,26 +54,30 @@ function MediaKindSwitch() {
     <div
       role="group"
       aria-label="Search for"
-      className={cn("flex gap-2", pending && "opacity-60")}
+      className={cn(
+        "inline-flex gap-0.5 rounded-[10px] bg-secondary p-0.5",
+        pending && "opacity-60",
+      )}
     >
       {MEDIA_KINDS.map((kind) => {
         const active = kind === mediaKind;
         const { label, Icon } = KIND_OPTIONS[kind];
         return (
-          <Button
+          <button
             key={kind}
+            type="button"
             onClick={() => setMediaKind(kind)}
             aria-pressed={active}
-            variant={active ? "default" : "outline"}
             className={cn(
-              "rounded-full",
-              active &&
-                "bg-gradient-to-r from-cyan-400 to-blue-500 hover:opacity-90",
+              "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 text-[15px] leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              active
+                ? "bg-card font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.2)]"
+                : "text-foreground",
             )}
           >
-            <Icon aria-hidden data-icon="inline-start" />
+            <Icon aria-hidden className="size-4" />
             {label}
-          </Button>
+          </button>
         );
       })}
     </div>
@@ -89,10 +93,8 @@ function MediaKindSwitch() {
  * on their own list would look like the app lost their data, while a discovery
  * search should start from the safe side.
  *
- * The icon swaps with the state instead of staying fixed, because the label
- * cannot carry it: "Include NSFW" describes the switch
- * in both positions, and on a phone the label is the first thing dropped — so
- * without the swap the only signal left would be the border.
+ * An iOS switch: "Include NSFW" names it in both positions, and the knob and
+ * its colour carry the state.
  */
 function NsfwToggle() {
   const { includeNsfw, setIncludeNsfw, pending, matureLocked } =
@@ -110,20 +112,17 @@ function NsfwToggle() {
   if (matureLocked) return null;
 
   return (
-    <Button
-      onClick={() => setIncludeNsfw(!includeNsfw)}
-      aria-pressed={includeNsfw}
-      variant={includeNsfw ? "secondary" : "outline"}
-      className="rounded-full"
-      disabled={pending}
-    >
-      {includeNsfw ? (
-        <Eye aria-hidden data-icon="inline-start" />
-      ) : (
-        <EyeOff aria-hidden data-icon="inline-start" />
-      )}
-      <span className="max-sm:sr-only">Include NSFW</span>
-    </Button>
+    <div className="flex items-center gap-3">
+      <span aria-hidden className="text-[15px]">
+        Include NSFW
+      </span>
+      <Switch
+        on={includeNsfw}
+        label="Include NSFW"
+        onClick={() => setIncludeNsfw(!includeNsfw)}
+        disabled={pending}
+      />
+    </div>
   );
 }
 

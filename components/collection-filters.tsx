@@ -267,7 +267,7 @@ function FilterMenu({
           <ListFilter data-icon="inline-start" />
           <span>{activeLibrary.label}</span>
           {extras ? (
-            <span className="rounded-full bg-brand px-1.5 text-xs font-bold text-brand-foreground tabular-nums">
+            <span className="rounded-full bg-brand px-1.5 text-xs font-bold text-on-brand tabular-nums">
               {extras}
             </span>
           ) : null}

@@ -51,7 +51,7 @@ export function SuggestionReview({
   }, [state, router]);
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
+    <div className="flex items-center gap-3 min-h-11 px-4 py-2.5">
       <div className="min-w-0 flex-1">{children}</div>
       <form action={action} className="flex shrink-0 gap-1">
         <input type="hidden" name="id" value={id} />

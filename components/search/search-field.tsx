@@ -40,7 +40,7 @@ export function SearchField() {
       <FieldLabel htmlFor={inputId} className="sr-only">
         Search titles
       </FieldLabel>
-      <InputGroup className="rounded-full bg-background dark:bg-muted">
+      <InputGroup className="h-11 rounded-[10px] border-0 bg-secondary shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring dark:bg-secondary">
         <InputGroupInput
           id={inputId}
           ref={inputRef}
@@ -52,7 +52,8 @@ export function SearchField() {
             // search, so there is nothing to back out to.
             if (e.key === "Escape") setQuery("");
           }}
-          placeholder="Search MyAnimeList and your library…"
+          placeholder="Search MyAnimeList and your library"
+          className="text-[17px] placeholder:text-muted-foreground"
           autoFocus
         />
         <InputGroupAddon>

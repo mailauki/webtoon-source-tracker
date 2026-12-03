@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowLeft, Tags } from "lucide-react";
+import { Tags } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import { BackLink, textButtonClass } from "@/components/grouped-list";
 import { CategoryGrid } from "@/components/discover/category-grid";
-import { Button } from "@/components/ui/button";
 import { verifySession } from "@/lib/auth/dal";
 import { groupByKind } from "@/lib/data/tag-items";
 import { getActiveTags, getTaggedTitleCounts } from "@/lib/data/tags";
@@ -55,23 +55,13 @@ export default async function CategoriesPage() {
       // of a detail view is in the same place across the app.
       secondaryRow={
         <div className="flex items-center justify-between gap-2">
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="rounded-pill text-muted-foreground"
-          >
-            <Link href="/discover">
-              <ArrowLeft data-icon="inline-start" />
-              Discover
-            </Link>
-          </Button>
+          <BackLink href="/discover" label="Discover" />
         </div>
       }
     >
       <div className="grid gap-6">
-        <div className="grid gap-1">
-          <h1 className="font-display text-2xl font-bold tracking-tight">
+        <div className="grid gap-1 px-1">
+          <h1 className="text-[34px] font-bold leading-[41px] text-balance">
             Categories
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -79,7 +69,7 @@ export default async function CategoriesPage() {
             see what carries it.
           </p>
           {total > 0 ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] leading-[18px] text-muted-foreground">
               {total} {total === 1 ? "category" : "categories"}
             </p>
           ) : null}
@@ -91,7 +81,7 @@ export default async function CategoriesPage() {
           // failed — the same reading /discover's own empty state gets.
           <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
             <Tags className="size-8 text-muted-foreground" />
-            <h2 className="font-display text-lg font-bold">
+            <h2 className="text-[22px] font-bold leading-7">
               No categories yet
             </h2>
             <p className="max-w-sm text-sm text-muted-foreground">
@@ -100,7 +90,7 @@ export default async function CategoriesPage() {
             </p>
             <Link
               href="/discover"
-              className="text-sm font-semibold text-brand hover:underline"
+              className={textButtonClass}
             >
               Back to Discover
             </Link>

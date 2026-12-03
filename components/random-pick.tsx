@@ -6,6 +6,8 @@ import { useState } from "react";
 
 import { CoverImage } from "@/components/cover-image";
 import { SourceBadge } from "@/components/source-badge";
+import { actionRowClass, Group, Section } from "@/components/grouped-list";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +24,9 @@ import type { LibraryRow } from "@/lib/data/entries";
 import { displayTitle } from "@/lib/data/display-title";
 import { entryCover } from "@/lib/data/entry-cover";
 import { statusLabel } from "@/lib/data/entry-labels";
+
+
+const DIALOG_BUTTON = "h-11 rounded-[10px] px-5 text-[17px] font-normal";
 
 /** What each button offers, and what the reveal calls the draw it came from. */
 const MODES: { mode: PickMode; label: string; drawnFrom: string }[] = [
@@ -108,50 +113,46 @@ export function RandomPick({
   const readAt = picked ? readingLink(picked.entry_sources) : null;
 
   return (
-    <section className="grid gap-3 rounded-lg border border-border bg-card px-4 py-3">
-      <div className="flex items-center gap-3">
-        <Dices className="size-5 shrink-0 text-brand" aria-hidden />
-        <p className="font-display text-sm font-semibold">
-          Not sure what to read?
-        </p>
-        {isPro ? null : (
-          <Sparkles aria-hidden className="ml-auto size-4 text-brand" />
-        )}
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-3">
+    <Section
+      title="Not sure what to read?"
+      action={
+        isPro ? null : (
+          <Sparkles aria-hidden className="mb-1 size-5 text-primary" />
+        )
+      }
+    >
+      <Group className="sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {pools.map(({ mode: m, label, candidates }) => {
           // One candidate can only ever return itself, so a mode with fewer
           // than two says so rather than performing a choice it lacks.
           const tooFew = candidates.length < 2;
-          const count = (
-            <span className="ml-auto pl-4 text-xs text-muted-foreground tabular-nums">
-              {tooFew ? "Too few" : `${candidates.length} titles`}
-            </span>
+          const body = (
+            <>
+              <Dices aria-hidden className="size-5 shrink-0" />
+              <span className="flex-1 font-semibold">{label}</span>
+              <span className="text-[15px] text-muted-foreground tabular-nums">
+                {tooFew ? "Too few" : `${candidates.length} titles`}
+              </span>
+            </>
           );
           return isPro ? (
-            <Button
+            <button
               key={m}
               type="button"
-              variant="outline"
-              className="rounded-full"
+              className={actionRowClass()}
               disabled={tooFew}
               onClick={() => roll(m)}
             >
-              {label}
-              {count}
-            </Button>
+              {body}
+            </button>
           ) : (
-            <Button key={m} asChild variant="outline" className="rounded-full">
-              <Link href="/pro" title={PRO_MESSAGES.pick}>
-                {label}
-                {count}
-                <span className="sr-only">: {PRO_MESSAGES.pick} Get Pro</span>
-              </Link>
-            </Button>
+            <Link key={m} href="/pro" title={PRO_MESSAGES.pick} className={actionRowClass()}>
+              {body}
+              <span className="sr-only">: {PRO_MESSAGES.pick} Get Pro</span>
+            </Link>
           );
         })}
-      </div>
+      </Group>
 
       <Dialog
         open={picked !== null}
@@ -159,7 +160,7 @@ export function RandomPick({
           if (!open) setPicked(null);
         }}
       >
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="bg-card sm:max-w-sm sm:rounded-[20px]">
           {picked ? (
             <PickedTitle entry={picked} drawnFrom={active.drawnFrom} />
           ) : null}
@@ -167,9 +168,9 @@ export function RandomPick({
           <DialogFooter className="gap-2 sm:justify-between">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => roll(mode)}
-              className="rounded-pill"
+              className={DIALOG_BUTTON}
             >
               Roll again
             </Button>
@@ -181,7 +182,7 @@ export function RandomPick({
               {/* Where to actually read it. Offered only when a source carries
                   a URL, on the same reasoning as the card's read button. */}
               {readAt ? (
-                <Button asChild variant="outline" className="rounded-pill">
+                <Button asChild variant="secondary" className={DIALOG_BUTTON}>
                   <a
                     href={readAt.url!}
                     target="_blank"
@@ -193,17 +194,14 @@ export function RandomPick({
                 </Button>
               ) : null}
 
-              <Button
-                asChild
-                className="rounded-pill bg-brand font-bold text-brand-foreground hover:bg-brand/90"
-              >
+              <Button asChild className={cn(DIALOG_BUTTON, "font-semibold")}>
                 <Link href={`/entry/${picked?.id}`}>Open</Link>
               </Button>
             </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </Section>
   );
 }
 
@@ -226,12 +224,12 @@ function PickedTitle({
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="font-display">Tonight&rsquo;s pick</DialogTitle>
+        <DialogTitle className="text-[17px] font-semibold">Tonight&rsquo;s pick</DialogTitle>
         <DialogDescription>{drawnFrom}</DialogDescription>
       </DialogHeader>
 
       <div className="flex gap-4">
-        <div className="relative aspect-[3/4] w-24 shrink-0 overflow-hidden rounded-md bg-muted">
+        <div className="relative aspect-[3/4] w-24 shrink-0 overflow-hidden rounded-[10px] bg-muted">
           <CoverImage
             src={entryCover(entry)}
             title={displayTitle(title)}
@@ -241,7 +239,7 @@ function PickedTitle({
         </div>
 
         <div className="grid content-start gap-1.5">
-          <p data-testid="picked-title" className="font-display font-semibold">
+          <p data-testid="picked-title" className="text-[17px] font-semibold leading-[22px]">
             {displayTitle(title)}
           </p>
           <p className="text-sm text-muted-foreground">
@@ -266,7 +264,7 @@ function PickedTitle({
               ))}
             </div>
           ) : (
-            <p className="pt-1 text-xs text-alert">No source saved yet</p>
+            <p className="pt-1 text-[13px] text-destructive">No source saved yet</p>
           )}
         </div>
       </div>

@@ -20,7 +20,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { actionRowClass, Group, Section } from "@/components/grouped-list";
 
 /**
  * Removing a title, from the library and/or from the sites it came from.
@@ -70,42 +70,37 @@ export function EntryRemove({
 
   if (archived) {
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4">
-        <p className="text-sm text-muted-foreground">
-          You removed this title. Its sources are still saved.
-        </p>
-        <form action={restoreAction}>
-          <input type="hidden" name="entry_id" value={entryId} />
-          <Button
-            type="submit"
-            size="sm"
-            variant="outline"
-            disabled={restoring}
-            className="rounded-pill"
-          >
-            {restoring ? (
-              <Loader2 aria-hidden data-icon="inline-start" className="animate-spin" />
-            ) : null}
-            Put it back
-          </Button>
-        </form>
-      </div>
+      <Section
+        title="Removed"
+        description="You removed this title. Its sources are still saved."
+      >
+        <Group>
+          <form action={restoreAction}>
+            <input type="hidden" name="entry_id" value={entryId} />
+            <button type="submit" disabled={restoring} className={actionRowClass()}>
+              {restoring ? (
+                <Loader2 aria-hidden className="size-4 animate-spin" />
+              ) : null}
+              Put it back
+            </button>
+          </form>
+        </Group>
+      </Section>
     );
   }
 
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="w-fit rounded-pill text-alert hover:text-alert"
-        >
-          <Trash2 aria-hidden data-icon="inline-start" />
-          Remove
-        </Button>
-      </AlertDialogTrigger>
+      <Section title="Remove">
+        <Group>
+          <AlertDialogTrigger asChild>
+            <button type="button" className={actionRowClass(true)}>
+              <Trash2 aria-hidden className="size-5" />
+              Remove…
+            </button>
+          </AlertDialogTrigger>
+        </Group>
+      </Section>
 
       <AlertDialogContent>
         <AlertDialogHeader>

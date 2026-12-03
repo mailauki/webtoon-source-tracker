@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { textButtonClass } from "@/components/grouped-list";
 
 /**
  * The Disconnect button beside MyAnimeList on /settings.
@@ -49,18 +49,10 @@ export function MalDisconnect() {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={pending}
-          className="rounded-pill"
-        >
-          {pending ? (
-            <Loader2 aria-hidden data-icon="inline-start" className="animate-spin" />
-          ) : null}
+        <button type="button" disabled={pending} className={textButtonClass}>
+          {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
           Disconnect
-        </Button>
+        </button>
       </AlertDialogTrigger>
 
       <AlertDialogContent>

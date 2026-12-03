@@ -3,7 +3,11 @@
 import { useEffect } from "react";
 import Link from "next/link";
 
+import { TriangleAlert } from "lucide-react";
+
+import { AuthHeader, authButtonClass } from "@/components/auth/auth-parts";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export default function AuthError({
   error,
@@ -17,19 +21,15 @@ export default function AuthError({
   }, [error]);
 
   return (
-    <div className="grid gap-4 text-center">
-      <h1 className="font-display text-2xl font-bold">Something went wrong</h1>
-      <p className="text-sm text-muted-foreground">
+    <div className="grid gap-5">
+      <AuthHeader icon={TriangleAlert} title="Something went wrong">
         We couldn&apos;t complete that. Please try again.
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button
-          onClick={reset}
-          className="rounded-pill bg-brand font-bold text-brand-foreground hover:bg-brand/90"
-        >
+      </AuthHeader>
+      <div className="grid gap-2">
+        <Button onClick={reset} className={cn(authButtonClass, "font-semibold")}>
           Try again
         </Button>
-        <Button asChild variant="outline" className="rounded-pill">
+        <Button asChild variant="secondary" className={cn(authButtonClass, "font-normal")}>
           <Link href="/auth/login">Back to sign in</Link>
         </Button>
       </div>

@@ -4,13 +4,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function SettingsLoading() {
   return (
     <ShellSkeleton>
-      <div className="grid gap-8">
-        <Skeleton className="h-8 w-32" />
+      <div className="mx-auto grid w-full max-w-3xl gap-6">
+        <Skeleton className="h-10 w-40" />
         {Array.from({ length: 4 }).map((_, i) => (
-          <section key={i} className="grid gap-3">
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="h-4 w-64 max-w-full" />
-            <Skeleton className="h-16 w-full rounded-lg" />
+          <section key={i} className="grid gap-2">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-28 w-full rounded-2xl" />
           </section>
         ))}
       </div>

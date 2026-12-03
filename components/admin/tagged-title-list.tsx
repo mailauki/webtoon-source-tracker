@@ -25,7 +25,7 @@ export function TaggedTitleList({
 }) {
   if (titles.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+      <p className="rounded-2xl bg-card px-4 py-6 text-center text-[15px] leading-5 text-muted-foreground">
         Nothing carries this tag yet. Search the catalog above to add the first
         title.
       </p>
@@ -33,7 +33,7 @@ export function TaggedTitleList({
   }
 
   return (
-    <ul className="grid gap-1">
+    <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
       {titles.map((title) => (
         <li key={title.id}>
           <TaggedTitleRow tagId={tagId} title={title} />
@@ -80,7 +80,7 @@ function TaggedTitleRow({
   }, [state, router]);
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
+    <div className="flex items-center gap-3 min-h-11 px-4 py-2.5">
       <div className="relative h-14 w-9 shrink-0 overflow-hidden rounded bg-muted">
         <CoverImage
           src={title.main_picture_url}

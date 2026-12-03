@@ -35,7 +35,7 @@ export function UnmatchedTitles({ titles }: { titles: UnmatchedTitle[] }) {
   if (titles.length === 0) return null;
 
   return (
-    <details className="group rounded-lg border border-border">
+    <details className="group rounded-2xl bg-card">
       <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
         {titles.length} {titles.length === 1 ? "title" : "titles"} not matched
         between the two sites

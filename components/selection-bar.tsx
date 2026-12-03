@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ListChecks, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { bulkEdit, type BulkOp } from "@/app/actions/bulk-edit";
@@ -14,6 +14,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { textButtonClass } from "@/components/grouped-list";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -39,15 +41,14 @@ export function SelectToggle({
   setSelected: (value: Selected) => void;
 }) {
   return (
-    <Button
-      variant={selected ? "secondary" : "outline"}
-      className="rounded-full"
+    <button
+      type="button"
+      className={cn(textButtonClass, "shrink-0 px-2", selected && "font-semibold")}
       aria-pressed={!!selected}
       onClick={() => setSelected(selected ? null : new Set())}
     >
-      <ListChecks data-icon="inline-start" />
       Select
-    </Button>
+    </button>
   );
 }
 

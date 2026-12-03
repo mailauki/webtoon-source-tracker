@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { SyncProgress } from "@/lib/sync/progress";
 import { readSyncEvents } from "@/lib/sync/read-sync-events";
 import type { RefreshEvent } from "@/lib/sync/refresh-library";
+import { useIsOffline } from "@/lib/hooks/use-is-offline";
 
 /**
  * Refresh library: brings changes made on MyAnimeList and AniList in.
@@ -45,6 +46,8 @@ export function SyncButton({
   dueAt?: number | null;
 }) {
   const router = useRouter();
+  // Nothing to pull from while offline; the auto-run waits for "online".
+  const offline = useIsOffline();
   const [progress, setProgress] = useState<SyncProgress | null>(null);
   // Only a press shows the bar; a background run just spins the icon.
   const [quiet, setQuiet] = useState(false);
@@ -150,7 +153,7 @@ export function SyncButton({
         type="button"
         size="sm"
         variant="ghost"
-        disabled={pending}
+        disabled={pending || offline}
         onClick={() => void run()}
         aria-label={`Refresh library. ${lastSyncedLabel}${
           stale ? ", due for a refresh" : ""
@@ -166,7 +169,7 @@ export function SyncButton({
             {stale ? (
               <span
                 aria-hidden
-                className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-brand ring-2 ring-background"
+                className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-background"
               />
             ) : null}
           </span>

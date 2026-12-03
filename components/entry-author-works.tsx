@@ -62,7 +62,7 @@ export function EntryAuthorWorks(
       {works.length > 0 ? (
         <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
           {works.map((work) => (
-            <li key={work.anilistId ?? `mal-${work.malId}`} className="grid w-[110px] shrink-0 snap-start content-start gap-1.5">
+            <li key={work.anilistId ?? `mal-${work.malId}`} className="grid w-[150px] shrink-0 snap-start content-start gap-2 rounded-2xl bg-card p-2 sm:w-[180px] sm:p-3">
               <WorkCard work={work} anilistConnected={anilistConnected} />
             </li>
           ))}
@@ -82,7 +82,7 @@ function Section({
   return (
     // Anchored like #sources and #collections, so /entry/[id]#authors lands here.
     <section id="authors" className="grid gap-3">
-      <h2 className="font-display text-lg font-semibold">{heading}</h2>
+      <h2 className="px-1 text-xl font-semibold leading-[25px]">{heading}</h2>
       {children}
     </section>
   );
@@ -97,10 +97,10 @@ function WorkCard({
 }) {
   const body = (
     <>
-      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-muted">
-        <CoverImage src={work.cover} title={work.title} sizes="110px" />
+      <div className="relative aspect-[3/4] overflow-hidden rounded-[10px] bg-muted">
+        <CoverImage src={work.cover} title={work.title} sizes="180px" />
       </div>
-      <p className="mt-1.5 line-clamp-2 text-sm font-medium leading-snug">
+      <p className="mt-2 line-clamp-2 text-[15px] font-semibold leading-5">
         {work.title}
       </p>
     </>
@@ -110,10 +110,10 @@ function WorkCard({
     return (
       <Link
         href={`/entry/${work.entryId}`}
-        className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="block rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {body}
-        <p className="text-xs text-muted-foreground">In your library</p>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">In your library</p>
       </Link>
     );
   }

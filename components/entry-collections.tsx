@@ -52,7 +52,7 @@ export function EntryCollections({
     // Anchor kept in step with #sources, so /entry/[id]#collections lands here.
     <section id="collections" className="grid gap-4">
       <div>
-        <h2 className="font-display text-lg font-semibold">In collections</h2>
+        <h2 className="px-1 text-xl font-semibold leading-[25px]">In collections</h2>
         <p className="text-sm text-muted-foreground">
           {collections.length === 0
             ? "You haven't made any collections yet."

@@ -3,7 +3,11 @@
 import { useEffect } from "react";
 import Link from "next/link";
 
+import { TriangleAlert } from "lucide-react";
+
+import { AuthHeader, authButtonClass } from "@/components/auth/auth-parts";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * Error boundary for the authed app.
@@ -24,28 +28,26 @@ export default function AppError({
   }, [error]);
 
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center">
-      <h1 className="font-display text-2xl font-bold">Something went wrong</h1>
-      <p className="max-w-sm text-sm text-muted-foreground">
-        That page didn&apos;t load. Your library and sources are safe — nothing
-        was changed.
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button
-          onClick={reset}
-          className="rounded-pill bg-brand font-bold text-brand-foreground hover:bg-brand/90"
-        >
-          Try again
-        </Button>
-        <Button asChild variant="outline" className="rounded-pill">
-          <Link href="/library">Back to library</Link>
-        </Button>
+    <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="grid w-full max-w-[360px] gap-5">
+        <AuthHeader icon={TriangleAlert} title="Something went wrong">
+          That page didn&apos;t load. Your library and sources are safe —
+          nothing was changed.
+        </AuthHeader>
+        <div className="grid gap-2">
+          <Button onClick={reset} className={cn(authButtonClass, "font-semibold")}>
+            Try again
+          </Button>
+          <Button asChild variant="secondary" className={cn(authButtonClass, "font-normal")}>
+            <Link href="/library">Back to library</Link>
+          </Button>
+        </div>
+        {error.digest ? (
+          <p className="text-center text-[13px] leading-[18px] text-muted-foreground">
+            Reference: <code className="font-mono">{error.digest}</code>
+          </p>
+        ) : null}
       </div>
-      {error.digest ? (
-        <p className="text-xs text-muted-foreground">
-          Reference: <code className="font-mono">{error.digest}</code>
-        </p>
-      ) : null}
     </div>
   );
 }

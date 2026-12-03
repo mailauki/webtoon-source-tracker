@@ -1,6 +1,8 @@
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 import { routeUser } from "@/lib/auth/app-link";
+import { refreshStaleLiveDetails } from "@/lib/data/live-details";
 import { refreshLibrary, type RefreshEvent } from "@/lib/sync/refresh-library";
 
 // No maxDuration, deliberately: this ran as a server action on /library with
@@ -74,6 +76,10 @@ export async function POST(request: Request) {
       }
     },
   });
+
+  // Once the response is done: the stored MyAnimeList/AniList details of the
+  // library's oldest titles, so their entry pages open on recent ones.
+  after(() => refreshStaleLiveDetails(supabase, userId));
 
   return new Response(stream, {
     headers: {

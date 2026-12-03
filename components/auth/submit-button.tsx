@@ -33,7 +33,7 @@ export function SubmitButton({
       disabled={pending}
       className={
         className ??
-        "w-full rounded-pill bg-brand font-bold text-brand-foreground hover:bg-brand/90"
+        "h-11 w-full rounded-[10px] text-[17px] font-semibold"
       }
     >
       {pending ? <Loader2 className="size-4 animate-spin" /> : null}

@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import { UserRound } from "lucide-react";
+
+import { AuthHeader } from "@/components/auth/auth-parts";
 import { LoginForm } from "@/components/auth/login-form";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 
@@ -14,17 +17,14 @@ export default async function LoginPage({
 
   return (
     <div className="grid gap-6">
-      <div className="grid gap-1.5 text-center">
-        <h1 className="font-display text-2xl font-bold">Welcome back</h1>
-        <p className="text-sm text-muted-foreground">
-          Sign in to track where you read.
-        </p>
-      </div>
+      <AuthHeader icon={UserRound} title="Sign in to track your reading">
+        Keep your library and reading progress in sync across your devices.
+      </AuthHeader>
 
       {error ? (
         <p
           role="alert"
-          className="rounded-md bg-alert/10 px-3 py-2 text-sm text-alert"
+          className="rounded-2xl bg-card px-4 py-3 text-[15px] leading-5 text-destructive"
         >
           {error}
         </p>
@@ -32,19 +32,19 @@ export default async function LoginPage({
 
       <OAuthButtons next={next} />
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 px-1">
         <span className="h-px flex-1 bg-border" />
-        <span className="text-xs text-muted-foreground">or</span>
+        <span className="text-[13px] text-muted-foreground">or</span>
         <span className="h-px flex-1 bg-border" />
       </div>
 
       <LoginForm next={next} />
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-[15px] text-muted-foreground">
         No account?{" "}
         <Link
           href="/auth/signup"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="font-semibold text-primary underline-offset-4 hover:underline"
         >
           Sign up
         </Link>

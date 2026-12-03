@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import { UserRoundPlus } from "lucide-react";
+
+import { AuthHeader } from "@/components/auth/auth-parts";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { SignupForm } from "@/components/auth/signup-form";
 
@@ -8,28 +11,25 @@ export const metadata = { title: "Sign up" };
 export default function SignupPage() {
   return (
     <div className="grid gap-6">
-      <div className="grid gap-1.5 text-center">
-        <h1 className="font-display text-2xl font-bold">Create your account</h1>
-        <p className="text-sm text-muted-foreground">
-          Then connect MyAnimeList to bring in your list.
-        </p>
-      </div>
+      <AuthHeader icon={UserRoundPlus} title="Create your account">
+        Then connect MyAnimeList or AniList to bring in your list.
+      </AuthHeader>
 
       <OAuthButtons />
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 px-1">
         <span className="h-px flex-1 bg-border" />
-        <span className="text-xs text-muted-foreground">or</span>
+        <span className="text-[13px] text-muted-foreground">or</span>
         <span className="h-px flex-1 bg-border" />
       </div>
 
       <SignupForm />
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-[15px] text-muted-foreground">
         Already have an account?{" "}
         <Link
           href="/auth/login"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="font-semibold text-primary underline-offset-4 hover:underline"
         >
           Sign in
         </Link>

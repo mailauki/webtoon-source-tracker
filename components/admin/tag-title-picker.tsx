@@ -42,9 +42,9 @@ export function TagTitlePicker({
   const tagged = new Set(taggedTitleIds);
 
   return (
-    <section className="grid gap-3 rounded-lg border border-border p-4">
+    <section className="grid gap-3 rounded-2xl bg-card p-4">
       <div className="grid gap-1">
-        <h2 className="font-display text-base font-bold">Add a title</h2>
+        <h2 className="text-[17px] font-semibold leading-[22px]">Add a title</h2>
         <p className="text-xs text-muted-foreground">
           Searches the catalog — titles somebody has already synced.
         </p>
@@ -65,7 +65,7 @@ export function TagTitlePicker({
             className="pl-9"
           />
         </div>
-        <Button type="submit" variant="outline" className="rounded-pill">
+        <Button type="submit" variant="secondary" className="rounded-[10px]">
           Search
         </Button>
       </form>

@@ -190,7 +190,8 @@ export async function getEntry(entryId: number) {
       cover_url,
       media_titles!inner (
         id, mal_media_id, anilist_media_id, title, title_en, alt_titles,
-        main_picture_url, mal_media_kind, num_chapters, num_volumes, mal_status
+        main_picture_url, mal_media_kind, num_chapters, num_volumes, mal_status,
+        live_details, live_details_at
       ),
       entry_sources (
         id, url, chapters_read, chapters_owned,

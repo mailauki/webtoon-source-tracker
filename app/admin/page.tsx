@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { Inbox, Layers, Tags } from "lucide-react";
+import { ChevronRight, Inbox, Layers, Tags } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import { BackLink, Group, LargeTitle, rowClass } from "@/components/grouped-list";
+import { cn } from "@/lib/utils";
 import { getAdminCounts } from "@/lib/data/admin";
 import { countPendingSuggestions } from "@/lib/data/suggestions";
 
@@ -31,75 +33,66 @@ export default async function AdminPage() {
     countPendingSuggestions(),
   ]);
 
+  const rows = [
+    {
+      href: "/admin/collections",
+      Icon: Layers,
+      title: "Collections",
+      subtitle: "Curated shelves shown on Discover, retired ones included.",
+      count: counts.collections,
+    },
+    {
+      href: "/admin/tags",
+      Icon: Tags,
+      title: "Tags",
+      subtitle: `${counts.taggedTitles} tag assignment${counts.taggedTitles === 1 ? "" : "s"} across the catalog.`,
+      count: counts.tags,
+    },
+    {
+      href: "/admin/suggestions",
+      Icon: Inbox,
+      title: "Suggestions",
+      subtitle: "Tags and collections readers have suggested, waiting for review.",
+      count: pending,
+    },
+  ];
+
   return (
-    <AppShell>
-      <div className="grid gap-8">
-      <div className="grid gap-1">
-        <h1 className="font-display text-2xl font-bold tracking-tight">
-          Admin
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Manage the curated collections and tags every reader sees on
-          Discover.
-        </p>
-      </div>
+    <AppShell
+      secondaryRow={<BackLink href="/settings" label="Settings" />}
+    >
+      <div className="mx-auto grid w-full max-w-3xl gap-6">
+        <LargeTitle
+          title="Admin"
+          subtitle="Manage the curated collections and tags every reader sees on Discover."
+        />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Link
-          href="/admin/collections"
-          className="grid gap-3 rounded-lg border border-border p-5 transition-colors hover:border-brand/50 hover:bg-accent/50"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Layers className="size-4 text-muted-foreground" />
-              <h2 className="font-display text-base font-bold">
-                Collections
-              </h2>
-            </div>
-            <span className="text-2xl font-bold tabular-nums">
-              {counts.collections}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Curated shelves shown on Discover, retired ones included.
-          </p>
-        </Link>
-
-        <Link
-          href="/admin/tags"
-          className="grid gap-3 rounded-lg border border-border p-5 transition-colors hover:border-brand/50 hover:bg-accent/50"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Tags className="size-4 text-muted-foreground" />
-              <h2 className="font-display text-base font-bold">Tags</h2>
-            </div>
-            <span className="text-2xl font-bold tabular-nums">
-              {counts.tags}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {counts.taggedTitles} tag assignment
-            {counts.taggedTitles === 1 ? "" : "s"} across the catalog.
-          </p>
-        </Link>
-
-        <Link
-          href="/admin/suggestions"
-          className="grid gap-3 rounded-lg border border-border p-5 transition-colors hover:border-brand/50 hover:bg-accent/50"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Inbox className="size-4 text-muted-foreground" />
-              <h2 className="font-display text-base font-bold">Suggestions</h2>
-            </div>
-            <span className="text-2xl font-bold tabular-nums">{pending}</span>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Tags and collections readers have suggested, waiting for review.
-          </p>
-        </Link>
-        </div>
+        <Group>
+          {rows.map(({ href, Icon, title, subtitle, count }) => (
+            <Link
+              key={href}
+              href={href}
+              className={cn(
+                rowClass,
+                "transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              )}
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-primary text-primary-foreground">
+                <Icon aria-hidden className="size-5" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="font-semibold">{title}</span>
+                <span className="text-[13px] leading-[18px] text-muted-foreground">
+                  {subtitle}
+                </span>
+              </span>
+              <span className="text-[17px] text-muted-foreground tabular-nums">
+                {count}
+              </span>
+              <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+            </Link>
+          ))}
+        </Group>
       </div>
     </AppShell>
   );

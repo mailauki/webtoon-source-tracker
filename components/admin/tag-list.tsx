@@ -65,11 +65,11 @@ export function TagList({ tags }: { tags: AdminTag[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-1">
-        <h1 className="font-display text-2xl font-bold tracking-tight">
+      <div className="grid gap-1 px-1">
+        <h1 className="text-[34px] font-bold leading-[41px] text-balance">
           Tags
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[15px] leading-5 text-muted-foreground">
           {tags.length === 0
             ? "No tags yet."
             : `${tags.length} ${tags.length === 1 ? "tag" : "tags"}, retired ones included.`}
@@ -77,21 +77,21 @@ export function TagList({ tags }: { tags: AdminTag[] }) {
       </div>
 
       {tags.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+        <p className="rounded-2xl bg-card px-4 py-6 text-center text-[15px] leading-5 text-muted-foreground">
           Tags are the vocabulary behind Discover. Genres arrive with a
           MyAnimeList sync; tropes, themes and formats are written here.
         </p>
       ) : (
         groups.map((group) => (
           <section key={group.kind} className="flex flex-col gap-2">
-            <h2 className="font-display text-sm font-bold uppercase tracking-wide text-muted-foreground">
+            <h2 className="px-1 text-xl font-semibold leading-[25px] capitalize">
               {group.kind}
             </h2>
-            <ul className="flex flex-col gap-1">
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-card">
               {group.tags.map((tag) => (
                 <li
                   key={tag.id}
-                  className="flex items-center gap-3 rounded-lg border border-border px-3 py-2"
+                  className="flex items-center gap-3 min-h-11 px-4 py-2.5"
                 >
                   <Link
                     href={`/admin/tags/${tag.id}`}
@@ -350,7 +350,7 @@ function DeleteTagBody({
           <Button
             type="submit"
             disabled={pending}
-            className="w-full rounded-pill bg-alert font-bold text-alert-foreground hover:bg-alert/90"
+            className="h-11 w-full rounded-[10px] bg-destructive text-[17px] font-semibold text-white hover:bg-destructive/90"
           >
             Delete
           </Button>

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
+import { textButtonClass } from "@/components/grouped-list";
+import { cn } from "@/lib/utils";
 import { EntryCard } from "@/components/entry-card";
 import { collectionView } from "@/lib/data/entry-view";
 import type { Collection } from "@/lib/data/collection-items";
@@ -43,11 +45,11 @@ export function CollectionShelf({
 
   const heading = (
     <>
-      <h3 className="font-display text-lg font-bold tracking-tight">
+      <h3 className="text-[17px] font-semibold leading-[22px]">
         {collection.name}
       </h3>
       {collection.description ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="line-clamp-2 text-[13px] leading-[18px] text-muted-foreground">
           {collection.description}
         </p>
       ) : null}
@@ -55,14 +57,14 @@ export function CollectionShelf({
   );
 
   return (
-    <section className="grid gap-3">
-      <div className="flex items-end justify-between gap-4">
+    <section className="grid gap-2">
+      <div className="flex items-end justify-between gap-4 px-1">
         {/* The whole heading block is the link, not just the chevron: it is a
             larger target on a phone, and the chevron alone gives a screen
             reader nothing to announce. */}
         <Link
           href={href}
-          className="group grid gap-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group grid min-w-0 gap-0.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {heading}
         </Link>
@@ -70,9 +72,10 @@ export function CollectionShelf({
         <Link
           href={href}
           aria-label={`See everything in ${collection.name}`}
-          className="grid size-8 shrink-0 place-items-center rounded-pill border border-border text-muted-foreground transition-colors hover:text-foreground"
+          className={cn(textButtonClass, "shrink-0 gap-0.5 text-[15px]")}
         >
-          <ChevronRight className="size-4" />
+          See all
+          <ChevronRight aria-hidden className="size-4" />
         </Link>
       </div>
 
@@ -82,14 +85,14 @@ export function CollectionShelf({
         // still wants a row, and a way into the page that fills it.
         <Link
           href={href}
-          className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="rounded-2xl bg-card px-4 py-3 text-[15px] leading-5 text-muted-foreground transition-colors hover:text-foreground"
         >
           Nothing in here yet — open it to add titles from your library.
         </Link>
       ) : (
-        <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 ml-0 pb-2">
+        <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2">
           {collection.items.map((item) => (
-            <li key={item.id} className="w-[130px] shrink-0 snap-start">
+            <li key={item.id} className="w-[150px] shrink-0 snap-start sm:w-[170px]">
               <EntryCard view={collectionView(item)} isPro={isPro} size="small" />
             </li>
           ))}

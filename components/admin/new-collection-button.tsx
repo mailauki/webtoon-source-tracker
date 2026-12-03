@@ -28,7 +28,7 @@ export function NewCollectionButton() {
     <>
       <Button
         onClick={() => setCreating(true)}
-        className="bg-brand font-bold text-brand-foreground hover:bg-brand/90"
+        className="rounded-[10px] font-semibold"
       >
         <Plus data-icon="inline-start" />
         New collection
