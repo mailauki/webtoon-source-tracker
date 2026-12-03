@@ -1,14 +1,7 @@
 import Link from "next/link";
-import { BookOpen, Search } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
-import { LayoutToggle, LibraryFilterMenu } from "@/components/library-filter-menu";
-import {
-  LibraryFilters,
-  LibraryGrid,
-  SelectToggle,
-} from "@/components/library-grid";
-import { SyncButton } from "@/components/sync-button";
+import { LibraryFilters, LibraryGrid } from "@/components/library-grid";
 import { Button } from "@/components/ui/button";
 import {
   getLibraryPrefs,
@@ -31,9 +24,11 @@ import { getIsPro } from "@/lib/data/pro";
 import { getSources } from "@/lib/data/sources";
 import { formatLastSynced, isStale, nextRefreshDue } from "@/lib/sync/staleness";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "./components/empty-state";
+import { LibraryHeader, TITLE_CLASS } from "./components/library-header";
+import { LibraryNotices } from "./components/library-notices";
+import { LibraryToolbar } from "./components/library-toolbar";
 
-const TITLE_CLASS = "px-1 text-[34px] font-bold leading-[41px]";
-const NOTICE_CLASS = "rounded-2xl bg-card px-4 py-3 text-[15px] leading-5";
 const BIG_BUTTON = "h-11 w-full rounded-[10px] text-[17px] font-semibold";
 
 const STATUS_CHIPS = [
@@ -214,83 +209,21 @@ export default async function LibraryPage() {
     >
       <AppShell>
         <div className="grid gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-            <div className="grid gap-0.5">
-              <h1 className={TITLE_CLASS}>Library</h1>
-              {/* The whole shelf, deliberately — this is a standing fact
-                  about the library, not a running count of what the filters
-                  have left. The filter sheet's button shows that. */}
-              <p className="px-1 text-[15px] leading-5 text-muted-foreground">
-                {entries.length} series · {linkedLabel}
-              </p>
-            </div>
-
-            <SyncButton
-              lastSyncedLabel={formatLastSynced(oldestSyncedAt)}
-              stale={stale}
-              dueAt={refreshDueAt}
-            />
-          </div>
-
-          {/* One sticky row of controls, as the design's toolbar: search, the
-              filter sheet, the view switch and select. Sticky so the shelf's
-              controls stay one tap away however far down it the reader is. */}
-          <div className="sticky top-15 z-30 -mx-4 flex items-center gap-2 bg-background/85 px-4 py-2 backdrop-blur">
-            <Link
-              href="/search"
-              className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-secondary px-3 text-[17px] text-muted-foreground transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Search aria-hidden className="size-5 shrink-0" />
-              <span className="truncate">Search</span>
-            </Link>
-            <LibraryFilterMenu statuses={statusChips} sources={sourceChips} />
-            <LayoutToggle />
-            <SelectToggle />
-          </div>
-
-          {connection?.status === "needs_reauth" ? (
-            <p className={cn(NOTICE_CLASS, "text-destructive")}>
-              Your MyAnimeList connection expired.{" "}
-              <Link href="/api/mal/connect" className="font-semibold text-primary">
-                Reconnect
-              </Link>
-            </p>
-          ) : null}
-
-          {/* Only when there is something to do about it, and only when
-              AniList is actually connected — otherwise the AniList section on
-              /settings is the thing to point at, not the sync. */}
-          {unpushedToAniList > 0 && anilist?.status === "active" ? (
-            <p className={cn(NOTICE_CLASS, "text-muted-foreground")}>
-              {unpushedToAniList}{" "}
-              {unpushedToAniList === 1 ? "title isn't" : "titles aren't"} on
-              AniList yet. Refreshing only brings titles in —{" "}
-              <Link href="/settings/copy-between-sites" className="font-semibold text-primary">
-                copy them to AniList
-              </Link>{" "}
-              from Settings.
-            </p>
-          ) : null}
-
-          {duplicateCount > 0 ? (
-            <p className={cn(NOTICE_CLASS, "text-muted-foreground")}>
-              {duplicateCount}{" "}
-              {duplicateCount === 1 ? "title may be" : "titles may be"} in your
-              library twice, once from each site.{" "}
-              <Link href="/settings/duplicates" className="font-semibold text-primary">
-                Review
-              </Link>
-            </p>
-          ) : null}
-
-          {anilist?.status === "needs_reauth" ? (
-            <p className={cn(NOTICE_CLASS, "text-destructive")}>
-              Your AniList connection expired.{" "}
-              <Link href="/api/anilist/connect" className="font-semibold text-primary">
-                Reconnect
-              </Link>
-            </p>
-          ) : null}
+          <LibraryHeader
+            count={entries.length}
+            linkedLabel={linkedLabel}
+            lastSyncedLabel={formatLastSynced(oldestSyncedAt)}
+            stale={stale}
+            dueAt={refreshDueAt}
+          />
+          <LibraryToolbar statuses={statusChips} sources={sourceChips} />
+          <LibraryNotices
+            malExpired={connection?.status === "needs_reauth"}
+            anilistExpired={anilist?.status === "needs_reauth"}
+            anilistActive={anilist?.status === "active"}
+            unpushedToAniList={unpushedToAniList}
+            duplicateCount={duplicateCount}
+          />
 
           <LibraryGrid
             entries={entries}
@@ -321,36 +254,5 @@ export default async function LibraryPage() {
         </div>
       </AppShell>
     </LibraryFilters>
-  );
-}
-
-/** The design's empty state: an icon in a circle, a title, a line, actions. */
-function EmptyState({
-  title,
-  body,
-  actions,
-  note,
-}: {
-  title: string;
-  body: string;
-  actions?: React.ReactNode;
-  note?: string;
-}) {
-  return (
-    <div className="flex min-h-[50vh] items-center justify-center py-8">
-      <div className="flex w-full max-w-[360px] flex-col items-center gap-5 text-center">
-        <div className="flex size-24 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-          <BookOpen aria-hidden className="size-12" strokeWidth={1.6} />
-        </div>
-        <div className="grid gap-1.5">
-          <p className="text-[22px] font-bold leading-7">{title}</p>
-          <p className="text-[17px] leading-[22px] text-pretty text-muted-foreground">{body}</p>
-        </div>
-        {actions ? <div className="grid w-full gap-2">{actions}</div> : null}
-        {note ? (
-          <p className="text-[13px] leading-[18px] text-muted-foreground">{note}</p>
-        ) : null}
-      </div>
-    </div>
   );
 }

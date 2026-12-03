@@ -3,10 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 
-import { AniListLinkImport } from "@/components/anilist-link-import";
 import { AppShell } from "@/components/app-shell";
 import { EntryAuthorWorks } from "@/components/entry-author-works";
-import { AuthorCheck, EntryAuthors } from "@/components/entry-authors";
 import { EntryCollections } from "@/components/entry-collections";
 import { EntryHeader } from "@/components/entry-header";
 import { EntryMalLink } from "@/components/entry-mal-link";
@@ -14,46 +12,32 @@ import { EntryRemove } from "@/components/entry-remove";
 import { EntrySyncStatus } from "@/components/entry-sync-status";
 import { EntrySourceEditor } from "@/components/entry-source-editor";
 import { EntryTags } from "@/components/entry-tags";
-import { getMyTagSuggestions } from "@/lib/data/suggestions";
 import { PosterPicker } from "@/components/poster-picker";
 import { ProgressEditor } from "@/components/progress-editor";
 import { RefreshDetailsButton } from "@/components/refresh-details-button";
-import { formatLastSynced } from "@/lib/sync/staleness";
-import { malGenresFor } from "@/lib/anilist/genres";
-import type { AniListMediaExtras } from "@/lib/anilist/types";
-import { readLiveDetails, type LiveDetails } from "@/lib/data/live-details";
-import type { MalLiveDetails } from "@/lib/mal/endpoints";
-import {
-  getAniListConnection,
-  hidesMatureTitles,
-  isAdmin,
-  verifySession,
-} from "@/lib/auth/dal";
-import {
-  catalogLinks,
-  chapterDifference,
-  higherChapterCount,
-  suggestSourceLinks,
-} from "@/lib/data/anilist-links";
-import {
-  authorWorks,
-  mergeAuthors,
-  relatedWorks,
-  withMalWorks,
-} from "@/lib/data/author-works";
+import { isAdmin, verifySession } from "@/lib/auth/dal";
+import { catalogLinks, higherChapterCount } from "@/lib/data/anilist-links";
 import { chapterTotal } from "@/lib/data/chapter-totals";
-import { displayTitle } from "@/lib/data/display-title";
-import { posterOptions } from "@/lib/data/entry-cover";
 import { getCollectionTargets } from "@/lib/data/collections";
-import { getEntry, getLibraryMatches } from "@/lib/data/entries";
+import { displayTitle } from "@/lib/data/display-title";
+import { getEntry } from "@/lib/data/entries";
+import { posterOptions } from "@/lib/data/entry-cover";
+import { readLiveDetails } from "@/lib/data/live-details";
 import { getIsPro } from "@/lib/data/pro";
 import { getSources, getTopSources } from "@/lib/data/sources";
-import { mergeTags, type Tag } from "@/lib/data/tag-items";
+import { getMyTagSuggestions } from "@/lib/data/suggestions";
+import type { Tag } from "@/lib/data/tag-items";
+import { getActiveTags, getTagsForTitle } from "@/lib/data/tags";
+import { formatLastSynced } from "@/lib/sync/staleness";
+import { AniListLinks } from "./components/anilist-links";
+import { AuthorWorks } from "./components/author-works";
+import { AuthorsCheck, AuthorsLine } from "./components/authors";
+import { ChapterCheck } from "./components/chapter-check";
 import {
-  getActiveTags,
-  getTagsForMalGenres,
-  getTagsForTitle,
-} from "@/lib/data/tags";
+  EntryTagsWithLiveGenres,
+  apiTagIds,
+} from "./components/entry-tags-with-live-genres";
+import { PosterPickerWithLive } from "./components/poster-picker-with-live";
 
 export async function generateMetadata({ params }: PageProps<"/entry/[id]">) {
   const { id } = await params;
@@ -304,100 +288,6 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
   );
 }
 
-/** Where MyAnimeList's chapter count and AniList's disagree. */
-async function ChapterCheck({
-  extras,
-  malChapters,
-}: {
-  extras: Promise<AniListMediaExtras | null>;
-  malChapters: Promise<number | null>;
-}) {
-  const [media, mal] = await Promise.all([extras, malChapters]);
-  // No AniList answer means nothing to compare against, not a difference.
-  const difference = media ? chapterDifference(mal, media.chapters) : null;
-  if (!difference) return null;
-
-  return (
-    <div role="status" className="grid gap-1 rounded-2xl bg-card px-4 py-3">
-      <h2 className="text-sm font-semibold">Chapter counts differ</h2>
-      <p className="text-sm text-muted-foreground">{difference}</p>
-    </div>
-  );
-}
-
-/**
- * The title's tags, merged with the genres MyAnimeList and AniList give it
- * right now.
- *
- * The syncs already save both sites' genres as tags; this only closes the gap
- * until the next one. Genres are matched to tags by MAL genre id, whichever
- * site they came from, so a genre both sites give shows once.
- */
-async function EntryTagsWithLiveGenres({
-  saved,
-  extras,
-  malLive,
-  ...props
-}: {
-  titleId: number;
-  saved: (Tag & { from_api: boolean })[];
-  allTags: Tag[];
-  suggestedTags: Tag[];
-  isAdmin: boolean;
-  extras: Promise<AniListMediaExtras | null>;
-  malLive: Promise<MalLiveDetails | null>;
-}) {
-  const [media, mal] = await Promise.all([extras, malLive]);
-  const live = await getTagsForMalGenres([
-    ...(mal?.genres ?? []).map((genre) => genre.id),
-    ...malGenresFor(media?.genres).map((genre) => genre.id),
-  ]);
-
-  return (
-    <EntryTags
-      {...props}
-      tags={mergeTags(saved, live)}
-      savedTagIds={new Set(saved.map((tag) => tag.id))}
-      // What either site gives right now counts as the API's too, even
-      // before a sync has marked the saved link.
-      lockedTagIds={new Set([...apiTagIds(saved), ...live.map((tag) => tag.id)])}
-    />
-  );
-}
-
-/**
- * The poster picker, offering every poster MyAnimeList and AniList have —
- * AniList's banner included.
- */
-async function PosterPickerWithLive({
-  extras,
-  malLive,
-  ...props
-}: {
-  entryId: number;
-  title: string;
-  catalog: string | null;
-  current: string | null;
-  isPro: boolean;
-  extras: Promise<AniListMediaExtras | null>;
-  malLive: Promise<MalLiveDetails | null>;
-}) {
-  const [media, mal] = await Promise.all([extras, malLive]);
-
-  return (
-    <PosterPicker
-      {...props}
-      options={posterOptions({
-        catalog: props.catalog,
-        current: props.current,
-        myanimelist: mal?.pictures,
-        anilist: [media?.coverImage?.extraLarge ?? media?.coverImage?.large],
-        anilistBanner: media?.bannerImage,
-      })}
-    />
-  );
-}
-
 /**
  * The format tag to show as the header's format badge: the one matching the
  * title's kind (whose slug is the kind with `_` as `-`), else any format tag
@@ -412,96 +302,6 @@ function formatTagFor(
   return formats.find((tag) => tag.slug === slug) ?? formats[0] ?? null;
 }
 
-/** Who made the title, for the header — both sites' credits, merged. */
-async function AuthorsLine({
-  extras,
-  malLive,
-}: {
-  extras: Promise<AniListMediaExtras | null>;
-  malLive: Promise<MalLiveDetails | null>;
-}) {
-  const [media, mal] = await Promise.all([extras, malLive]);
-  return <EntryAuthors authors={mergeAuthors(mal?.authors ?? null, media?.staff).authors} />;
-}
-
-/** Where MyAnimeList's credits and AniList's disagree. */
-async function AuthorsCheck({
-  extras,
-  malLive,
-}: {
-  extras: Promise<AniListMediaExtras | null>;
-  malLive: Promise<MalLiveDetails | null>;
-}) {
-  const [media, mal] = await Promise.all([extras, malLive]);
-  return <AuthorCheck mismatches={mergeAuthors(mal?.authors ?? null, media?.staff).mismatches} />;
-}
-
-/**
- * The authors' other works, from AniList and MyAnimeList, each linked to its
- * entry page when the reader already tracks it and offered to add when they
- * do not.
- *
- * Both ride on the title's stored live details (lib/data/live-details.ts):
- * AniList's on its extras, MyAnimeList's from Jikan.
- */
-async function AuthorWorks({
-  live,
-  malMediaId,
-}: {
-  live: Promise<LiveDetails>;
-  malMediaId: number | null;
-}) {
-  const [{ anilist: media, mal, malWorks }, hideMature, anilistConnection] = await Promise.all([
-    live,
-    hidesMatureTitles(),
-    getAniListConnection(),
-  ]);
-  const { authors } = mergeAuthors(mal?.authors ?? null, media?.staff);
-  const works = withMalWorks(authorWorks(media), malWorks, malMediaId);
-
-  const library =
-    works.length === 0
-      ? []
-      : await getLibraryMatches({
-          anilistIds: works.flatMap((work) =>
-            work.anilistId === null ? [] : [work.anilistId],
-          ),
-          malIds: works.flatMap((work) =>
-            work.malId === null ? [] : [work.malId],
-          ),
-        });
-
-  return (
-    <EntryAuthorWorks
-      isPro
-      authors={authors}
-      works={relatedWorks(works, library, { hideMature })}
-      anilistConnected={anilistConnection?.status === "active"}
-    />
-  );
-}
-
-/** AniList's reading links, offered as URLs for the sources already attached. */
-async function AniListLinks({
-  extras,
-  entryId,
-  attached,
-}: {
-  extras: Promise<AniListMediaExtras | null>;
-  entryId: number;
-  attached: Parameters<typeof suggestSourceLinks>[1];
-}) {
-  const media = await extras;
-  if (!media) return null;
-
-  return (
-    <AniListLinkImport
-      entryId={entryId}
-      suggestions={suggestSourceLinks(media.externalLinks, attached)}
-    />
-  );
-}
-
 const RELEASE_LABELS: Record<string, string> = {
   currently_publishing: "Ongoing",
   finished: "Finished",
@@ -514,9 +314,4 @@ const RELEASE_LABELS: Record<string, string> = {
 function releaseLabel(status: string | null): string | null {
   if (!status) return null;
   return RELEASE_LABELS[status] ?? status.replaceAll("_", " ");
-}
-
-/** The saved tags MyAnimeList or AniList put on the title. */
-function apiTagIds(tags: (Tag & { from_api: boolean })[]): Set<number> {
-  return new Set(tags.filter((tag) => tag.from_api).map((tag) => tag.id));
 }
