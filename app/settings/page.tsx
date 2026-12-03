@@ -1,4 +1,3 @@
-
 import { AppShell } from "@/components/app-shell";
 import {
   getAniListConnection,
@@ -20,7 +19,15 @@ import { findDuplicates } from "@/lib/data/duplicates";
 import { getDismissedDuplicates, getLibrary } from "@/lib/data/entries";
 import { getIsPro } from "@/lib/data/pro";
 import { formatLastSynced } from "@/lib/sync/staleness";
-import SettingsContent from "./content";
+import { AboutSection } from "./components/about-section";
+import { AccountSection } from "./components/account-section";
+import { AppearanceSection } from "./components/appearance-section";
+import { ContentSection } from "./components/content-section";
+import { ErrorBanner } from "./components/error-banner";
+import { ExclusionRulesSection } from "./components/exclusion-rules-section";
+import { PasswordSection } from "./components/password-section";
+import { SourcesSection } from "./components/sources-section";
+import { SyncSection } from "./components/sync-section";
 
 export const metadata = { title: "Settings" };
 
@@ -51,20 +58,20 @@ export default async function SettingsPage({
     dismissed,
     admin,
   ] = await Promise.all([
-      getProfile(),
-      getUserIdentities(),
-      getMalConnection(),
-      getAniListConnection(),
-      getSources(),
-      hidesMatureTitles(),
-      isAgeConfirmedAdult(),
-      getIsPro(),
-      getRemovalRules(),
-      getGenres(),
-      getLibrary(),
-      getDismissedDuplicates(),
-      isAdmin(),
-    ]);
+    getProfile(),
+    getUserIdentities(),
+    getMalConnection(),
+    getAniListConnection(),
+    getSources(),
+    hidesMatureTitles(),
+    isAgeConfirmedAdult(),
+    getIsPro(),
+    getRemovalRules(),
+    getGenres(),
+    getLibrary(),
+    getDismissedDuplicates(),
+    isAdmin(),
+  ]);
   const duplicates = findDuplicates(library, dismissed);
 
   const malLinked = connection !== null && connection.status !== "disconnected";
@@ -95,39 +102,52 @@ export default async function SettingsPage({
 
   return (
     <AppShell>
-      <SettingsContent
-        error={error}
-        displayName={profile?.display_name ?? null}
-        identities={identities}
-        hasPassword={hasPassword}
-        isPro={isPro}
-        admin={admin}
-        mal={{ linked: malLinked, status: malStatus }}
-        anilist={{
-          linked: anilistLinked,
-          status: anilistStatus,
-          expired: anilist?.status === "needs_reauth",
-        }}
-        lastCopied={
-          canSyncAccounts
-            ? anilist.last_synced_at
-              ? formatLastSynced(anilist.last_synced_at)
-              : "Never synced"
-            : null
-        }
-        duplicateCount={malLinked && anilistLinked ? duplicates.length : null}
-        sources={{ sources: customSources, mainTitleCount, counts: sourceCounts }}
-        removalRules={{
-          rules: removalRules,
-          sources: catalog.map((s) => ({ id: s.id, name: s.name })),
-          genres,
-          canSeeNsfw: isAdult,
-        }}
-        ageRange={profile?.age_range ?? null}
-        hideMature={hideMature}
-        isAdult={isAdult}
-        theme={profile?.theme ?? null}
-      />
+      <div className="mx-auto w-full max-w-3xl">
+        <h1 className="px-4 text-[34px] font-bold leading-[41px]">Settings</h1>
+        <ErrorBanner error={error} />
+        <AccountSection
+          displayName={profile?.display_name ?? null}
+          identities={identities}
+          isPro={isPro}
+          admin={admin}
+        />
+        <PasswordSection hasPassword={hasPassword} />
+        <SyncSection
+          mal={{ linked: malLinked, status: malStatus }}
+          anilist={{
+            linked: anilistLinked,
+            status: anilistStatus,
+            expired: anilist?.status === "needs_reauth",
+          }}
+          isPro={isPro}
+          lastCopied={
+            canSyncAccounts
+              ? anilist.last_synced_at
+                ? formatLastSynced(anilist.last_synced_at)
+                : "Never synced"
+              : null
+          }
+          duplicateCount={malLinked && anilistLinked ? duplicates.length : null}
+        />
+        <SourcesSection
+          sources={customSources}
+          mainTitleCount={mainTitleCount}
+          counts={sourceCounts}
+        />
+        <ExclusionRulesSection
+          rules={removalRules}
+          sources={catalog.map((s) => ({ id: s.id, name: s.name }))}
+          genres={genres}
+          canSeeNsfw={isAdult}
+        />
+        <ContentSection
+          ageRange={profile?.age_range ?? null}
+          hideMature={hideMature}
+          isAdult={isAdult}
+        />
+        <AppearanceSection theme={profile?.theme ?? null} />
+        <AboutSection />
+      </div>
     </AppShell>
   );
 }
