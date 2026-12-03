@@ -1,7 +1,8 @@
 "use client";
 
 import { WifiOff } from "lucide-react";
-import { useOffline } from "next/offline";
+
+import { useIsOffline } from "@/lib/hooks/use-is-offline";
 
 /**
  * Shown while the connection is gone. Pages already visited still open (see
@@ -9,7 +10,7 @@ import { useOffline } from "next/offline";
  * `useOffline` holds Server Actions until the network is back.
  */
 export function OfflineBanner() {
-  const offline = useOffline();
+  const offline = useIsOffline();
   if (!offline) return null;
 
   return (

@@ -21,12 +21,17 @@
 const VERSION = "v1";
 const PAGES = `pages-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
-const OFFLINE_URL = "/offline";
+// The /offline fallback lives apart, so clearing a reader's caches keeps it.
+const SHELL = `shell-${VERSION}`;
+// Bumped on every clear: a page fetch that began before a sign-out must not
+// write the signed-out reader's page back afterwards.
+let generation = 0;
+const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
-      .open(PAGES)
+      .open(SHELL)
       .then((cache) => cache.add(OFFLINE_URL))
       .then(() => self.skipWaiting()),
   );
@@ -38,7 +43,7 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== PAGES && key !== ASSETS).map((key) => caches.delete(key)),
+          keys.filter((key) => ![PAGES, ASSETS, SHELL].includes(key)).map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),
@@ -77,6 +82,7 @@ self.addEventListener("fetch", (event) => {
 
 /** Both caches: covers can be a reader's own poster choices. */
 function clearReaderCaches() {
+  generation++;
   return Promise.all([caches.delete(PAGES), caches.delete(ASSETS)]);
 }
 
@@ -95,11 +101,12 @@ async function cacheFirst(request) {
 }
 
 async function networkFirst(request, isRsc) {
+  const startedAt = generation;
   try {
     const response = await fetch(request);
     // Not a redirect: a signed-out visit lands on /auth/login, and that must
     // not be remembered as the library.
-    if (response.ok && !response.redirected) {
+    if (response.ok && !response.redirected && startedAt === generation) {
       const copy = response.clone();
       caches.open(PAGES).then((cache) => cache.put(request, copy));
     } else if (response.redirected && new URL(response.url).pathname.startsWith("/auth/")) {
@@ -111,7 +118,7 @@ async function networkFirst(request, isRsc) {
     const cached = await caches.match(request, { cacheName: PAGES });
     if (cached) return cached;
     if (isRsc) return new Response(null, { status: 503 });
-    const fallback = await caches.match(OFFLINE_URL, { cacheName: PAGES });
+    const fallback = await caches.match(OFFLINE_URL, { cacheName: SHELL });
     if (fallback) return fallback;
     throw cause;
   }

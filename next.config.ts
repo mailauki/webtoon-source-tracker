@@ -33,7 +33,13 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },
           { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
-          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+          // connect-src reaches past 'self' because this policy governs the
+          // worker's own fetch(): without it, every MyAnimeList/AniList
+          // cover it caches is blocked and renders blank.
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; script-src 'self'; connect-src 'self' https:",
+          },
         ],
       },
     ];

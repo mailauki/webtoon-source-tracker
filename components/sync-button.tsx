@@ -2,7 +2,6 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useOffline } from "next/offline";
 import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -11,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { SyncProgress } from "@/lib/sync/progress";
 import { readSyncEvents } from "@/lib/sync/read-sync-events";
 import type { RefreshEvent } from "@/lib/sync/refresh-library";
+import { useIsOffline } from "@/lib/hooks/use-is-offline";
 
 /**
  * Refresh library: brings changes made on MyAnimeList and AniList in.
@@ -47,7 +47,7 @@ export function SyncButton({
 }) {
   const router = useRouter();
   // Nothing to pull from while offline; the auto-run waits for "online".
-  const offline = useOffline();
+  const offline = useIsOffline();
   const [progress, setProgress] = useState<SyncProgress | null>(null);
   // Only a press shows the bar; a background run just spins the icon.
   const [quiet, setQuiet] = useState(false);
