@@ -28,7 +28,7 @@ import { progressLabel, statusLabel } from "@/lib/data/entry-labels";
 import { entryView, type EntryView } from "@/lib/data/entry-view";
 import type { Source } from "@/lib/data/rank-sources";
 import { cn } from "@/lib/utils";
-import { Button, Card } from "konsta/react";
+import { Block, Button, Card, Chip } from "konsta/react";
 
 /**
  * How one title is drawn.
@@ -276,7 +276,7 @@ function CardControls({
 
       Only the primary source gets a button. The rest are in the menu, which
       is the surface built for the full list. */}
-      {readAt ? (
+      {/* {readAt ? (
         <a
           href={readAt.url!}
           target="_blank"
@@ -291,16 +291,39 @@ function CardControls({
         >
           <ExternalLink className={overlay ? "size-3.5" : "size-4"} />
         </a>
-      ) : null}
+      ) : null} */}
+			{readAt && (
+				<Button 
+					component='a'
+          href={readAt.url!}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Read on ${readAt.sources!.name}`}
+          aria-label={`Read ${view.name} on ${readAt.sources!.name}`}
+					rounded
+					className="px-2 bg-black/40 backdrop-blur"
+					>
+						<ExternalLink className="size-4" />
+					</Button>
+			)}
 
-      <button
+      {/* <button
         type="button"
         onClick={onOpenSheet}
         aria-label={`Actions for ${view.name}`}
         className={`inline-flex size-10 items-center justify-center rounded-full transition-colors ${skin} ${ring} pointer-fine:sr-only pointer-fine:focus-visible:not-sr-only`}
       >
         <Ellipsis className="size-5" />
-      </button>
+      </button> */}
+				<Button 
+					type="button"
+					onClick={onOpenSheet}
+					aria-label={`Actions for ${view.name}`}
+					rounded
+					className="px-2 bg-black/40 backdrop-blur"
+					>
+						<Ellipsis className="size-4" />
+					</Button>
     </>
   );
 }
@@ -460,7 +483,7 @@ const EntryGridBody = forwardRef<
     is also what <ContextMenuTrigger asChild> injects its handlers into. */
     <div className="group/card h-full" ref={ref} {...trigger}>
       <Card
-			className="relative flex h-full w-full flex-col"
+			className="relative flex h-full w-full flex-col my-0 ml-0"
       >
         <CardLink
           href={view.entryHref}

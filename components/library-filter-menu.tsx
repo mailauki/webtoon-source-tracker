@@ -21,6 +21,7 @@ import {
 } from "@/lib/data/library-prefs";
 import { genresOf, resolveOfficial, selectCandidates } from "@/lib/data/pick-random";
 import { cn } from "@/lib/utils";
+import { Block, Segmented, SegmentedButton } from "konsta/react";
 
 export type FilterChip = { value: string; label: string; count?: number };
 
@@ -386,29 +387,22 @@ export function LayoutToggle() {
   ];
 
   return (
-    <div
-      role="radiogroup"
-      aria-label="View"
-      className="inline-flex shrink-0 overflow-hidden rounded-[10px] bg-secondary"
-    >
-      {options.map(({ value, label, Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={layout === value}
-          aria-label={label}
-          onClick={() => layout !== value && setLayout(value)}
-          className={cn(
-            "inline-flex size-11 items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-            layout === value
-              ? "bg-primary text-primary-foreground"
-              : "text-foreground hover:bg-secondary/70",
-          )}
-        >
-          <Icon aria-hidden className="size-5" />
-        </button>
-      ))}
-    </div>
+		<div>
+			<Segmented strong rounded>
+				{options.map(({ value, label, Icon }) => (
+				<SegmentedButton
+						key={value}
+						type="button"
+						role="radio"
+						aria-checked={layout === value}
+						aria-label={label}
+						onClick={() => layout !== value && setLayout(value)}
+						active={layout === value}
+					>
+						<Icon aria-hidden className="size-5" />
+					</SegmentedButton>
+				))}
+			</Segmented>
+		</div>
   );
 }
