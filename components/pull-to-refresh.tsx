@@ -117,6 +117,8 @@ export function PullToRefresh() {
   useEffect(() => {
     function onTouchStart(event: TouchEvent) {
       if (refreshingRef.current || event.touches.length !== 1) return;
+      // Offline, a refresh would only hang waiting for the network.
+      if (!navigator.onLine) return;
       if (!shouldStart(window.scrollY)) return;
       startY.current = event.touches[0].clientY;
       pulling.current = true;

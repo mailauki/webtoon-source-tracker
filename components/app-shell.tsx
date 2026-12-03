@@ -2,6 +2,7 @@ import { LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { OfflineBanner } from "@/components/offline-banner";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { HeaderTabs, TabNav } from "@/components/tab-nav";
 import { ThemeDefault } from "@/components/theme-default";
@@ -122,6 +123,7 @@ function ShellFrame({
         </div>
       </header>
 			<div data-app-chrome className="sticky top-15 z-40">
+        <OfflineBanner />
         {/* Secondary row, only on pages that supply one. */}
         {secondaryRow && (
           <div className="mx-auto max-w-6xl px-4 py-2">{secondaryRow}</div>

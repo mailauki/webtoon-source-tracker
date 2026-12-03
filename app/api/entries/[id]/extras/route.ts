@@ -1,17 +1,15 @@
 import { userClientFromBearer } from "@/lib/auth/app-link";
-import { getMediaExtras } from "@/lib/anilist/endpoints";
 import { malGenresFor } from "@/lib/anilist/genres";
 import { hidesMature } from "@/lib/data/age";
 import { chapterDifference, higherChapterCount } from "@/lib/data/anilist-links";
 import { authorWorks, mergeAuthors, relatedWorks, withMalWorks } from "@/lib/data/author-works";
 import { getLibraryMatches } from "@/lib/data/entries";
+import { readLiveDetails } from "@/lib/data/live-details";
 import { POSTER_SOURCE_LABELS, posterOptions } from "@/lib/data/entry-cover";
 import { findMalLink } from "@/lib/data/mal-link";
 import { hasPro } from "@/lib/data/pro";
 import { mergeTags, sortTags } from "@/lib/data/tag-items";
 import { getTagsForMalGenres, getTagsForTitle } from "@/lib/data/tags";
-import { getMalLiveDetails } from "@/lib/mal/endpoints";
-import { getPersonManga } from "@/lib/mal/jikan";
 import { searchOtherSiteUrl } from "@/lib/sync/unmatched-titles";
 
 const SITE_NAMES = { mal: "MyAnimeList", anilist: "AniList" } as const;
@@ -57,7 +55,7 @@ export async function GET(
     user.supabase
       .from("user_entries")
       .select(
-        "cover_url, media_titles!inner (id, mal_media_id, anilist_media_id, num_chapters, main_picture_url, title, title_en, alt_titles, mal_media_kind)",
+        "cover_url, media_titles!inner (id, mal_media_id, anilist_media_id, num_chapters, main_picture_url, title, title_en, alt_titles, mal_media_kind, live_details, live_details_at)",
       )
       .eq("id", entryId)
       .maybeSingle(),
@@ -78,14 +76,10 @@ export async function GET(
   };
 
   const anilistOnly = title.mal_media_id === null && title.anilist_media_id !== null;
-  const [media, mal, saved, malLink] = await Promise.all([
-    // With Pro, the same AniList request also carries the authors' works.
-    getMediaExtras({
-      anilistMediaId: title.anilist_media_id,
-      malMediaId: title.mal_media_id,
-      withWorks: isPro,
-    }),
-    title.mal_media_id === null ? null : getMalLiveDetails(title.mal_media_id),
+  const [{ anilist: media, mal, malWorks }, saved, malLink] = await Promise.all([
+    // The copy stored on the title, refreshed in the background once it is a
+    // day old — as the web page reads it. See lib/data/live-details.ts.
+    readLiveDetails(title),
     getTagsForTitle(title.id, reader),
     // A live MAL search, so only for the titles it's about.
     anilistOnly
@@ -109,17 +103,11 @@ export async function GET(
   const { authors, mismatches } = mergeAuthors(mal?.authors ?? null, media?.staff);
   const malChapters = mal?.numChapters ?? title.num_chapters;
 
-  // As the entry page's AuthorWorks: AniList's on the response above, plus
-  // MyAnimeList's by Jikan — capped, since it allows about three a second.
+  // As the entry page's AuthorWorks: AniList's and Jikan's, both from the
+  // stored details.
   let works = null;
   if (isPro) {
-    const malWorks = await Promise.all(
-      authors
-        .flatMap((author) => (author.mal ? [author.mal.id] : []))
-        .slice(0, 3)
-        .map(getPersonManga),
-    );
-    const all = withMalWorks(authorWorks(media), malWorks.flat(), title.mal_media_id);
+    const all = withMalWorks(authorWorks(media), malWorks, title.mal_media_id);
     const library =
       all.length === 0
         ? []

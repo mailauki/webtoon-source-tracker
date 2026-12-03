@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useOffline } from "next/offline";
 import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -45,6 +46,8 @@ export function SyncButton({
   dueAt?: number | null;
 }) {
   const router = useRouter();
+  // Nothing to pull from while offline; the auto-run waits for "online".
+  const offline = useOffline();
   const [progress, setProgress] = useState<SyncProgress | null>(null);
   // Only a press shows the bar; a background run just spins the icon.
   const [quiet, setQuiet] = useState(false);
@@ -150,7 +153,7 @@ export function SyncButton({
         type="button"
         size="sm"
         variant="ghost"
-        disabled={pending}
+        disabled={pending || offline}
         onClick={() => void run()}
         aria-label={`Refresh library. ${lastSyncedLabel}${
           stale ? ", due for a refresh" : ""

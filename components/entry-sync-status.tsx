@@ -38,6 +38,7 @@ export function EntrySyncStatus({
   syncToAniList,
   archived,
   releaseStatus,
+  action,
 }: {
   malMediaId: number | null;
   anilistMediaId: number | null;
@@ -46,6 +47,8 @@ export function EntrySyncStatus({
   archived: boolean;
   /** "Ongoing", "Finished", … — MyAnimeList's publishing state, when known. */
   releaseStatus?: string | null;
+  /** At the end of the title line: the entry page's refresh button. */
+  action?: React.ReactNode;
 }) {
   const sites: SiteState[] = [
     {
@@ -69,6 +72,7 @@ export function EntrySyncStatus({
   return (
     <Section
       title="More info"
+      action={action}
       // An archived title syncs nowhere regardless of its flags, so saying
       // "not syncing" twice below without this would read as two settings
       // the user does not remember changing.

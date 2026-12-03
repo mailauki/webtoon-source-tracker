@@ -17,11 +17,12 @@ import { EntryTags } from "@/components/entry-tags";
 import { getMyTagSuggestions } from "@/lib/data/suggestions";
 import { PosterPicker } from "@/components/poster-picker";
 import { ProgressEditor } from "@/components/progress-editor";
-import { getMediaExtras } from "@/lib/anilist/endpoints";
+import { RefreshDetailsButton } from "@/components/refresh-details-button";
+import { formatLastSynced } from "@/lib/sync/staleness";
 import { malGenresFor } from "@/lib/anilist/genres";
 import type { AniListMediaExtras } from "@/lib/anilist/types";
-import { getMalLiveDetails, type MalLiveDetails } from "@/lib/mal/endpoints";
-import { getPersonManga } from "@/lib/mal/jikan";
+import { readLiveDetails, type LiveDetails } from "@/lib/data/live-details";
+import type { MalLiveDetails } from "@/lib/mal/endpoints";
 import {
   getAniListConnection,
   hidesMatureTitles,
@@ -92,27 +93,17 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
   // below it need.
   const title = entry.media_titles;
 
-  // Not awaited: both AniList sections below stream in behind Suspense, so a
-  // slow or unreachable AniList costs those two hints and never the page.
-  // With Pro, the same request also carries each author's other works — one
-  // round trip to AniList either way.
-  const anilist = getMediaExtras({
-    anilistMediaId: title.anilist_media_id,
-    malMediaId: title.mal_media_id,
-    withWorks: isPro,
-  });
-  // Live from MAL in one request: the chapter count, falling back to the
-  // synced one if MAL is unreachable, the genres merged into the tags, and
-  // the authors lined up against AniList's.
+  // From the copy stored on the title (see lib/data/live-details.ts): no
+  // waiting on AniList, MyAnimeList or Jikan unless the title has never been
+  // read. A copy a day old is refreshed after this response is sent.
+  const live = readLiveDetails(title);
+  const anilist = live.then((details) => details.anilist);
+  const malLive = live.then((details) => details.mal);
   // Null for an AniList-only title, which has nothing on MAL to read.
-  const malLive =
-    title.mal_media_id === null
-      ? Promise.resolve(null)
-      : getMalLiveDetails(title.mal_media_id);
   const malChapters =
     title.mal_media_id === null
       ? Promise.resolve(null)
-      : malLive.then((live) => live?.numChapters ?? title.num_chapters);
+      : malLive.then((mal) => mal?.numChapters ?? title.num_chapters);
 
   // Everyone gets the tag picker: an admin's tags the title, a reader's
   // suggests a tag. Only a reader has pending suggestions to show.
@@ -275,7 +266,7 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
             Pro — without it the teaser needs nothing from anywhere. */}
         {isPro ? (
           <Suspense fallback={null}>
-            <AuthorWorks extras={anilist} malLive={malLive} malMediaId={title.mal_media_id} />
+            <AuthorWorks live={live} malMediaId={title.mal_media_id} />
           </Suspense>
         ) : (
           <EntryAuthorWorks isPro={false} />
@@ -285,6 +276,12 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
             there. Built from ids rather than a stored URL, so a title only
             AniList has gets no MyAnimeList link pointing at /manga/null. */}
         <EntrySyncStatus
+          action={
+            <RefreshDetailsButton
+              entryId={entry.id}
+              label={formatLastSynced(title.live_details_at).replace("Synced", "Updated").replace("synced", "updated")}
+            />
+          }
           malMediaId={title.mal_media_id}
           anilistMediaId={title.anilist_media_id}
           syncToMal={entry.sync_to_mal}
@@ -444,34 +441,23 @@ async function AuthorsCheck({
  * entry page when the reader already tracks it and offered to add when they
  * do not.
  *
- * AniList's ride on the response the rest of the page already reads (see
- * getMediaExtras). MyAnimeList's cost one Jikan request per MAL-credited
- * author, cached for a day — see lib/mal/jikan.ts.
+ * Both ride on the title's stored live details (lib/data/live-details.ts):
+ * AniList's on its extras, MyAnimeList's from Jikan.
  */
 async function AuthorWorks({
-  extras,
-  malLive,
+  live,
   malMediaId,
 }: {
-  extras: Promise<AniListMediaExtras | null>;
-  malLive: Promise<MalLiveDetails | null>;
+  live: Promise<LiveDetails>;
   malMediaId: number | null;
 }) {
-  const [media, mal, hideMature, anilistConnection] = await Promise.all([
-    extras,
-    malLive,
+  const [{ anilist: media, mal, malWorks }, hideMature, anilistConnection] = await Promise.all([
+    live,
     hidesMatureTitles(),
     getAniListConnection(),
   ]);
   const { authors } = mergeAuthors(mal?.authors ?? null, media?.staff);
-  // Capped: Jikan allows about three requests a second.
-  const malWorks = await Promise.all(
-    authors
-      .flatMap((author) => (author.mal ? [author.mal.id] : []))
-      .slice(0, 3)
-      .map(getPersonManga),
-  );
-  const works = withMalWorks(authorWorks(media), malWorks.flat(), malMediaId);
+  const works = withMalWorks(authorWorks(media), malWorks, malMediaId);
 
   const library =
     works.length === 0

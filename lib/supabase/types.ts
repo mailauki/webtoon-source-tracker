@@ -466,6 +466,8 @@ export type Database = {
           anilist_media_id: number | null
           created_at: string
           id: number
+          live_details: Json | null
+          live_details_at: string | null
           main_picture_url: string | null
           mal_media_id: number | null
           mal_media_kind: string | null
@@ -484,6 +486,8 @@ export type Database = {
           anilist_media_id?: number | null
           created_at?: string
           id?: never
+          live_details?: Json | null
+          live_details_at?: string | null
           main_picture_url?: string | null
           mal_media_id?: number | null
           mal_media_kind?: string | null
@@ -502,6 +506,8 @@ export type Database = {
           anilist_media_id?: number | null
           created_at?: string
           id?: never
+          live_details?: Json | null
+          live_details_at?: string | null
           main_picture_url?: string | null
           mal_media_id?: number | null
           mal_media_kind?: string | null
