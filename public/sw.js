@@ -26,6 +26,10 @@ const SHELL = `shell-${VERSION}`;
 // Bumped on every clear: a page fetch that began before a sign-out must not
 // write the signed-out reader's page back afterwards.
 let generation = 0;
+// The only cross-origin images cached: the catalogs' covers. A poster a reader
+// linked from anywhere else passes straight through to the browser. Keep in
+// step with the connect-src on /sw.js in next.config.ts.
+const COVER_HOSTS = ["cdn.myanimelist.net", "s4.anilist.co"];
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -66,7 +70,7 @@ self.addEventListener("fetch", (event) => {
 
   if (
     (sameOrigin && url.pathname.startsWith("/_next/static/")) ||
-    request.destination === "image"
+    (request.destination === "image" && (sameOrigin || COVER_HOSTS.includes(url.hostname)))
   ) {
     event.respondWith(cacheFirst(request));
     return;
@@ -86,16 +90,28 @@ function clearReaderCaches() {
   return Promise.all([caches.delete(PAGES), caches.delete(ASSETS)]);
 }
 
+/**
+ * Stores a response unless the caches were cleared since its fetch began.
+ * Re-checked after the open, the last await before the write, so a sign-out
+ * landing mid-write cannot be undone by it.
+ */
+async function putIfCurrent(cacheName, request, response, startedAt) {
+  if (startedAt !== generation) return;
+  const cache = await caches.open(cacheName);
+  if (startedAt !== generation) return;
+  await cache.put(request, response);
+}
+
 async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
 
+  const startedAt = generation;
   const response = await fetch(request);
   // Opaque (cross-origin covers) report status 0 but are still usable.
   // ponytail: no eviction; trim to the newest N if quota ever becomes a problem.
   if (response.ok || response.type === "opaque") {
-    const copy = response.clone();
-    caches.open(ASSETS).then((cache) => cache.put(request, copy));
+    putIfCurrent(ASSETS, request, response.clone(), startedAt);
   }
   return response;
 }
@@ -106,9 +122,8 @@ async function networkFirst(request, isRsc) {
     const response = await fetch(request);
     // Not a redirect: a signed-out visit lands on /auth/login, and that must
     // not be remembered as the library.
-    if (response.ok && !response.redirected && startedAt === generation) {
-      const copy = response.clone();
-      caches.open(PAGES).then((cache) => cache.put(request, copy));
+    if (response.ok && !response.redirected) {
+      putIfCurrent(PAGES, request, response.clone(), startedAt);
     } else if (response.redirected && new URL(response.url).pathname.startsWith("/auth/")) {
       // Bounced to sign-in: the session is gone, so its pages must be too.
       await clearReaderCaches();

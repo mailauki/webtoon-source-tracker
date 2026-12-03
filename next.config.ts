@@ -33,12 +33,14 @@ const nextConfig: NextConfig = {
         headers: [
           { key: "Content-Type", value: "application/javascript; charset=utf-8" },
           { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
-          // connect-src reaches past 'self' because this policy governs the
-          // worker's own fetch(): without it, every MyAnimeList/AniList
-          // cover it caches is blocked and renders blank.
+          // This policy governs the worker's own fetch(), so connect-src
+          // names the cover hosts it caches; without them every cover went
+          // blank. Keep in step with COVER_HOSTS in public/sw.js — any other
+          // image is left to the browser, untouched by the worker.
           {
             key: "Content-Security-Policy",
-            value: "default-src 'self'; script-src 'self'; connect-src 'self' https:",
+            value:
+              "default-src 'self'; script-src 'self'; connect-src 'self' https://cdn.myanimelist.net https://s4.anilist.co",
           },
         ],
       },
