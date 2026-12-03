@@ -181,6 +181,32 @@
   --k-color-primary: #0a84ff;
 }
 
+/* The accent picked in Settings (lib/accent.ts), as data-accent on <html>.
+   Each sets its light and dark tint; the two rules below put whichever
+   applies everywhere the blue above was. :root raises these above .dark. */
+:root[data-accent="purple"] { --tint-light: #9c49c6; --tint-dark: #bf5af2; }
+:root[data-accent="pink"] { --tint-light: #d42547; --tint-dark: #ff375f; }
+:root[data-accent="red"] { --tint-light: #d13027; --tint-dark: #ff453a; }
+:root[data-accent="orange"] { --tint-light: #a25f00; --tint-dark: #ff9f0a; }
+:root[data-accent="yellow"] { --tint-light: #876c00; --tint-dark: #ffd60a; }
+:root[data-accent="green"] { --tint-light: #217f39; --tint-dark: #30d158; }
+
+:root[data-accent] {
+  --primary: var(--tint-light);
+  --ring: var(--tint-light);
+  --sidebar-primary: var(--tint-light);
+  --sidebar-ring: var(--tint-light);
+  --k-color-primary: var(--tint-light);
+}
+
+:root.dark[data-accent] {
+  --primary: var(--tint-dark);
+  --ring: var(--tint-dark);
+  --sidebar-primary: var(--tint-dark);
+  --sidebar-ring: var(--tint-dark);
+  --k-color-primary: var(--tint-dark);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -74,7 +74,11 @@ function ShellFrame({
   return (
     <div className="flex min-h-screen flex-col">
       {profile !== undefined ? (
-        <ThemeDefault userId={profile?.id ?? null} theme={profile?.theme ?? null} />
+        <ThemeDefault
+          userId={profile?.id ?? null}
+          theme={profile?.theme ?? null}
+          accent={profile?.accent ?? null}
+        />
       ) : null}
       {/* A material bar, as a SwiftUI toolbar draws one: translucent and
           blurred over whatever scrolls beneath, with a hairline under it.

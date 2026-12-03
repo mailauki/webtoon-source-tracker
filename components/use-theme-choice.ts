@@ -5,7 +5,7 @@ import { useTheme } from "next-themes";
 import { toast } from "sonner";
 
 import { saveTheme } from "@/app/actions/theme";
-import { ACCOUNT_THEME_KEY } from "@/components/theme-default";
+import { ACCOUNT_THEME_KEY, savingToAccount } from "@/components/theme-default";
 
 const noop = () => () => {};
 
@@ -46,9 +46,13 @@ export function useThemeChoice({
     try {
       localStorage.setItem(ACCOUNT_THEME_KEY, value);
     } catch {}
+    const release = savingToAccount("theme", value);
     startTransition(async () => {
       const { error } = await saveTheme(value);
-      if (error) toast.error(error);
+      if (error) {
+        release();
+        toast.error(error);
+      }
     });
   }
 
