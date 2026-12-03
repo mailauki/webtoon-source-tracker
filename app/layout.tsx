@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { ServiceWorker } from "@/components/service-worker";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { ACCENT_KEY, DEFAULT_ACCENT } from "@/lib/accent";
 import "./globals.css";
 
 /**
@@ -85,6 +86,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className="h-full antialiased"
     >
+      <head>
+        {/* The accent this device last showed, set before the first paint so
+            a page never flashes blue first; ThemeDefault then brings it in
+            line with the account. suppressHydrationWarning above covers the
+            attribute this adds. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var a=localStorage.getItem(${JSON.stringify(ACCENT_KEY)});if(a&&a!==${JSON.stringify(DEFAULT_ACCENT)})document.documentElement.dataset.accent=a}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider
           attribute="class"

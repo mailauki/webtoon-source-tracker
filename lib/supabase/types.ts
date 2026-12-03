@@ -525,6 +525,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          accent: string | null
           age_assurance_method: string | null
           age_assured_at: string | null
           age_range: string | null
@@ -536,6 +537,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          accent?: string | null
           age_assurance_method?: string | null
           age_assured_at?: string | null
           age_range?: string | null
@@ -547,6 +549,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          accent?: string | null
           age_assurance_method?: string | null
           age_assured_at?: string | null
           age_range?: string | null

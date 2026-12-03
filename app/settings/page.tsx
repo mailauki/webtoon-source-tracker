@@ -145,7 +145,10 @@ export default async function SettingsPage({
           hideMature={hideMature}
           isAdult={isAdult}
         />
-        <AppearanceSection theme={profile?.theme ?? null} />
+        <AppearanceSection
+          theme={profile?.theme ?? null}
+          accent={profile?.accent ?? null}
+        />
         <AboutSection />
       </div>
     </AppShell>
