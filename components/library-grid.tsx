@@ -24,6 +24,7 @@ import {
   type Sort,
 } from "@/lib/data/library-prefs";
 import type { LibraryRow } from "@/lib/data/entries";
+import type { CollectionTarget } from "@/lib/data/collection-items";
 import type { Source } from "@/lib/data/rank-sources";
 
 /**
@@ -306,12 +307,15 @@ export function LibraryFilters({
 export function LibraryGrid({
   entries,
   catalog = [],
+  collections,
   emptyUnfiltered,
   emptyFiltered,
   isPro,
 }: {
   entries: LibraryRow[];
   catalog?: Source[];
+  /** Select mode's "Add to collection". */
+  collections?: CollectionTarget[];
   /** Nothing on the shelf at all. */
   emptyUnfiltered: React.ReactNode;
   /** Chips hid everything. */
@@ -405,6 +409,7 @@ export function LibraryGrid({
           selected={selected}
           setSelected={setSelected}
           sources={catalog}
+          collections={collections}
         />
       ) : null}
     </>

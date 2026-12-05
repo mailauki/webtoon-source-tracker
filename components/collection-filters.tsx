@@ -25,7 +25,7 @@ import {
   type CollectionFilterState,
   type LibraryFilter,
 } from "@/lib/data/collection-filters";
-import type { CollectionItem } from "@/lib/data/collection-items";
+import type { CollectionItem, CollectionTarget } from "@/lib/data/collection-items";
 import { collectionView } from "@/lib/data/entry-view";
 import { STATUS_LABELS } from "@/lib/data/entry-labels";
 import type { Source } from "@/lib/data/rank-sources";
@@ -60,6 +60,7 @@ export function CollectionFilters({
   collectionId,
   removable = false,
   catalog = [],
+  collections,
   isPro,
 }: {
   items: CollectionItem[];
@@ -67,6 +68,8 @@ export function CollectionFilters({
   removable?: boolean;
   /** The source catalog, for select mode's "Add source". */
   catalog?: Source[];
+  /** Select mode's "Add to collection". */
+  collections?: CollectionTarget[];
   /** Owned chapters are Pro-only; passed straight through to each card. */
   isPro: boolean;
 }) {
@@ -207,6 +210,7 @@ export function CollectionFilters({
           selected={selected}
           setSelected={setSelected}
           sources={catalog}
+          collections={collections}
         />
       ) : null}
     </div>

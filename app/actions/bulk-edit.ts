@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 
+import { addToCollection } from "@/app/actions/collections";
 import { addEntrySource } from "@/app/actions/entry-sources";
 import { updateProgress } from "@/app/actions/progress";
 import { removeEntry, restoreEntry } from "@/app/actions/remove-entry";
@@ -19,7 +20,12 @@ export type BulkEditResult = {
 
 const opSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("status"), status: z.enum(MAL_LIST_STATUSES) }),
+  z.object({ kind: z.literal("score"), score: z.number().int().min(0).max(10) }),
   z.object({ kind: z.literal("source"), sourceId: z.number().int().positive() }),
+  z.object({
+    kind: z.literal("collection"),
+    collectionId: z.number().int().positive(),
+  }),
   // The same three targets as the per-title dialog. Only the library one is
   // reversible (it archives), so only it gets an Undo.
   z.object({
@@ -69,6 +75,25 @@ export async function bulkEdit(
     already = new Set((data ?? []).map((r) => r.entry_id));
   }
 
+  // Collections hold catalog titles, not entries: map each entry to its
+  // title, and count a title already in the collection as applied.
+  const titleOf = new Map<number, number>();
+  if (parsed.op.kind === "collection") {
+    const supabase = await createClient();
+    const [{ data: entries }, { data: items }] = await Promise.all([
+      supabase.from("user_entries").select("id, title_id").in("id", parsed.entryIds),
+      supabase
+        .from("collection_items")
+        .select("title_id")
+        .eq("collection_id", parsed.op.collectionId),
+    ]);
+    const inIt = new Set((items ?? []).map((r) => r.title_id));
+    for (const row of entries ?? []) {
+      titleOf.set(row.id, row.title_id);
+      if (inIt.has(row.title_id)) already.add(row.id);
+    }
+  }
+
   // Which sites each title is on. removeEntry refuses a site a title is not
   // on — right for one title, where the dialog only offers the sites it is
   // on, but in a batch "remove from MyAnimeList" means "wherever it is there".
@@ -108,6 +133,21 @@ export async function bulkEdit(
           // deliberately does not retry a 403.
           stop = !!out && (!!out.needsReauth || !!out.rateLimited);
         }
+        break;
+      }
+      case "score": {
+        formData.set("score", String(parsed.op.score));
+        const out = await updateProgress(null, formData);
+        if (!out?.ok) {
+          error = out?.error;
+          stop = !!out && (!!out.needsReauth || !!out.rateLimited);
+        }
+        break;
+      }
+      case "collection": {
+        formData.set("collection_id", String(parsed.op.collectionId));
+        formData.set("title_id", String(titleOf.get(entryId) ?? ""));
+        error = (await addToCollection(null, formData))?.error;
         break;
       }
       case "source": {
