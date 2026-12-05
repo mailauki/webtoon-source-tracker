@@ -8,6 +8,8 @@
  * `sources.ts`.
  */
 
+import type { PickFacts } from "@/lib/data/bulk-options";
+
 /** A catalog row, as a collection card needs it. */
 export type CollectionTitle = {
   id: number;
@@ -36,6 +38,9 @@ export type TrackedEntry = {
   listStatus: string;
   /** Slugs of every attached source. Custom sources carry none — see below. */
   sourceSlugs: string[];
+  /** Select mode's facts: what a bulk edit would or would not change. */
+  score?: number;
+  sources?: PickFacts["sources"];
 };
 
 /** The shape getTrackedEntries' select returns, before it is reduced. */
@@ -43,7 +48,17 @@ export type RawTrackedRow = {
   id: number;
   title_id: number;
   list_status: string;
-  entry_sources: { sources: { slug: string | null } | null }[] | null;
+  score: number;
+  entry_sources:
+    | {
+        is_primary: boolean;
+        is_official: boolean;
+        is_paid: boolean;
+        is_hiatus: boolean;
+        is_owned: boolean;
+        sources: { id: number; slug: string | null } | null;
+      }[]
+    | null;
 };
 
 /** One row of `collection_items`, joined to its catalog row. */

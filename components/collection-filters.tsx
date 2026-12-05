@@ -211,6 +211,27 @@ export function CollectionFilters({
           setSelected={setSelected}
           sources={catalog}
           collections={collections}
+          facts={
+            new Map(
+              visible.flatMap((i) =>
+                // Older or partial lookups carry no score or flags: left out,
+                // so the sheet offers everything for that title.
+                i.entryId !== null && i.tracked?.sources && i.tracked.score !== undefined
+                  ? [
+                      [
+                        i.entryId,
+                        {
+                          titleId: i.media_titles.id,
+                          status: i.tracked.listStatus,
+                          score: i.tracked.score,
+                          sources: i.tracked.sources,
+                        },
+                      ] as const,
+                    ]
+                  : [],
+              ),
+            )
+          }
         />
       ) : null}
     </div>

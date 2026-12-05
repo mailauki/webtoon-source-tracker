@@ -410,6 +410,32 @@ export function LibraryGrid({
           setSelected={setSelected}
           sources={catalog}
           collections={collections}
+          facts={
+            new Map(
+              ordered.map((e) => [
+                e.id,
+                {
+                  titleId: e.media_titles.id,
+                  status: e.list_status,
+                  score: e.score,
+                  sources: e.entry_sources.flatMap((es) =>
+                    es.sources
+                      ? [
+                          {
+                            id: es.sources.id,
+                            isPrimary: es.is_primary,
+                            isOfficial: es.is_official,
+                            isPaid: es.is_paid,
+                            isHiatus: es.is_hiatus,
+                            isOwned: es.is_owned,
+                          },
+                        ]
+                      : [],
+                  ),
+                },
+              ]),
+            )
+          }
         />
       ) : null}
     </>

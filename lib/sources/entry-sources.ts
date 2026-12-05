@@ -201,6 +201,49 @@ export async function deleteEntrySource(
   return { message: "Source removed." };
 }
 
+export type SourceFlags = Partial<{
+  isPrimary: boolean;
+  isOfficial: boolean;
+  isPaid: boolean;
+  isHiatus: boolean;
+  isOwned: boolean;
+}>;
+
+/**
+ * Sets only the named flags on an attached source, for bulk edit.
+ *
+ * Not writeEntrySource, which writes every column and would reset each
+ * title's link, counts and notes to the batch's blanks. The Pro gate on
+ * ownership is a trigger, so it holds for this write too.
+ */
+export async function setEntrySourceFlags(
+  supabase: UserClient,
+  { id, entryId, flags }: { id: number; entryId: number; flags: SourceFlags },
+): Promise<EntrySourceState> {
+  const columns = {
+    is_primary: flags.isPrimary,
+    is_official: flags.isOfficial,
+    is_paid: flags.isPaid,
+    is_hiatus: flags.isHiatus,
+    is_owned: flags.isOwned,
+  };
+  if (flags.isPrimary) await clearOtherPrimaries(supabase, entryId, id);
+
+  const { error } = await supabase
+    .from("entry_sources")
+    .update(columns)
+    .eq("id", id)
+    .eq("entry_id", entryId);
+
+  if (error) {
+    if (isProRequired(error)) return { error: PRO_MESSAGES.owned };
+    return { error: error.message };
+  }
+
+  revalidateEntry(entryId);
+  return { message: "Source updated." };
+}
+
 /**
  * The iOS app's JSON body, shaped like the web form's fields.
  *

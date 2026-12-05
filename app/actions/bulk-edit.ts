@@ -9,6 +9,10 @@ import { updateProgress } from "@/app/actions/progress";
 import { removeEntry, restoreEntry } from "@/app/actions/remove-entry";
 import { verifySession } from "@/lib/auth/dal";
 import { MAL_LIST_STATUSES } from "@/lib/mal/types";
+import {
+  deleteEntrySource,
+  setEntrySourceFlags,
+} from "@/lib/sources/entry-sources";
 import { createClient } from "@/lib/supabase/server";
 
 export type BulkEditResult = {
@@ -22,6 +26,21 @@ const opSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("status"), status: z.enum(MAL_LIST_STATUSES) }),
   z.object({ kind: z.literal("score"), score: z.number().int().min(0).max(10) }),
   z.object({ kind: z.literal("source"), sourceId: z.number().int().positive() }),
+  z.object({ kind: z.literal("removeSource"), sourceId: z.number().int().positive() }),
+  z.object({
+    kind: z.literal("sourceFlags"),
+    sourceId: z.number().int().positive(),
+    flags: z
+      .object({
+        isPrimary: z.boolean(),
+        isOfficial: z.boolean(),
+        isPaid: z.boolean(),
+        isHiatus: z.boolean(),
+        isOwned: z.boolean(),
+      })
+      .partial()
+      .refine((f) => Object.keys(f).length > 0, "Nothing to change."),
+  }),
   z.object({
     kind: z.literal("collection"),
     collectionId: z.number().int().positive(),
@@ -73,6 +92,19 @@ export async function bulkEdit(
       .eq("source_id", parsed.op.sourceId)
       .in("entry_id", parsed.entryIds);
     already = new Set((data ?? []).map((r) => r.entry_id));
+  }
+
+  // Which row of the chosen source each title has. A title without it is
+  // skipped as applied: "remove X" or "mark X paid" wherever X is.
+  const rowOf = new Map<number, number>();
+  if (parsed.op.kind === "removeSource" || parsed.op.kind === "sourceFlags") {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("entry_sources")
+      .select("id, entry_id")
+      .eq("source_id", parsed.op.sourceId)
+      .in("entry_id", parsed.entryIds);
+    for (const row of data ?? []) rowOf.set(row.entry_id, row.id);
   }
 
   // Collections hold catalog titles, not entries: map each entry to its
@@ -142,6 +174,22 @@ export async function bulkEdit(
           error = out?.error;
           stop = !!out && (!!out.needsReauth || !!out.rateLimited);
         }
+        break;
+      }
+      case "removeSource":
+      case "sourceFlags": {
+        const id = rowOf.get(entryId);
+        if (id === undefined) break;
+        const supabase = await createClient();
+        const out =
+          parsed.op.kind === "removeSource"
+            ? await deleteEntrySource(supabase, { id, entryId })
+            : await setEntrySourceFlags(supabase, {
+                id,
+                entryId,
+                flags: parsed.op.flags,
+              });
+        error = out?.error;
         break;
       }
       case "collection": {

@@ -33,14 +33,25 @@ import {
 } from "@/components/library-grid";
 import { DEFAULT_SORT } from "@/lib/data/library-prefs";
 import type { LibraryRow } from "@/lib/data/entries";
+import type { Source } from "@/lib/data/rank-sources";
 
 const ROWS = [1, 2, 3].map(
   (id) =>
     ({
       id,
       list_status: "reading",
-      media_titles: { title: `T${id}`, title_en: null },
-      entry_sources: [],
+      score: 0,
+      media_titles: { id: id * 100, title: `T${id}`, title_en: null },
+      entry_sources: [
+        {
+          is_primary: false,
+          is_official: true,
+          is_paid: false,
+          is_hiatus: false,
+          is_owned: false,
+          sources: { id: 7 },
+        },
+      ],
     }) as unknown as LibraryRow,
 );
 
@@ -55,6 +66,7 @@ function renderShelf() {
       <SelectToggle />
       <LibraryGrid
         entries={ROWS}
+        catalog={[{ id: 7, name: "Webtoon" } as Source]}
         emptyFiltered={null}
         emptyUnfiltered={null}
         isPro
@@ -70,7 +82,7 @@ it("asks where to remove from, defaulting to the library only", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Select" }));
   await userEvent.click(screen.getByRole("button", { name: "All" }));
   await userEvent.click(screen.getByRole("button", { name: "Edit" }));
-  await userEvent.click(await screen.findByRole("menuitem", { name: "Remove…" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Remove…" }));
 
   expect(
     (screen.getByRole("checkbox", { name: /From my library/ }) as HTMLInputElement)
@@ -109,10 +121,10 @@ it("applies one status to the picks and keeps the failures picked", async () => 
   await userEvent.click(screen.getByRole("button", { name: "Select" }));
   await userEvent.click(screen.getByRole("button", { name: "All" }));
   await userEvent.click(screen.getByRole("button", { name: "Edit" }));
-  await userEvent.click(
-    await screen.findByRole("menuitem", { name: "Set status" }),
+  await userEvent.selectOptions(
+    await screen.findByRole("combobox", { name: "Status" }),
+    "on_hold",
   );
-  await userEvent.click(await screen.findByRole("menuitem", { name: "On hold" }));
 
   expect(bulkEdit).toHaveBeenCalledWith([1, 2, 3], {
     kind: "status",
@@ -125,4 +137,50 @@ it("applies one status to the picks and keeps the failures picked", async () => 
   expect(
     screen.getByRole("button", { name: "pick 1" }).getAttribute("aria-pressed"),
   ).toBe("false");
+});
+
+it("sets only the source flags that were changed", async () => {
+  bulkEdit.mockResolvedValue({ applied: [1, 2, 3], failed: [], skipped: [] });
+  renderShelf();
+
+  await userEvent.click(screen.getByRole("button", { name: "Select" }));
+  await userEvent.click(screen.getByRole("button", { name: "All" }));
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  await userEvent.selectOptions(
+    await screen.findByRole("combobox", { name: "Edit source" }),
+    "7",
+  );
+  const apply = screen.getByRole("button", { name: "Apply" });
+  expect((apply as HTMLButtonElement).disabled).toBe(true);
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Paid" }), "true");
+  await userEvent.selectOptions(
+    screen.getByRole("combobox", { name: "Official" }),
+    "false",
+  );
+  await userEvent.click(apply);
+
+  expect(bulkEdit).toHaveBeenCalledWith([1, 2, 3], {
+    kind: "sourceFlags",
+    sourceId: 7,
+    flags: { isPaid: true, isOfficial: false },
+  });
+});
+
+it("only offers edits that would change a pick", async () => {
+  renderShelf();
+
+  await userEvent.click(screen.getByRole("button", { name: "Select" }));
+  await userEvent.click(screen.getByRole("button", { name: "All" }));
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+  // Every pick is already Reading and already has Webtoon.
+  const status = await screen.findByRole("combobox", { name: "Status" });
+  expect(Array.from((status as HTMLSelectElement).options, (o) => o.value)).not.toContain(
+    "reading",
+  );
+  expect(screen.queryByRole("combobox", { name: "Add source" })).toBeNull();
+
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Edit source" }), "7");
+  const official = screen.getByRole("combobox", { name: "Official" }) as HTMLSelectElement;
+  expect(Array.from(official.options, (o) => o.text)).toEqual(["Leave as is", "No"]);
 });

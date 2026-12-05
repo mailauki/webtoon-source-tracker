@@ -116,7 +116,7 @@ export async function getTrackedEntries(): Promise<Map<number, TrackedEntry>> {
         supabase
           .from("user_entries")
           .select(
-            "id, title_id, list_status, entry_sources ( sources ( slug ) )",
+            "id, title_id, list_status, score, entry_sources ( is_primary, is_official, is_paid, is_hiatus, is_owned, sources ( id, slug ) )",
             { count: "exact" },
           )
           // Archived titles are not tracked any more, so a collection card
@@ -145,6 +145,21 @@ export async function getTrackedEntries(): Promise<Map<number, TrackedEntry>> {
         sourceSlugs: (row.entry_sources ?? [])
           .map((es) => es.sources?.slug)
           .filter((slug): slug is string => Boolean(slug)),
+        score: row.score,
+        sources: (row.entry_sources ?? []).flatMap((es) =>
+          es.sources
+            ? [
+                {
+                  id: es.sources.id,
+                  isPrimary: es.is_primary,
+                  isOfficial: es.is_official,
+                  isPaid: es.is_paid,
+                  isHiatus: es.is_hiatus,
+                  isOwned: es.is_owned,
+                },
+              ]
+            : [],
+        ),
       },
     ]),
   );
