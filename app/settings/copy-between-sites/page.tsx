@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink, LargeTitle, Section } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
+import { Section } from "@/components/grouped-list";
 import { AccountSync } from "./components/account-sync";
 import { getAniListConnection, getMalConnection, verifySession } from "@/lib/auth/dal";
 import { formatLastSynced } from "@/lib/sync/staleness";
@@ -21,12 +22,12 @@ export default async function CopyBetweenSitesPage() {
   const ready = mal?.status === "active" && anilist?.status === "active";
 
   return (
-    <AppShell secondaryRow={<BackLink href="/settings" label="Settings" />}>
+    <AppShell>
+      <NavToolbar pageTitle="Copy between sites" back={{ href: "/settings", label: "Settings" }} />
       <div className="mx-auto grid w-full max-w-3xl gap-6">
-        <LargeTitle
-          title="Copy between sites"
-          subtitle="Bring your MyAnimeList and AniList lists into agreement."
-        />
+        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
+          Bring your MyAnimeList and AniList lists into agreement.
+        </p>
 
         {ready ? (
           <Section
@@ -35,7 +36,7 @@ export default async function CopyBetweenSitesPage() {
               <>
                 <p>
                   This is the only thing that writes your library <em>out</em> to
-                  the two sites. Refresh library, on the Library page, only brings
+                  the two sites. Refresh library, in Settings, only brings
                   changes in. Copying brings both lists into agreement on status,
                   chapters, volumes and score. Titles are matched by their
                   MyAnimeList id, so one that only exists on one site is skipped —

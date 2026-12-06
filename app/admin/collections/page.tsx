@@ -1,6 +1,6 @@
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
 import { CuratedCollectionList } from "./components/curated-collection-list";
 import { NewCollectionButton } from "./components/new-collection-button";
 import { getAllCuratedCollections } from "@/lib/data/admin";
@@ -19,14 +19,8 @@ export default async function AdminCollectionsPage() {
   const collections = await getAllCuratedCollections();
 
   return (
-    <AppShell
-      secondaryRow={
-        <div className="flex items-center justify-between gap-2">
-          <BackLink href="/admin" label="Admin" />
-          <NewCollectionButton />
-        </div>
-      }
-    >
+    <AppShell>
+      <NavToolbar back={{ href: "/admin", label: "Admin" }} right={<NewCollectionButton />} />
       <CuratedCollectionList collections={collections} />
     </AppShell>
   );

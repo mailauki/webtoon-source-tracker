@@ -1,50 +1,75 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Tabbar, TabbarLink } from "konsta/react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Glass,
+  Segmented,
+  SegmentedButton,
+  Tabbar,
+  TabbarLink,
+  ToolbarPane,
+} from "konsta/react";
 import { Compass, LibraryBig, Search, Settings } from "lucide-react";
-
-import { cn } from "@/lib/utils";
 
 /**
  * The app's four tabs. `also` lists the pages pushed from a tab, which keep
  * it selected the way a navigation stack does on iOS: an entry is opened from
  * the library, and admin from settings.
+ *
+ * Search is last: the phone bar floats it on its own, beside the others.
  */
 const TABS = [
   { href: "/library", label: "Library", Icon: LibraryBig, also: ["/entry"] },
-  { href: "/search", label: "Search", Icon: Search, also: [] },
   { href: "/discover", label: "Discover", Icon: Compass, also: [] },
   { href: "/settings", label: "Settings", Icon: Settings, also: ["/admin"] },
+  { href: "/search", label: "Search", Icon: Search, also: [] },
 ] as const;
+const BAR_TABS = TABS.slice(0, -1);
+const SEARCH_TAB = TABS[TABS.length - 1];
 
 function isActive(pathname: string, tab: (typeof TABS)[number]) {
   return [tab.href, ...tab.also].some((prefix) => pathname.startsWith(prefix));
 }
 
-/** The bottom tab bar, for phones. */
+/** The bottom tab bar, for phones, with search as a separate round button. */
 export function TabNav() {
   const pathname = usePathname();
 
   return (
-    <Tabbar
-      labels
-      icons
-      className="md:hidden"
-      style={{ position: "fixed", bottom: 0, left: 0, right: 0 }}
-    >
-      {TABS.map((tab) => (
-        <TabbarLink
-          key={tab.href}
-          active={isActive(pathname, tab)}
-          component={Link}
-          linkProps={{ href: tab.href }}
-          label={tab.label}
-          icon={<tab.Icon className="size-6" aria-hidden />}
-        />
-      ))}
-    </Tabbar>
+    <>
+      <Tabbar
+        labels
+        icons
+        className="md:hidden"
+        style={{ position: "fixed", bottom: 0, left: 0, right: 0 }}
+      >
+        <ToolbarPane className="mr-30">
+          {BAR_TABS.map((tab) => (
+            <TabbarLink
+              key={tab.href}
+              active={isActive(pathname, tab)}
+              component={Link}
+              linkProps={{ href: tab.href }}
+              label={tab.label}
+              icon={<tab.Icon className="size-6" aria-hidden />}
+            />
+          ))}
+        </ToolbarPane>
+      </Tabbar>
+      <div className="fixed bottom-safe-4 right-safe-4 z-20 md:hidden">
+        <Glass className="size-20 rounded-full">
+          <TabbarLink
+            active={isActive(pathname, SEARCH_TAB)}
+            component={Link}
+            linkProps={{ href: SEARCH_TAB.href }}
+            aria-label={SEARCH_TAB.label}
+            className="size-20"
+            icon={<SEARCH_TAB.Icon className="size-8" aria-hidden />}
+          />
+        </Glass>
+      </div>
+    </>
   );
 }
 
@@ -55,31 +80,31 @@ export function TabNav() {
  */
 export function HeaderTabs() {
   const pathname = usePathname();
+  const router = useRouter();
 
   return (
-    <nav
+    <Glass
+      component="nav"
       aria-label="Main"
-      className="inline-flex gap-0.5 rounded-full bg-secondary/80 p-1 max-md:hidden"
+      className="inline-flex rounded-full max-md:hidden"
     >
-      {TABS.map((tab) => {
-        const active = isActive(pathname, tab);
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[15px] leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              active
-                ? "bg-card font-semibold text-primary shadow-[0_1px_3px_rgba(0,0,0,0.15)]"
-                : "text-foreground hover:bg-card/50",
-            )}
-          >
-            <tab.Icon aria-hidden className="size-4" />
-            {tab.label}
-          </Link>
-        );
-      })}
-    </nav>
+      <Segmented strong rounded className="w-md">
+        {TABS.map((tab) => {
+          const active = isActive(pathname, tab);
+          return (
+            <SegmentedButton
+              key={tab.href}
+              active={active}
+              aria-current={active ? "page" : undefined}
+              onClick={() => router.push(tab.href)}
+              className="gap-2"
+            >
+              <tab.Icon aria-hidden className="size-4" />
+              {tab.label}
+            </SegmentedButton>
+          );
+        })}
+      </Segmented>
+    </Glass>
   );
 }

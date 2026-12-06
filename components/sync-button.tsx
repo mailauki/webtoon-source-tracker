@@ -39,11 +39,14 @@ export function SyncButton({
   lastSyncedLabel,
   stale,
   dueAt = null,
+  hidden = false,
 }: {
   lastSyncedLabel: string;
   stale: boolean;
   /** Epoch ms after which a refresh runs by itself; null never. */
   dueAt?: number | null;
+  /** Only the background refresh, with no button: see AutoRefresh. */
+  hidden?: boolean;
 }) {
   const router = useRouter();
   // Nothing to pull from while offline; the auto-run waits for "online".
@@ -147,6 +150,8 @@ export function SyncButton({
     };
   }, [dueAt]);
 
+  if (hidden) return null;
+
   return (
     <div className="grid justify-items-end gap-2">
       <Button
@@ -186,4 +191,13 @@ export function SyncButton({
       ) : null}
     </div>
   );
+}
+
+/**
+ * The library's background refresh without the button, which lives on
+ * /settings: opening the shelf still brings in changes from the sites once a
+ * refresh is due, quietly, as the button would.
+ */
+export function AutoRefresh({ dueAt }: { dueAt: number | null }) {
+  return <SyncButton hidden dueAt={dueAt} lastSyncedLabel="" stale={false} />;
 }

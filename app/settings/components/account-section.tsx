@@ -32,6 +32,17 @@ export function AccountSection({
           <ListItem link href="/admin" linkComponent={nextLink} title="Admin" />
         ) : null}
       </List>
+      <form action="/auth/logout" method="post">
+        <List strong inset>
+          <ListItem
+            link
+            linkComponent="button"
+            linkProps={{ type: "submit" }}
+            chevron={false}
+            title={<span className="text-destructive">Sign out</span>}
+          />
+        </List>
+      </form>
     </Section>
   );
 }

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
 import { CollectionFilters } from "../../components/collection-filters";
 import { verifySession } from "@/lib/auth/dal";
 import type { CollectionItem } from "@/lib/data/collection-items";
@@ -58,13 +58,8 @@ export default async function TagPage({
   }));
 
   return (
-    <AppShell
-      secondaryRow={
-        <div className="flex items-center justify-between gap-2">
-          <BackLink href="/discover" label="Discover" />
-        </div>
-      }
-    >
+    <AppShell>
+      <NavToolbar back={{ href: "/discover", label: "Discover" }} />
       <div className="grid gap-6">
         <div className="grid gap-1 px-1">
           <h1 className="text-[34px] font-bold leading-[41px] text-balance">

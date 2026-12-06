@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell";
+import NavToolbar from "@/components/nav-toolbar";
 import { Button } from "@/components/ui/button";
 import { startProCheckout } from "@/app/actions/pro";
 import { getIsPro } from "@/lib/data/pro";
@@ -10,8 +11,8 @@ export default async function ProPage({ searchParams }: PageProps<"/pro">) {
 
   return (
     <AppShell>
+      <NavToolbar pageTitle="Pro" />
       <div className="mx-auto grid max-w-xl gap-6">
-        <h1 className="font-display text-2xl font-bold">Pro</h1>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>Record which chapters you own at each source</li>
           <li>Sync to MyAnimeList and AniList at the same time</li>

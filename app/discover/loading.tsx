@@ -1,12 +1,13 @@
 import { ShellSkeleton } from "@/components/app-shell";
-import { HeadingSkeleton } from "@/components/skeletons";
+import NavToolbar from "@/components/nav-toolbar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DiscoverLoading() {
   return (
     <ShellSkeleton>
+      <NavToolbar pageTitle="Discover" />
       <div className="mx-auto grid w-full max-w-5xl gap-6">
-        <HeadingSkeleton title="w-40" line="w-96" />
+        <Skeleton className="h-5 w-96 max-w-full" />
 
         {/* The "Browse by category" banner. */}
         <Skeleton className="h-16 w-full rounded-2xl" />

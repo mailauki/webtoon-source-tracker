@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
 import { CuratedItemList } from "./components/curated-item-list";
 import { CuratedTitlePicker } from "./components/curated-title-picker";
 import { Badge } from "@/components/ui/badge";
@@ -65,15 +65,8 @@ export default async function AdminCollectionPage({
   if (!collection) notFound();
 
   return (
-    <AppShell
-      // Only the way out on this row: adding titles here is an inline search
-      // form, not a button, so it stays with the results it filters.
-      secondaryRow={
-        <div className="flex items-center justify-between gap-2">
-          <BackLink href="/admin/collections" label="Collections" />
-        </div>
-      }
-    >
+    <AppShell>
+      <NavToolbar back={{ href: "/admin/collections", label: "Collections" }} />
     <div className="grid gap-6">
       <div className="grid gap-1 px-1">
         <div className="flex flex-wrap items-center gap-2">

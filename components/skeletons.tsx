@@ -1,7 +1,3 @@
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
-
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /*
@@ -27,23 +23,6 @@ export function CardGridSkeleton({ count = 10 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <Skeleton key={i} className="aspect-[9/16] w-full rounded-xl" />
       ))}
-    </div>
-  );
-}
-
-/**
- * The sticky back link, drawn for real rather than as a block: it needs no
- * data, and being able to tap it while the page loads is the point of it.
- */
-export function BackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <Button asChild variant="ghost" size="sm" className="rounded-pill text-muted-foreground">
-        <Link href={href}>
-          <ArrowLeft data-icon="inline-start" />
-          {label}
-        </Link>
-      </Button>
     </div>
   );
 }

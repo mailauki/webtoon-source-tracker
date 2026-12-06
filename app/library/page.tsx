@@ -11,9 +11,7 @@ import {
   verifySession,
 } from "@/lib/auth/dal";
 import { getCollectionTargets } from "@/lib/data/collections";
-import { countUnmatchedToAniList } from "@/lib/data/cross-search";
-import { findDuplicates } from "@/lib/data/duplicates";
-import { getDismissedDuplicates, getLibrary } from "@/lib/data/entries";
+import { getLibrary } from "@/lib/data/entries";
 import {
   resolveActiveChip,
   resolveLayout,
@@ -23,12 +21,12 @@ import {
 import { resolveOfficial } from "@/lib/data/pick-random";
 import { getIsPro } from "@/lib/data/pro";
 import { getSources } from "@/lib/data/sources";
-import { formatLastSynced, isStale, nextRefreshDue } from "@/lib/sync/staleness";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./components/empty-state";
-import { LibraryHeader, TITLE_CLASS } from "./components/library-header";
-import { LibraryNotices } from "./components/library-notices";
 import { LibraryToolbar } from "./components/library-toolbar";
+import NavToolbar from "@/components/nav-toolbar";
+import { AutoRefresh } from "@/components/sync-button";
+import { nextRefreshDue } from "@/lib/sync/staleness";
 
 const BIG_BUTTON = "h-11 w-full rounded-[10px] text-[17px] font-semibold";
 
@@ -63,7 +61,7 @@ export default async function LibraryPage() {
   if (!malLinked && !anilistLinked) {
     return (
       <AppShell>
-        <h1 className={TITLE_CLASS}>Library</h1>
+        <NavToolbar pageTitle="Library" />
         <EmptyState
           title="Connect a reading list"
           body="Your reading list lives on MyAnimeList or AniList. Connect either one to bring your titles in, then record where you actually read each one."
@@ -114,11 +112,10 @@ export default async function LibraryPage() {
   const official = resolveOfficial(prefs?.official);
   const hidePaid = prefs?.hide_paid ?? false;
 
-  const [entries, sources, isPro, dismissed, collections] = await Promise.all([
+  const [entries, sources, isPro, collections] = await Promise.all([
     getLibrary(),
     getSources(),
     getIsPro(),
-    getDismissedDuplicates(),
     getCollectionTargets(),
   ]);
   // Both tallied from the shelf already in hand rather than queried again:
@@ -128,57 +125,12 @@ export default async function LibraryPage() {
   for (const e of entries) {
     statusCounts[e.list_status] = (statusCounts[e.list_status] ?? 0) + 1;
   }
-  // Whichever sites are linked, the shelf is stale when ANY of them is due —
-  // one button refreshes from them all, so it should flag a refresh as due if
-  // there is anything for it to do. The label follows the oldest of the two
-  // for the same reason.
-  const syncedAts = [
-    ...(malLinked ? [connection!.last_synced_at] : []),
-    ...(anilistLinked ? [anilist!.last_synced_at] : []),
-  ];
-  const stale = syncedAts.some((at) => isStale(at));
-  // Nulls first: a site that has never synced is the oldest thing there is.
-  const oldestSyncedAt = syncedAts.includes(null)
-    ? null
-    : syncedAts.sort()[0] ?? null;
-  // When the button should refresh on its own. Only the sites a pull can
-  // reach count: one waiting on a reconnect would otherwise keep the shelf
-  // "due" forever, and the reconnect notice below is what it needs instead.
+  // When the shelf refreshes itself. Only the sites a pull can reach count:
+  // one waiting on a reconnect would otherwise keep it "due" forever.
   const refreshDueAt = nextRefreshDue([
     ...(connection?.status === "active" ? [connection.last_synced_at] : []),
     ...(anilist?.status === "active" ? [anilist.last_synced_at] : []),
   ]);
-
-  /**
-   * Titles that exist here but have never been matched to AniList.
-   *
-   * Refresh library only ever PULLS — MyAnimeList into the app, AniList into
-   * the app. Copying the library the other way is a bulk write to an account
-   * this app does not own, so it stays behind the confirmation dialog on
-   * /settings. What this count fixes is the button quietly doing half of what
-   * "sync" sounds like: without a word here, a user who expected their MAL
-   * list to appear on AniList has no way to find out why it did not.
-   *
-   * Counted from rows already on the page rather than with another query.
-   * `anilist_media_id` is filled in as titles get matched, so this shrinks on
-   * its own as the account sync is run.
-   */
-  const unpushedToAniList = anilistLinked
-    ? countUnmatchedToAniList(entries)
-    : 0;
-
-  // From the rows already on the page. Reviewed on /settings, not here: a
-  // merge is a deliberate act, not something to do from the shelf.
-  const duplicateCount = findDuplicates(entries, dismissed).length;
-
-  // Named in the order they are authoritative: MyAnimeList owns any title it
-  // has, AniList covers the rest.
-  const linkedLabel = [
-    malLinked ? `MyAnimeList as ${connection!.mal_username}` : null,
-    anilistLinked ? `AniList as ${anilist!.anilist_username}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   const statusChips = STATUS_CHIPS.map((chip) => ({
     ...chip,
@@ -210,23 +162,12 @@ export default async function LibraryPage() {
       entries={entries}
     >
       <AppShell>
-        <div className="grid gap-4">
-          <LibraryHeader
-            count={entries.length}
-            linkedLabel={linkedLabel}
-            lastSyncedLabel={formatLastSynced(oldestSyncedAt)}
-            stale={stale}
-            dueAt={refreshDueAt}
-          />
-          <LibraryToolbar statuses={statusChips} sources={sourceChips} />
-          <LibraryNotices
-            malExpired={connection?.status === "needs_reauth"}
-            anilistExpired={anilist?.status === "needs_reauth"}
-            anilistActive={anilist?.status === "active"}
-            unpushedToAniList={unpushedToAniList}
-            duplicateCount={duplicateCount}
-          />
-
+        <NavToolbar
+          pageTitle="Library"
+          subnavbar={<LibraryToolbar statuses={statusChips} sources={sourceChips} />}
+        />
+        <div className="relative grid gap-4">
+          <AutoRefresh dueAt={refreshDueAt} />
           <LibraryGrid
             entries={entries}
             catalog={sources}

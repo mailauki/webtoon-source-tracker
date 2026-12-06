@@ -9,6 +9,7 @@ import { textButtonClass } from "@/components/grouped-list";
 import { ProTeaser } from "@/components/pro-teaser";
 import { cn } from "@/lib/utils";
 import { Section, nextLink } from "./section";
+import { SyncButton } from "@/components/sync-button";
 
 export type Site = {
   linked: boolean;
@@ -33,6 +34,7 @@ export function SyncSection({
   isPro,
   lastCopied,
   duplicateCount,
+  refresh,
 }: {
   mal: Site;
   anilist: Site;
@@ -41,6 +43,8 @@ export function SyncSection({
   lastCopied: string | null;
   /** How many possible duplicates; set only once both sites are linked. */
   duplicateCount: number | null;
+  /** The library's size and refresh state; set once either site is linked. */
+  refresh: { count: number } & React.ComponentProps<typeof SyncButton> | null;
 }) {
   return (
     <Section
@@ -55,6 +59,19 @@ export function SyncSection({
       }
     >
       <List strong inset dividers>
+        {refresh ? (
+          <ListItem
+            title="Library"
+            footer={`${refresh.count} series`}
+            after={
+              <SyncButton
+                lastSyncedLabel={refresh.lastSyncedLabel}
+                stale={refresh.stale}
+                dueAt={refresh.dueAt}
+              />
+            }
+          />
+        ) : null}
         <ListItem
           title="MyAnimeList"
           footer={mal.status}

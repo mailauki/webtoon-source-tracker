@@ -1,6 +1,6 @@
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
 import { NewTagButton } from "./components/new-tag-button";
 import { TagList } from "./components/tag-list";
 import { getAllTags } from "@/lib/data/admin";
@@ -22,16 +22,8 @@ export default async function AdminTagsPage() {
   const tags = await getAllTags();
 
   return (
-    <AppShell
-      // Back out and the one thing this page creates, justified apart on the
-      // sticky row — the same shape the collection detail page uses.
-      secondaryRow={
-        <div className="flex items-center justify-between gap-2">
-          <BackLink href="/admin" label="Admin" />
-          <NewTagButton />
-        </div>
-      }
-    >
+    <AppShell>
+      <NavToolbar back={{ href: "/admin", label: "Admin" }} right={<NewTagButton />} />
       <TagList tags={tags} />
     </AppShell>
   );

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Tags } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink, textButtonClass } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
+import { textButtonClass } from "@/components/grouped-list";
 import { CategoryGrid } from "./components/category-grid";
 import { verifySession } from "@/lib/auth/dal";
 import { groupByKind } from "@/lib/data/tag-items";
@@ -50,20 +51,10 @@ export default async function CategoriesPage() {
   const total = groups.reduce((sum, group) => sum + group.tags.length, 0);
 
   return (
-    <AppShell
-      // Same sticky back link the collection and tag pages use, so the way out
-      // of a detail view is in the same place across the app.
-      secondaryRow={
-        <div className="flex items-center justify-between gap-2">
-          <BackLink href="/discover" label="Discover" />
-        </div>
-      }
-    >
+    <AppShell>
+      <NavToolbar pageTitle="Categories" back={{ href: "/discover", label: "Discover" }} />
       <div className="grid gap-6">
         <div className="grid gap-1 px-1">
-          <h1 className="text-[34px] font-bold leading-[41px] text-balance">
-            Categories
-          </h1>
           <p className="text-sm text-muted-foreground">
             Every genre, trope, theme and format in the catalog — pick one to
             see what carries it.

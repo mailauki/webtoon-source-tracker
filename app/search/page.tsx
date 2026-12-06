@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
-import { LargeTitle } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
 import { CatalogResults } from "./components/catalog-results";
 import { LibraryResults } from "./components/library-results";
 import { SearchField } from "./components/search-field";
@@ -87,17 +87,25 @@ export default async function SearchPage() {
       matureLocked={!isAdult}
     >
       <AppShell>
-        <div className="grid gap-4">
-          <LargeTitle title="Search" />
+        <NavToolbar
+				pageTitle="Search"
+				subnavbar={
+					<div className="flex flex-col w-full gap-2 mt-12">
+						<SearchField />
+						<SearchSwitches />
+					</div>
+				}
+				/>
+        <div className="relative grid gap-4 mt-12">
 
           {/* Sticky, as the library's toolbar is: the field follows the reader
               down a long result list. The switches sit under it rather than
               beside it — on a phone the field needs the full width, and they
               change what a search means rather than how it is typed. */}
-          <div className="sticky top-15 z-30 -mx-4 grid gap-2 bg-background/85 px-4 py-2 backdrop-blur">
+          {/* <div className="sticky top-15 z-30 -mx-4 grid gap-2 bg-background/85 px-4 py-2 backdrop-blur">
             <SearchField />
             <SearchSwitches />
-          </div>
+          </div> */}
 
           {/* Searching no longer depends on this — the catalog half falls back
               to the app's own client id — so the banner says what an expired
