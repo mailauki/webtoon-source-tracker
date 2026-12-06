@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { officialByDefault } from "@/lib/data/source-links";
 import type { ChapterTotal } from "@/lib/data/chapter-totals";
 import type { Source } from "@/lib/data/rank-sources";
 import { submitKeepingFields } from "@/lib/forms/submit-keeping-fields";
@@ -75,6 +76,8 @@ export function EntrySourceDialog({
     null,
   );
 
+  const [selected, setSelected] = useState("");
+
   // Only sources not already on this entry can be added; the unique index on
   // (entry_id, source_id) would reject the rest anyway.
   const attachedIds = new Set(attached.map((s) => s.sources?.id));
@@ -111,7 +114,8 @@ export function EntrySourceDialog({
                 id="dialog-source"
                 name="source_id"
                 required
-                defaultValue=""
+                value={selected}
+                onChange={(e) => setSelected(e.target.value)}
                 className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 <option value="">Choose a source…</option>
@@ -146,6 +150,11 @@ export function EntrySourceDialog({
           <SourceFields
             key={editing?.id ?? "new"}
             source={editing ?? undefined}
+            onlySource={attached.length === (editing ? 1 : 0)}
+            officialDefault={(() => {
+              const picked = available.find((s) => String(s.id) === selected);
+              return picked ? officialByDefault(picked) : true;
+            })()}
             total={total}
             isPro={isPro}
           />

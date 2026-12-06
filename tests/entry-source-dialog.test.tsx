@@ -136,6 +136,29 @@ describe("entry source dialog", () => {
     expect(screen.getByLabelText("Chapters owned")).toHaveValue("1-20");
   });
 
+  // A title's only source is its primary, so the box is locked — and the
+  // save still says primary, since a disabled box is not submitted.
+  it("locks Primary on for the title's only source", async () => {
+    const { user } = setup({ mode: "edit", entrySourceId: 55 });
+
+    const primary = screen.getByLabelText("Primary source");
+    expect(primary).toBeChecked();
+    expect(primary).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(updateEntrySource).toHaveBeenCalledOnce());
+    expect(updateEntrySource.mock.calls[0][1].get("is_primary")).toBe("on");
+  });
+
+  it("locks Primary on for a title's first source, and not once it has one", () => {
+    setup({ mode: "add" }, []);
+    expect(screen.getByLabelText("Primary source")).toBeDisabled();
+    cleanup();
+
+    setup({ mode: "add" });
+    expect(screen.getByLabelText("Primary source")).toBeEnabled();
+  });
+
   it("submits ownership as its own flag and count", async () => {
     const { user } = setup({ mode: "add" });
 

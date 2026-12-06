@@ -3,11 +3,16 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 
+import { addToCollection } from "@/app/actions/collections";
 import { addEntrySource } from "@/app/actions/entry-sources";
 import { updateProgress } from "@/app/actions/progress";
 import { removeEntry, restoreEntry } from "@/app/actions/remove-entry";
 import { verifySession } from "@/lib/auth/dal";
 import { MAL_LIST_STATUSES } from "@/lib/mal/types";
+import {
+  deleteEntrySource,
+  setEntrySourceFlags,
+} from "@/lib/sources/entry-sources";
 import { createClient } from "@/lib/supabase/server";
 
 export type BulkEditResult = {
@@ -19,7 +24,27 @@ export type BulkEditResult = {
 
 const opSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("status"), status: z.enum(MAL_LIST_STATUSES) }),
+  z.object({ kind: z.literal("score"), score: z.number().int().min(0).max(10) }),
   z.object({ kind: z.literal("source"), sourceId: z.number().int().positive() }),
+  z.object({ kind: z.literal("removeSource"), sourceId: z.number().int().positive() }),
+  z.object({
+    kind: z.literal("sourceFlags"),
+    sourceId: z.number().int().positive(),
+    flags: z
+      .object({
+        isPrimary: z.boolean(),
+        isOfficial: z.boolean(),
+        isPaid: z.boolean(),
+        isHiatus: z.boolean(),
+        isOwned: z.boolean(),
+      })
+      .partial()
+      .refine((f) => Object.keys(f).length > 0, "Nothing to change."),
+  }),
+  z.object({
+    kind: z.literal("collection"),
+    collectionId: z.number().int().positive(),
+  }),
   // The same three targets as the per-title dialog. Only the library one is
   // reversible (it archives), so only it gets an Undo.
   z.object({
@@ -69,6 +94,54 @@ export async function bulkEdit(
     already = new Set((data ?? []).map((r) => r.entry_id));
   }
 
+  // Which row of the chosen source each title has. A title without it is
+  // skipped as applied: "remove X" or "mark X paid" wherever X is.
+  const rowOf = new Map<number, number>();
+  if (parsed.op.kind === "removeSource" || parsed.op.kind === "sourceFlags") {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("entry_sources")
+      .select("id, entry_id")
+      .eq("source_id", parsed.op.sourceId)
+      .in("entry_id", parsed.entryIds);
+    for (const row of data ?? []) rowOf.set(row.entry_id, row.id);
+  }
+
+  // A title's only source is its primary (see the entry page's locked box),
+  // so "not primary" passes over the titles with one source.
+  const soleSource = new Set<number>();
+  if (parsed.op.kind === "sourceFlags" && parsed.op.flags.isPrimary === false) {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("entry_sources")
+      .select("entry_id")
+      .in("entry_id", parsed.entryIds);
+    const count = new Map<number, number>();
+    for (const row of data ?? []) {
+      count.set(row.entry_id, (count.get(row.entry_id) ?? 0) + 1);
+    }
+    for (const [entryId, n] of count) if (n === 1) soleSource.add(entryId);
+  }
+
+  // Collections hold catalog titles, not entries: map each entry to its
+  // title, and count a title already in the collection as applied.
+  const titleOf = new Map<number, number>();
+  if (parsed.op.kind === "collection") {
+    const supabase = await createClient();
+    const [{ data: entries }, { data: items }] = await Promise.all([
+      supabase.from("user_entries").select("id, title_id").in("id", parsed.entryIds),
+      supabase
+        .from("collection_items")
+        .select("title_id")
+        .eq("collection_id", parsed.op.collectionId),
+    ]);
+    const inIt = new Set((items ?? []).map((r) => r.title_id));
+    for (const row of entries ?? []) {
+      titleOf.set(row.id, row.title_id);
+      if (inIt.has(row.title_id)) already.add(row.id);
+    }
+  }
+
   // Which sites each title is on. removeEntry refuses a site a title is not
   // on — right for one title, where the dialog only offers the sites it is
   // on, but in a batch "remove from MyAnimeList" means "wherever it is there".
@@ -108,6 +181,40 @@ export async function bulkEdit(
           // deliberately does not retry a 403.
           stop = !!out && (!!out.needsReauth || !!out.rateLimited);
         }
+        break;
+      }
+      case "score": {
+        formData.set("score", String(parsed.op.score));
+        const out = await updateProgress(null, formData);
+        if (!out?.ok) {
+          error = out?.error;
+          stop = !!out && (!!out.needsReauth || !!out.rateLimited);
+        }
+        break;
+      }
+      case "removeSource":
+      case "sourceFlags": {
+        const id = rowOf.get(entryId);
+        if (id === undefined) break;
+        let flags = parsed.op.kind === "sourceFlags" ? parsed.op.flags : {};
+        if (soleSource.has(entryId)) {
+          flags = { ...flags };
+          delete flags.isPrimary;
+          // Primary was the only change asked: satisfied as it stands.
+          if (Object.keys(flags).length === 0) break;
+        }
+        const supabase = await createClient();
+        const out =
+          parsed.op.kind === "removeSource"
+            ? await deleteEntrySource(supabase, { id, entryId })
+            : await setEntrySourceFlags(supabase, { id, entryId, flags });
+        error = out?.error;
+        break;
+      }
+      case "collection": {
+        formData.set("collection_id", String(parsed.op.collectionId));
+        formData.set("title_id", String(titleOf.get(entryId) ?? ""));
+        error = (await addToCollection(null, formData))?.error;
         break;
       }
       case "source": {

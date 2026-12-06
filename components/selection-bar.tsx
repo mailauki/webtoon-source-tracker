@@ -14,20 +14,24 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { textButtonClass } from "@/components/grouped-list";
+import {
+  actionRowClass,
+  Group,
+  rowClass,
+  textButtonClass,
+} from "@/components/grouped-list";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { STATUS_LABELS, statusLabel } from "@/lib/data/entry-labels";
+import type { CollectionTarget } from "@/lib/data/collection-items";
+import {
+  bulkOptions,
+  SOURCE_FLAGS,
+  type BulkOptions,
+  type PickFacts,
+  type SourceFlag,
+} from "@/lib/data/bulk-options";
 import type { Source } from "@/lib/data/rank-sources";
 
 type Selected = Set<number> | null;
@@ -52,12 +56,29 @@ export function SelectToggle({
   );
 }
 
-function describe(op: BulkOp, sources: Source[]): string {
+function describe(
+  op: BulkOp,
+  sources: Source[],
+  collections: CollectionTarget[],
+): string {
   switch (op.kind) {
     case "status":
       return `marked ${statusLabel(op.status)}`;
+    case "score":
+      return op.score ? `scored ${op.score}` : "unscored";
     case "source":
       return `given ${sources.find((s) => s.id === op.sourceId)?.name ?? "the source"}`;
+    case "removeSource":
+      return `stripped of ${sources.find((s) => s.id === op.sourceId)?.name ?? "the source"}`;
+    case "sourceFlags": {
+      const name = sources.find((s) => s.id === op.sourceId)?.name ?? "the source";
+      const set = Object.entries(op.flags).map(
+        ([k, on]) => `${on ? "" : "not "}${FLAG_LABELS[k as Flag].toLowerCase()}`,
+      );
+      return `updated: ${name} ${set.join(", ")}`;
+    }
+    case "collection":
+      return `added to ${collections.find((c) => c.id === op.collectionId)?.name ?? "the collection"}`;
     case "remove": {
       const where = [
         op.fromLibrary && "your library",
@@ -85,13 +106,19 @@ export function SelectionBar({
   selected,
   setSelected,
   sources,
+  collections = [],
+  facts,
 }: {
   selectable: number[];
   selected: Set<number>;
   setSelected: (value: Selected) => void;
   sources: Source[];
+  collections?: CollectionTarget[];
+  /** What is known about each selectable title, to narrow the edits offered. */
+  facts?: Map<number, PickFacts>;
 }) {
   const [pending, startTransition] = useTransition();
+  const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const ids = selectable.filter((id) => selected.has(id));
   const all = ids.length === selectable.length;
@@ -99,7 +126,7 @@ export function SelectionBar({
   function run(op: BulkOp, targets = ids) {
     startTransition(async () => {
       const { applied, failed, skipped } = await bulkEdit(targets, op);
-      const what = describe(op, sources);
+      const what = describe(op, sources, collections);
 
       if (failed.length === 0) {
         const n = `${applied.length} ${applied.length === 1 ? "title" : "titles"}`;
@@ -145,63 +172,37 @@ export function SelectionBar({
         {all ? "None" : "All"}
       </Button>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="sm"
-            className="rounded-full"
-            disabled={pending || ids.length === 0}
-          >
-            <Pencil data-icon="inline-start" />
-            {pending ? "Saving…" : "Edit"}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" side="top" className="min-w-48">
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>Set status</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                <DropdownMenuItem
-                  key={value}
-                  onSelect={() =>
-                    run({
-                      kind: "status",
-                      status: value as Extract<BulkOp, { kind: "status" }>["status"],
-                    })
-                  }
-                >
-                  {label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          {sources.length ? (
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>Add source</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-                {sources.map((s) => (
-                  <DropdownMenuItem
-                    key={s.id}
-                    onSelect={() => run({ kind: "source", sourceId: s.id })}
-                  >
-                    {s.name}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-          ) : null}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setRemoving(true)}
-          >
-            Remove…
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Button
+        size="sm"
+        className="rounded-full"
+        disabled={pending || ids.length === 0}
+        onClick={() => setEditing(true)}
+      >
+        <Pencil data-icon="inline-start" />
+        {pending ? "Saving…" : "Edit"}
+      </Button>
 
-      {/* Outside the menu: Radix unmounts menu content on close and would
-          take the dialog with it. */}
+      <EditSheet
+        count={ids.length}
+        open={editing}
+        onOpenChange={setEditing}
+        options={bulkOptions(
+          ids.map((id) => facts?.get(id)),
+          Object.keys(STATUS_LABELS),
+          sources,
+          collections,
+        )}
+        onApply={(op) => {
+          setEditing(false);
+          run(op);
+        }}
+        onRemove={() => {
+          // Replaces the sheet rather than stacking a second modal on it.
+          setEditing(false);
+          setRemoving(true);
+        }}
+      />
+
       {/* Keyed on `removing` so each opening starts from the safe defaults
           rather than whatever the last batch ticked. */}
       <RemoveDialog
@@ -222,6 +223,227 @@ export function SelectionBar({
         Done
       </Button>
     </div>
+  );
+}
+
+type Flag = SourceFlag;
+
+const FLAG_LABELS: Record<Flag, string> = {
+  isPrimary: "Primary",
+  isOfficial: "Official",
+  isPaid: "Paid",
+  isHiatus: "On hiatus",
+  isOwned: "Owned",
+};
+
+const selectClass =
+  "min-w-0 appearance-none bg-transparent text-right text-[17px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * Every edit the entry page offers that makes sense for many titles at once,
+ * as a bottom sheet — the same shape as the card's quick-action sheet.
+ *
+ * Each row is a native select that applies the moment a value is picked:
+ * one edit per opening, so the toast names exactly what happened. Chapters
+ * read, tags and cover are per-title and stay on the entry page.
+ */
+function EditSheet({
+  count,
+  open,
+  onOpenChange,
+  options,
+  onApply,
+  onRemove,
+}: {
+  count: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  options: BulkOptions;
+  onApply: (op: BulkOp) => void;
+  onRemove: () => void;
+}) {
+  type Status = Extract<BulkOp, { kind: "status" }>["status"];
+  const all: {
+    label: string;
+    options: { value: string; label: string }[];
+    apply: (value: string) => BulkOp;
+  }[] = [
+    {
+      label: "Status",
+      options: options.statuses.map((value) => ({ value, label: statusLabel(value) })),
+      apply: (v) => ({ kind: "status", status: v as Status }),
+    },
+    {
+      label: "Score",
+      options: options.scores.map((n) => ({
+        value: String(n),
+        label: n ? `★ ${n}` : "Not scored",
+      })),
+      apply: (v) => ({ kind: "score", score: Number(v) }),
+    },
+    {
+      label: "Add source",
+      options: options.addSources.map((s) => ({ value: String(s.id), label: s.name })),
+      apply: (v) => ({ kind: "source", sourceId: Number(v) }),
+    },
+    {
+      label: "Remove source",
+      options: options.heldSources.map((s) => ({ value: String(s.id), label: s.name })),
+      apply: (v) => ({ kind: "removeSource", sourceId: Number(v) }),
+    },
+    {
+      label: "Add to collection",
+      options: options.collections.map((c) => ({ value: String(c.id), label: c.name })),
+      apply: (v) => ({ kind: "collection", collectionId: Number(v) }),
+    },
+  ];
+  const rows = all.filter((row) => row.options.length > 0);
+
+  // Editing a source is two steps: which source, then which flags. Reset
+  // whenever the sheet closes, so it always opens on the first step.
+  const [source, setSource] = useState<Source | null>(null);
+  const [flags, setFlags] = useState<Partial<Record<Flag, boolean>>>({});
+  const choices = source ? options.flagChoices(source.id) : null;
+  function close(next: boolean) {
+    if (!next) {
+      setSource(null);
+      setFlags({});
+    }
+    onOpenChange(next);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent
+        // Pinned to the bottom edge and sliding in — see EntryCardSheet.
+        className="top-auto bottom-0 left-0 max-w-none translate-x-0 translate-y-0 gap-3 rounded-b-none bg-muted p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-none data-open:zoom-in-100 data-closed:zoom-out-100 data-open:slide-in-from-bottom-full data-closed:slide-out-to-bottom-full"
+        showCloseButton={false}
+      >
+        <DialogTitle className="text-center text-sm font-semibold">
+          {source
+            ? `Edit ${source.name}`
+            : `Edit ${count} ${count === 1 ? "title" : "titles"}`}
+        </DialogTitle>
+
+        {source ? (
+          <>
+        <p className="px-1 text-center text-[13px] text-muted-foreground">
+          {source?.name} on every selected title that has it. Titles without it
+          are skipped.
+        </p>
+        <Group>
+          {SOURCE_FLAGS.filter(
+            (flag) => choices?.[flag].yes || choices?.[flag].no,
+          ).map((flag) => (
+            <label key={flag} className={rowClass}>
+              <span className="flex-1 font-semibold">{FLAG_LABELS[flag]}</span>
+              <select
+                value={flag in flags ? String(flags[flag]) : ""}
+                onChange={(e) => {
+                  const next = { ...flags };
+                  if (e.target.value === "") delete next[flag];
+                  else next[flag] = e.target.value === "true";
+                  setFlags(next);
+                }}
+                className={selectClass}
+              >
+                <option value="">Leave as is</option>
+                {choices?.[flag].yes ? <option value="true">Yes</option> : null}
+                {choices?.[flag].no ? <option value="false">No</option> : null}
+              </select>
+            </label>
+          ))}
+        </Group>
+        <Group>
+          <button
+            type="button"
+            disabled={Object.keys(flags).length === 0}
+            className={cn(actionRowClass(), "justify-center font-semibold")}
+            onClick={() => {
+              if (!source) return;
+              onApply({ kind: "sourceFlags", sourceId: source.id, flags });
+              close(false);
+            }}
+          >
+            Apply
+          </button>
+        </Group>
+        <Group>
+          <button
+            type="button"
+            className={cn(actionRowClass(), "justify-center")}
+            onClick={() => {
+              setSource(null);
+              setFlags({});
+            }}
+          >
+            Back
+          </button>
+        </Group>
+          </>
+        ) : (
+          <>
+        <Group>
+          {rows.map((row) => (
+            <label key={row.label} className={rowClass}>
+              <span className="flex-1 font-semibold">{row.label}</span>
+              <select
+                value=""
+                onChange={(e) => e.target.value && onApply(row.apply(e.target.value))}
+                className={selectClass}
+              >
+                <option value="">Choose…</option>
+                {row.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          {options.heldSources.length ? (
+            <label className={rowClass}>
+              <span className="flex-1 font-semibold">Edit source</span>
+              <select
+                value=""
+                onChange={(e) =>
+                  setSource(
+                    options.heldSources.find((s) => String(s.id) === e.target.value) ??
+                      null,
+                  )
+                }
+                className={selectClass}
+              >
+                <option value="">Choose…</option>
+                {options.heldSources.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </Group>
+
+        <Group>
+          <button type="button" className={actionRowClass(true)} onClick={onRemove}>
+            Remove…
+          </button>
+        </Group>
+
+        <Group>
+          <button
+            type="button"
+            className={cn(actionRowClass(), "justify-center font-semibold")}
+            onClick={() => close(false)}
+          >
+            Cancel
+          </button>
+        </Group>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -10,6 +10,7 @@ import {
   isAgeConfirmedAdult,
   verifySession,
 } from "@/lib/auth/dal";
+import { getCollectionTargets } from "@/lib/data/collections";
 import { countUnmatchedToAniList } from "@/lib/data/cross-search";
 import { findDuplicates } from "@/lib/data/duplicates";
 import { getDismissedDuplicates, getLibrary } from "@/lib/data/entries";
@@ -113,11 +114,12 @@ export default async function LibraryPage() {
   const official = resolveOfficial(prefs?.official);
   const hidePaid = prefs?.hide_paid ?? false;
 
-  const [entries, sources, isPro, dismissed] = await Promise.all([
+  const [entries, sources, isPro, dismissed, collections] = await Promise.all([
     getLibrary(),
     getSources(),
     getIsPro(),
     getDismissedDuplicates(),
+    getCollectionTargets(),
   ]);
   // Both tallied from the shelf already in hand rather than queried again:
   // getLibrary reads every row and has already screened out adult titles, so
@@ -228,6 +230,7 @@ export default async function LibraryPage() {
           <LibraryGrid
             entries={entries}
             catalog={sources}
+            collections={collections}
             isPro={isPro}
             emptyFiltered={
               <EmptyState

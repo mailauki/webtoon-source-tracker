@@ -379,15 +379,13 @@ function MetaLine({
 }
 
 /**
- * The source a tracked title is read on, with its flags as a tooltip, plus a
- * count of the other places it is read. Null when nothing is recorded — the
+ * The title's primary source, with its flags as a tooltip, plus a count of
+ * the other places it is read. Null when nothing is recorded — the
  * NoSourceBadge says that instead.
  */
 function sourceParts(entry: NonNullable<EntryView["entry"]>): MetaPart[] {
-  const shown =
-    entry.readAt ??
-    entry.sources.find((es) => es.is_primary) ??
-    entry.sources[0];
+  // Primary first — see entryView.
+  const shown = entry.sources[0];
   if (!shown?.sources) return [];
 
   const others = entry.sources.length - 1;

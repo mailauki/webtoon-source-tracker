@@ -31,7 +31,8 @@ export function sourceColumnsFrom(formData: FormData): SourceColumns | null {
     const value = formData.get(name);
     return typeof value === "string" ? value.trim() : "";
   };
-  const flag = (name: string) => formData.get(name) === "on";
+  // getAll: a form sends "off" ahead of a checkbox, so it says when unticked.
+  const flag = (name: string) => formData.getAll(name).includes("on");
 
   const owned = parseRanges(text("chapters_owned"));
   if (!owned.ok) return null;
@@ -68,7 +69,10 @@ export function applySourceChange<
       const demoted = change.row.is_primary
         ? rows.map((row) => ({ ...row, is_primary: false }))
         : rows;
-      return [...demoted, change.row];
+      // A title with no primary yet takes the new source as it, as the
+      // database does (entry_sources_default_primary).
+      const primary = change.row.is_primary || !rows.some((row) => row.is_primary);
+      return [...demoted, { ...change.row, is_primary: primary }];
     }
     case "update":
       return rows.map((row) =>

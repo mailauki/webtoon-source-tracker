@@ -9,6 +9,7 @@ import {
   selectByMode,
   selectCandidates,
 } from "@/lib/data/pick-random";
+import { primarySource } from "@/lib/data/source-links";
 
 /** Only the fields the candidate filter actually reads. */
 function row(
@@ -180,10 +181,11 @@ describe("isOnHiatus", () => {
     expect(isOnHiatus(hiatusRow(1, [true, true]))).toBe(true);
   });
 
-  it("is false when any source is still updating", () => {
-    // The point of the per-source flag: one site pausing is not the title
-    // pausing, so this must not badge or hide.
-    expect(isOnHiatus(hiatusRow(1, [true, false]))).toBe(false);
+  // The primary source is where the title is read (see primarySource); with
+  // none marked, that is the first one added.
+  it("reads only the primary source", () => {
+    expect(isOnHiatus(hiatusRow(1, [true, false]))).toBe(true);
+    expect(isOnHiatus(hiatusRow(1, [false, true]))).toBe(false);
   });
 
   it("is false for a title with no sources", () => {
@@ -213,14 +215,14 @@ describe("selectCandidates — hiatus", () => {
     expect(ids(selectCandidates(SHELF, filters))).toHaveLength(4);
   });
 
-  it("drops only fully-paused titles when the toggle is on", () => {
+  it("drops titles paused on their primary source when the toggle is on", () => {
     expect(
       ids(selectCandidates(SHELF, { status: "", source: "", hideHiatus: true })),
-    ).toEqual([2, 3, 4]);
+    ).toEqual([2, 4]);
   });
 
   it("combines with a source chip rather than replacing it", () => {
-    // "on s0, and not fully paused" — both narrowings apply.
+    // "on s0, and not paused there" — both narrowings apply.
     expect(
       ids(
         selectCandidates(SHELF, {
@@ -229,7 +231,7 @@ describe("selectCandidates — hiatus", () => {
           hideHiatus: true,
         }),
       ),
-    ).toEqual([2, 3]);
+    ).toEqual([2]);
   });
 });
 
@@ -256,8 +258,9 @@ describe("isOwned", () => {
 
   // The asymmetry with isOnHiatus, which is the whole design: hiatus needs
   // every copy to have stopped, ownership needs only one to have been bought.
-  it("is true when any source is owned", () => {
-    expect(isOwned(ownedRow(1, [false, true]))).toBe(true);
+  it("reads only the primary source", () => {
+    expect(isOwned(ownedRow(1, [true, false]))).toBe(true);
+    expect(isOwned(ownedRow(1, [false, true]))).toBe(false);
   });
 
   // Recording a second place you read something must not un-own the title.
@@ -317,7 +320,7 @@ describe("selectCandidates — owned", () => {
   it("keeps only owned titles when the toggle is on", () => {
     expect(
       ids(selectCandidates(SHELF, { status: "", source: "", ownedOnly: true })),
-    ).toEqual([1, 3]);
+    ).toEqual([1]);
   });
 
   it("drops titles with no sources, which cannot be owned", () => {
@@ -333,14 +336,13 @@ describe("selectCandidates — owned", () => {
   });
 
   it("combines with a source chip rather than replacing it", () => {
-    // "on s1, and owned somewhere" — both narrowings apply. Note the owned
-    // copy does not have to be the chipped source: 3 is owned on s1 and shown
-    // because it is on s1, but it would show for an s0 chip too.
+    // "read on s0, and owned there" — both narrowings apply. 3 is owned only
+    // on s1, which is not where it is read, so it stays out.
     expect(
       ids(
-        selectCandidates(SHELF, { status: "", source: "s1", ownedOnly: true }),
+        selectCandidates(SHELF, { status: "", source: "s0", ownedOnly: true }),
       ),
-    ).toEqual([3]);
+    ).toEqual([1]);
   });
 
   it("combines with the hiatus toggle", () => {
@@ -754,7 +756,7 @@ describe("selectCandidates: official, paid and genres", () => {
 
   const base = { status: "", source: "" };
 
-  it("keeps a title with any source of the chosen kind", () => {
+  it("keeps a title whose primary source is of the chosen kind", () => {
     const shelf = [
       titled(1, [{ is_official: true }]),
       titled(2, [{ is_official: false }]),
@@ -762,17 +764,18 @@ describe("selectCandidates: official, paid and genres", () => {
       titled(4, []),
     ];
     expect(ids(selectCandidates(shelf, { ...base, official: "official" }))).toEqual([1, 3]);
-    expect(ids(selectCandidates(shelf, { ...base, official: "unofficial" }))).toEqual([2, 3]);
+    expect(ids(selectCandidates(shelf, { ...base, official: "unofficial" }))).toEqual([2]);
   });
 
-  // One free source is a free read, and no source is not "paid".
-  it("hides a title only once every source is paid", () => {
+  // No source is not "paid".
+  it("hides a title whose primary source is paid", () => {
     const shelf = [
       titled(1, [{ is_paid: true }]),
       titled(2, [{ is_paid: true }, { is_paid: false }]),
       titled(3, []),
+      titled(4, [{ is_paid: false }, { is_paid: true }]),
     ];
-    expect(ids(selectCandidates(shelf, { ...base, hidePaid: true }))).toEqual([2, 3]);
+    expect(ids(selectCandidates(shelf, { ...base, hidePaid: true }))).toEqual([3, 4]);
   });
 
   it("keeps only titles carrying every chosen genre", () => {
@@ -785,5 +788,21 @@ describe("selectCandidates: official, paid and genres", () => {
     ];
     expect(ids(selectCandidates(shelf, { ...base, genres: [10, 11] }))).toEqual([1]);
     expect(ids(selectCandidates(shelf, { ...base, genres: [10] }))).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("primarySource", () => {
+  const es = (id: number, is_primary = false) => ({ id, is_primary });
+
+  it("is the one marked primary", () => {
+    expect(primarySource([es(1), es(2, true)])?.id).toBe(2);
+  });
+
+  it("falls back to the first added when none is marked", () => {
+    expect(primarySource([es(5), es(3), es(4)])?.id).toBe(3);
+  });
+
+  it("is null for a title with no sources", () => {
+    expect(primarySource([])).toBeNull();
   });
 });

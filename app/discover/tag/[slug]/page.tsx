@@ -5,7 +5,7 @@ import { BackLink } from "@/components/grouped-list";
 import { CollectionFilters } from "@/components/collection-filters";
 import { verifySession } from "@/lib/auth/dal";
 import type { CollectionItem } from "@/lib/data/collection-items";
-import { getTrackedEntries } from "@/lib/data/collections";
+import { getCollectionTargets, getTrackedEntries } from "@/lib/data/collections";
 import { getIsPro } from "@/lib/data/pro";
 import { getSources } from "@/lib/data/sources";
 import { getTagBySlug, getTitlesForTag } from "@/lib/data/tags";
@@ -36,11 +36,12 @@ export default async function TagPage({
 
   if (!tag) notFound();
 
-  const [titles, tracked, sources, isPro] = await Promise.all([
+  const [titles, tracked, sources, isPro, collections] = await Promise.all([
     getTitlesForTag(tag.id),
     getTrackedEntries(),
     getSources(),
     getIsPro(),
+    getCollectionTargets(),
   ]);
 
   // There is no collection_items row here — a tag link is not a shelf
@@ -77,7 +78,7 @@ export default async function TagPage({
           </p>
         </div>
 
-        <CollectionFilters items={items} catalog={sources} isPro={isPro} />
+        <CollectionFilters items={items} catalog={sources} collections={collections} isPro={isPro} />
       </div>
     </AppShell>
   );

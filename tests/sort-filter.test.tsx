@@ -33,6 +33,7 @@ function row(id: number, title: string, added: string): LibraryRow {
     created_at: added,
     mal_updated_at: null,
     media_titles: { title, num_chapters: null },
+    entry_sources: [],
   } as unknown as LibraryRow;
 }
 

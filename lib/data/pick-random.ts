@@ -2,6 +2,7 @@ import { isSeriesFinished } from "@/lib/data/chapter-totals";
 import type { LibraryRow } from "@/lib/data/entries";
 import type { Publication } from "@/lib/data/library-prefs";
 import { isMature } from "@/lib/data/nsfw";
+import { primarySource } from "@/lib/data/source-links";
 
 /**
  * Picking a title at random from the shelf.
@@ -78,32 +79,21 @@ export function matchesPublication(
 }
 
 /**
- * Whether this title has paused everywhere it is read.
- *
- * `every`, not `some`: a series still updating on one site is not on hiatus to
- * the person reading it there, and badging it as paused would be wrong on the
- * card and would hide it from the shelf when the toggle is on.
+ * Whether this title has paused where it is read: on its primary source (see
+ * primarySource). Another site still updating is not where the reader reads.
  *
  * An entry with no sources is not on hiatus — it has nowhere to have paused,
- * and `NoSourceBadge` is already the right thing to say about it. Note that
- * `[].every()` is true, so this needs the explicit length check.
+ * and `NoSourceBadge` is already the right thing to say about it.
  *
  * Lives here rather than on the card because three things depend on the same
  * answer: the badge, the grid's filtering, and the dice.
  */
 export function isOnHiatus(entry: LibraryRow): boolean {
-  const sources = entry.entry_sources;
-  return sources.length > 0 && sources.every((es) => es.is_hiatus);
+  return primarySource(entry.entry_sources)?.is_hiatus ?? false;
 }
 
 /**
- * Whether the user owns this title anywhere they read it.
- *
- * `some`, where isOnHiatus is `every` — the asymmetry is the point. Hiatus is
- * bad news, so it only counts once every copy has stopped; ownership is good
- * news, so one bought copy is enough. Requiring `every` would un-own a title
- * the moment a second, unbought source was attached, which would punish the
- * user for recording more than they had to.
+ * Whether the user owns this title on its primary source.
  *
  * `is_owned` alone, never `chapters_owned`: a count is how much is owned, not
  * whether anything is. Someone who ticked the box without counting has still
@@ -113,7 +103,7 @@ export function isOnHiatus(entry: LibraryRow): boolean {
  * the grid's filtering, and the dice.
  */
 export function isOwned(entry: LibraryRow): boolean {
-  return entry.entry_sources.some((es) => es.is_owned);
+  return primarySource(entry.entry_sources)?.is_owned ?? false;
 }
 
 /**
@@ -142,6 +132,7 @@ export function selectCandidates(
   }: CandidateFilters,
 ): LibraryRow[] {
   return entries.filter((entry) => {
+    const primary = primarySource(entry.entry_sources);
     if (status && entry.list_status !== status) return false;
     if (!matchesPublication(entry, publication)) return false;
 
@@ -155,32 +146,18 @@ export function selectCandidates(
     // "No source" cards — correctly, since nowhere recorded is nowhere bought.
     if (ownedOnly && !isOwned(entry)) return false;
     if (hideNsfw && isMature(entry.media_titles)) return false;
-    // Official like owned, once any source is; paid like hiatus, only once
-    // every source is, since one free source is a free read.
-    if (
-      official &&
-      !entry.entry_sources.some(
-        (es) => es.is_official === (official === "official"),
-      )
-    ) {
+    // Official and paid, like the rest, are the primary source's.
+    if (official && primary?.is_official !== (official === "official")) {
       return false;
     }
-    if (
-      hidePaid &&
-      entry.entry_sources.length > 0 &&
-      entry.entry_sources.every((es) => es.is_paid)
-    ) {
-      return false;
-    }
+    if (hidePaid && primary?.is_paid) return false;
     if (genres.length > 0) {
       const has = new Set(genresOf(entry).map((g) => g.id));
       if (!genres.every((id) => has.has(id))) return false;
     }
 
-    if (source === "none") return entry.entry_sources.length === 0;
-    if (source) {
-      return entry.entry_sources.some((es) => es.sources?.slug === source);
-    }
+    if (source === "none") return primary === null;
+    if (source) return primary?.sources?.slug === source;
     return true;
   });
 }

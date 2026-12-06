@@ -85,4 +85,33 @@ describe("applySourceChange", () => {
       [-1, true],
     ]);
   });
+
+  // As the database does: the first source on a title is its primary.
+  it("makes an added row primary when the title has none", () => {
+    const first = applySourceChange([], {
+      type: "add",
+      row: { id: -1, is_primary: false, url: null },
+    });
+    expect(first[0].is_primary).toBe(true);
+
+    const second = applySourceChange(first, {
+      type: "add",
+      row: { id: -2, is_primary: false, url: null },
+    });
+    expect(second.map((r) => r.is_primary)).toEqual([true, false]);
+  });
+});
+
+describe("sourceColumnsFrom: the official checkbox", () => {
+  // The form sends "off" ahead of the checkbox, so a tick arrives as both.
+  it("reads a tick behind the hidden off as ticked", () => {
+    const ticked = new FormData();
+    ticked.append("is_official", "off");
+    ticked.append("is_official", "on");
+    expect(sourceColumnsFrom(ticked)?.is_official).toBe(true);
+
+    const unticked = new FormData();
+    unticked.append("is_official", "off");
+    expect(sourceColumnsFrom(unticked)?.is_official).toBe(false);
+  });
 });

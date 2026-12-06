@@ -32,6 +32,7 @@ import { SourceFields, type EntrySource } from "@/components/source-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { officialByDefault } from "@/lib/data/source-links";
 import {
   countChapters,
   formatRanges,
@@ -162,6 +163,7 @@ export function EntrySourceEditor({
       {adding ? (
         <AddSourceForm
           entryId={entryId}
+          firstSource={listed.length === 0}
           available={available}
           total={total}
           anilistLinks={anilistLinks}
@@ -182,6 +184,7 @@ export function EntrySourceEditor({
             <li key={source.id}>
               <EditSourceForm
                 entryId={entryId}
+                onlySource={listed.length === 1}
                 source={source}
                 total={total}
                 isPro={isPro}
@@ -396,6 +399,7 @@ function OwnedAcrossSources({
 
 function AddSourceForm({
   entryId,
+  firstSource,
   available,
   total,
   anilistLinks,
@@ -404,6 +408,8 @@ function AddSourceForm({
   onDone,
 }: {
   entryId: number;
+  /** The title has no source yet, so this one will be its primary. */
+  firstSource: boolean;
   available: Source[];
   total: ChapterTotal | null;
   anilistLinks: Record<number, string>;
@@ -521,6 +527,11 @@ function AddSourceForm({
         </div>
 
         <SourceFields
+          onlySource={firstSource}
+          officialDefault={(() => {
+            const picked = available.find((s) => String(s.id) === selected);
+            return picked ? officialByDefault(picked) : true;
+          })()}
           total={total}
           suggestedUrl={selected ? anilistLinks[Number(selected)] : null}
           isPro={isPro}
@@ -617,6 +628,7 @@ function QuickAdd({
 
 function EditSourceForm({
   entryId,
+  onlySource,
   source,
   total,
   isPro,
@@ -624,6 +636,7 @@ function EditSourceForm({
   onDone,
 }: {
   entryId: number;
+  onlySource: boolean;
   source: EntrySource;
   total: ChapterTotal | null;
   isPro: boolean;
@@ -666,7 +679,12 @@ function EditSourceForm({
         </Button>
       </div>
 
-      <SourceFields source={source} total={total} isPro={isPro} />
+      <SourceFields
+        source={source}
+        onlySource={onlySource}
+        total={total}
+        isPro={isPro}
+      />
 
       {state?.error ? (
         <p role="alert" className="text-sm text-alert">
