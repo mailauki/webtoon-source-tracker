@@ -17,6 +17,7 @@ import {
   stepHighest,
 } from "@/lib/data/chapter-ranges";
 import { ownAllLabel, type ChapterTotal } from "@/lib/data/chapter-totals";
+import { cn } from "@/lib/utils";
 /**
  * One attached source, narrowed to the fields these inputs actually read.
  *
@@ -47,12 +48,18 @@ export type EntrySource = {
  */
 export function SourceFields({
   source,
+  onlySource = false,
   officialDefault = true,
   total = null,
   suggestedUrl = null,
   isPro,
 }: {
   source?: EntrySource;
+  /**
+   * This is, or will be, the title's only source. It is primary then by
+   * definition (the database makes it so), so the box is ticked and locked.
+   */
+  onlySource?: boolean;
   /** Whether Official starts ticked for a new source — see officialByDefault. */
   officialDefault?: boolean;
   /**
@@ -311,11 +318,20 @@ export function SourceFields({
       </div>
 
       <div className="flex flex-wrap gap-4 text-sm">
-        <label className="flex items-center gap-2">
+        {/* A disabled box is not submitted, and an edit would read that as
+            unticked — so the value rides along hidden. */}
+        {onlySource ? <input type="hidden" name="is_primary" value="on" /> : null}
+        <label
+          className={cn("flex items-center gap-2", onlySource && "opacity-50")}
+          title={onlySource ? "A title's only source is its primary" : undefined}
+        >
           <input
             type="checkbox"
-            name="is_primary"
-            defaultChecked={source?.is_primary ?? false}
+            name={onlySource ? undefined : "is_primary"}
+            disabled={onlySource}
+            {...(onlySource
+              ? { checked: true, readOnly: true }
+              : { defaultChecked: source?.is_primary ?? false })}
             className="size-4 accent-[var(--brand)]"
           />
           Primary source

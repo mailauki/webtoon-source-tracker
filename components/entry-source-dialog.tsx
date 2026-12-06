@@ -150,6 +150,7 @@ export function EntrySourceDialog({
           <SourceFields
             key={editing?.id ?? "new"}
             source={editing ?? undefined}
+            onlySource={attached.length === (editing ? 1 : 0)}
             officialDefault={(() => {
               const picked = available.find((s) => String(s.id) === selected);
               return picked ? officialByDefault(picked) : true;
