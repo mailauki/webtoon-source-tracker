@@ -27,7 +27,7 @@ vi.mock("sonner", () => ({
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-import { EntryCollections } from "@/components/entry-collections";
+import { EntryCollections } from "@/app/entry/[id]/components/entry-collections";
 import type { CollectionTarget } from "@/lib/data/collection-items";
 
 const TITLE_ID = 500;

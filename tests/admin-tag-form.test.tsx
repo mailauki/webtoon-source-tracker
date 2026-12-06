@@ -30,7 +30,7 @@ vi.mock("sonner", () => ({
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-import { TagForm } from "@/components/admin/tag-form";
+import { TagForm } from "@/app/admin/tags/components/tag-form";
 
 afterEach(() => {
   cleanup();

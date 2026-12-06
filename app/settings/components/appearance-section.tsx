@@ -2,8 +2,8 @@
 
 import { List, ListItem } from "konsta/react";
 
-import { AccentPicker } from "@/components/settings/accent-picker";
-import { ThemePreference } from "@/components/settings/theme-preference";
+import { AccentPicker } from "./accent-picker";
+import { ThemePreference } from "./theme-preference";
 import { Section } from "./section";
 
 export function AppearanceSection({

@@ -13,7 +13,7 @@ import {
 import { toast } from "sonner";
 
 import { deleteTag, updateTag, type TagState } from "@/app/actions/tags";
-import { TagForm } from "@/components/admin/tag-form";
+import { TagForm } from "./tag-form";
 import {
   AlertDialog,
   AlertDialogCancel,

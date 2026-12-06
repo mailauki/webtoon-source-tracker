@@ -1,4 +1,4 @@
-import { EntryAuthorWorks } from "@/components/entry-author-works";
+import { EntryAuthorWorks } from "./entry-author-works";
 import { getAniListConnection, hidesMatureTitles } from "@/lib/auth/dal";
 import {
   authorWorks,

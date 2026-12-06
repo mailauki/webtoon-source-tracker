@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
 import { BackLink, LargeTitle, Section } from "@/components/grouped-list";
-import { DuplicateTitles } from "@/components/settings/duplicate-titles";
+import { DuplicateTitles } from "./components/duplicate-titles";
 import { getAniListConnection, getMalConnection, verifySession } from "@/lib/auth/dal";
 import { findDuplicates } from "@/lib/data/duplicates";
 import { getDismissedDuplicates, getLibrary } from "@/lib/data/entries";

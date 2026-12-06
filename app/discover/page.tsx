@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/app-shell";
 import { LargeTitle } from "@/components/grouped-list";
-import { RandomPick } from "@/components/random-pick";
+import { RandomPick } from "./components/random-pick";
 import { getLibraryPrefs, verifySession } from "@/lib/auth/dal";
 import { getCuratedShelves, getMyShelves } from "@/lib/data/collections";
 import { getLibrary } from "@/lib/data/entries";

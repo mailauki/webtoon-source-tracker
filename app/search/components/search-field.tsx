@@ -3,7 +3,7 @@
 import { useId, useRef } from "react";
 import { Search, X } from "lucide-react";
 
-import { useSearchQuery } from "@/components/search/search-filters";
+import { useSearchQuery } from "./search-filters";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {

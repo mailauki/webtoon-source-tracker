@@ -1,4 +1,4 @@
-import { EntryTags } from "@/components/entry-tags";
+import { EntryTags } from "./entry-tags";
 import { malGenresFor } from "@/lib/anilist/genres";
 import type { AniListMediaExtras } from "@/lib/anilist/types";
 import type { MalLiveDetails } from "@/lib/mal/endpoints";

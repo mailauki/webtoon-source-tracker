@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 
-import { CuratedCollectionForm } from "@/components/admin/curated-collection-form";
+import { CuratedCollectionForm } from "./curated-collection-form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

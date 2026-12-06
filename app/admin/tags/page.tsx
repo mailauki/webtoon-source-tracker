@@ -1,8 +1,8 @@
 
 import { AppShell } from "@/components/app-shell";
 import { BackLink } from "@/components/grouped-list";
-import { NewTagButton } from "@/components/admin/new-tag-button";
-import { TagList } from "@/components/admin/tag-list";
+import { NewTagButton } from "./components/new-tag-button";
+import { TagList } from "./components/tag-list";
 import { getAllTags } from "@/lib/data/admin";
 
 export const metadata = { title: "Tags · Admin" };

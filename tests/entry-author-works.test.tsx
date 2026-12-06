@@ -8,8 +8,8 @@ vi.mock("@/app/actions/add-anilist-entry", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
-import { EntryAuthorWorks } from "@/components/entry-author-works";
-import { AuthorCheck, EntryAuthors } from "@/components/entry-authors";
+import { EntryAuthorWorks } from "@/app/entry/[id]/components/entry-author-works";
+import { AuthorCheck, EntryAuthors } from "@/app/entry/[id]/components/entry-authors";
 import type { MergedAuthor, RelatedWork } from "@/lib/data/author-works";
 import "@testing-library/jest-dom/vitest";
 

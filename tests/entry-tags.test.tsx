@@ -34,7 +34,7 @@ vi.mock("sonner", () => ({
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-import { EntryTags } from "@/components/entry-tags";
+import { EntryTags } from "@/app/entry/[id]/components/entry-tags";
 import type { Tag } from "@/lib/data/tag-items";
 
 const TITLE_ID = 500;

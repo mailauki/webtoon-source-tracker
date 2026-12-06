@@ -10,7 +10,7 @@ import {
   deleteCuratedCollection,
   type AdminCollectionState,
 } from "@/app/actions/admin-collections";
-import { CuratedCollectionForm } from "@/components/admin/curated-collection-form";
+import { CuratedCollectionForm } from "./curated-collection-form";
 import {
   AlertDialog,
   AlertDialogCancel,

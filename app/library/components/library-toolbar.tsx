@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 
-import { LayoutToggle, LibraryFilterMenu } from "@/components/library-filter-menu";
-import { SelectToggle } from "@/components/library-grid";
+import { LayoutToggle, LibraryFilterMenu } from "./library-filter-menu";
+import { SelectToggle } from "./library-grid";
 
 /**
  * One sticky row of controls, as the design's toolbar: search, the filter

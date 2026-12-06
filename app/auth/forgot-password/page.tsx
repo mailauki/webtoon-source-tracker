@@ -3,7 +3,7 @@ import Link from "next/link";
 import { KeyRound } from "lucide-react";
 
 import { AuthHeader } from "@/components/auth/auth-parts";
-import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
+import { ForgotPasswordForm } from "./components/forgot-password-form";
 
 export const metadata = { title: "Reset password" };
 

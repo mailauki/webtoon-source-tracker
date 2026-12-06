@@ -16,7 +16,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { RandomPick } from "@/components/random-pick";
+import { RandomPick } from "@/app/discover/components/random-pick";
 import type { LibraryRow } from "@/lib/data/entries";
 
 /**

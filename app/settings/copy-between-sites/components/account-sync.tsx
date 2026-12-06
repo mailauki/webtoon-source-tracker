@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { UnmatchedTitles } from "@/components/settings/unmatched-titles";
+import { UnmatchedTitles } from "./unmatched-titles";
 import { SyncProgressBar } from "@/components/sync-progress";
 import { readSyncEvents } from "@/lib/sync/read-sync-events";
 import type {

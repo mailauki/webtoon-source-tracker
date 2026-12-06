@@ -8,7 +8,7 @@ import { KIND_LABELS, type Tag, type TagGroup } from "@/lib/data/tag-items";
  *
  * Each pill is a link to /discover/tag/<slug>, the page that already answers
  * "everything carrying this tag", and the page a title's own chips have always
- * gone to (components/entry-tags.tsx). This grid is the way in for somebody
+ * gone to (app/entry/[id]/components/entry-tags.tsx). This grid is the way in for somebody
  * who has not opened a title yet: until now those pages could only be reached
  * from a chip on a series you were already looking at, which meant you had to
  * know what you wanted before you could browse for it.

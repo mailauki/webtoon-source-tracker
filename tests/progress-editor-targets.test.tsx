@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const { updateProgress } = vi.hoisted(() => ({ updateProgress: vi.fn() }));
 vi.mock("@/app/actions/progress", () => ({ updateProgress }));
 
-import { ProgressEditor } from "@/components/progress-editor";
+import { ProgressEditor } from "@/app/entry/[id]/components/progress-editor";
 import type { EntryDetail } from "@/lib/data/entries";
 
 /**

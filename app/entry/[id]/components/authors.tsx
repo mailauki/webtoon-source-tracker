@@ -1,4 +1,4 @@
-import { AuthorCheck, EntryAuthors } from "@/components/entry-authors";
+import { AuthorCheck, EntryAuthors } from "./entry-authors";
 import type { AniListMediaExtras } from "@/lib/anilist/types";
 import { mergeAuthors } from "@/lib/data/author-works";
 import type { MalLiveDetails } from "@/lib/mal/endpoints";

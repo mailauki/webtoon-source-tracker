@@ -1,4 +1,4 @@
-import { AniListLinkImport } from "@/components/anilist-link-import";
+import { AniListLinkImport } from "./anilist-link-import";
 import type { AniListMediaExtras } from "@/lib/anilist/types";
 import { suggestSourceLinks } from "@/lib/data/anilist-links";
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
 import { BackLink, LargeTitle, Section } from "@/components/grouped-list";
-import { AccountSync } from "@/components/settings/account-sync";
+import { AccountSync } from "./components/account-sync";
 import { getAniListConnection, getMalConnection, verifySession } from "@/lib/auth/dal";
 import { formatLastSynced } from "@/lib/sync/staleness";
 import { parseUnmatchedTitles } from "@/lib/sync/unmatched-titles";

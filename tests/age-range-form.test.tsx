@@ -19,7 +19,7 @@ vi.mock("sonner", () => ({
   toast: { error: toastError, success: toastSuccess },
 }));
 
-import { AgeRangeForm } from "@/components/settings/age-range-form";
+import { AgeRangeForm } from "@/app/settings/components/age-range-form";
 
 afterEach(() => {
   cleanup();

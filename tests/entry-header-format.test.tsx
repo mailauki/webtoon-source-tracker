@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { EntryHeader } from "@/components/entry-header";
+import { EntryHeader } from "@/app/entry/[id]/components/entry-header";
 import type { EntryDetail } from "@/lib/data/entries";
 import type { Tag } from "@/lib/data/tag-items";
 

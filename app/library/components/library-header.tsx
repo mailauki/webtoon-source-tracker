@@ -1,4 +1,4 @@
-import { SyncButton } from "@/components/sync-button";
+import { SyncButton } from "./sync-button";
 
 export const TITLE_CLASS = "px-1 text-[34px] font-bold leading-[41px]";
 

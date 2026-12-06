@@ -1,7 +1,7 @@
 import { LockKeyhole } from "lucide-react";
 
 import { AuthHeader } from "@/components/auth/auth-parts";
-import { ResetPasswordForm } from "@/components/auth/reset-password-form";
+import { ResetPasswordForm } from "./components/reset-password-form";
 import { verifySession } from "@/lib/auth/dal";
 
 export const metadata = { title: "New password" };

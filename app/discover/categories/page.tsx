@@ -3,7 +3,7 @@ import { Tags } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { BackLink, textButtonClass } from "@/components/grouped-list";
-import { CategoryGrid } from "@/components/discover/category-grid";
+import { CategoryGrid } from "./components/category-grid";
 import { verifySession } from "@/lib/auth/dal";
 import { groupByKind } from "@/lib/data/tag-items";
 import { getActiveTags, getTaggedTitleCounts } from "@/lib/data/tags";

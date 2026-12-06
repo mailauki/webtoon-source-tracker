@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 
-import { CollectionShelf } from "@/components/collection-shelf";
-import { NewCollection } from "@/components/collections/new-collection";
+import { CollectionShelf } from "./collection-shelf";
+import { NewCollection } from "./new-collection";
 import { Section } from "@/components/grouped-list";
 
 type Shelf = ComponentProps<typeof CollectionShelf>["collection"];

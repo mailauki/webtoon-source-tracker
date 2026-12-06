@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import Link from "next/link";
 import { Compass } from "lucide-react";
 
-import { CollectionShelf } from "@/components/collection-shelf";
+import { CollectionShelf } from "./collection-shelf";
 import { Section, textButtonClass } from "@/components/grouped-list";
 
 type Shelf = ComponentProps<typeof CollectionShelf>["collection"];

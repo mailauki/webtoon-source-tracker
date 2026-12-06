@@ -9,7 +9,7 @@ const { saveLibraryPrefs } = vi.hoisted(() => ({
 }));
 vi.mock("@/app/actions/library-prefs", () => ({ saveLibraryPrefs }));
 
-import { MatureContent } from "@/components/settings/mature-content";
+import { MatureContent } from "@/app/settings/components/mature-content";
 
 afterEach(() => {
   cleanup();

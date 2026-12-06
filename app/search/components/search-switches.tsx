@@ -2,7 +2,7 @@
 
 import { BookText, Images } from "lucide-react";
 
-import { useSearchFilters } from "@/components/search/search-filters";
+import { useSearchFilters } from "./search-filters";
 import { Switch } from "@/components/grouped-list";
 import { MEDIA_KINDS, type MediaKind } from "@/lib/data/search";
 import { cn } from "@/lib/utils";

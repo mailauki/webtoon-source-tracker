@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CategoryGrid } from "@/components/discover/category-grid";
+import { CategoryGrid } from "@/app/discover/categories/components/category-grid";
 import { tagEmoji } from "@/lib/data/tag-emoji";
 import { groupByKind, slugify, type Tag } from "@/lib/data/tag-items";
 

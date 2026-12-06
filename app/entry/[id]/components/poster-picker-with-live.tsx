@@ -1,4 +1,4 @@
-import { PosterPicker } from "@/components/poster-picker";
+import { PosterPicker } from "./poster-picker";
 import type { AniListMediaExtras } from "@/lib/anilist/types";
 import { posterOptions } from "@/lib/data/entry-cover";
 import type { MalLiveDetails } from "@/lib/mal/endpoints";

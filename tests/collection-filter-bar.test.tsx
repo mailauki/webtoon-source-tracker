@@ -19,7 +19,7 @@ vi.mock("@/app/actions/collections", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
-import { CollectionFilters } from "@/components/collection-filters";
+import { CollectionFilters } from "@/app/discover/components/collection-filters";
 import type { CollectionItem } from "@/lib/data/collection-items";
 
 function item(

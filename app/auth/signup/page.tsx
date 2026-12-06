@@ -3,8 +3,8 @@ import Link from "next/link";
 import { UserRoundPlus } from "lucide-react";
 
 import { AuthHeader } from "@/components/auth/auth-parts";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
-import { SignupForm } from "@/components/auth/signup-form";
+import { OAuthButtons } from "../components/oauth-buttons";
+import { SignupForm } from "./components/signup-form";
 
 export const metadata = { title: "Sign up" };
 

@@ -11,7 +11,7 @@ const { refresh, toast } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("sonner", () => ({ toast }));
 
-import { SyncButton } from "@/components/sync-button";
+import { SyncButton } from "@/app/library/components/sync-button";
 
 /** A streamed response the test releases line by line. */
 function controlledStream() {
