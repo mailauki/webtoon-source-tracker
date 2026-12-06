@@ -174,9 +174,8 @@ describe("readingLink", () => {
 });
 
 /** The badge, by its own tooltip — the pill icons carry the same word. */
-const ownedBadge = () =>
-  screen.queryByTitle("Owned at one or more of your sources");
-const hiatusBadge = () => screen.queryByTitle("On hiatus at every source");
+const ownedBadge = () => screen.queryByTitle("Owned at your primary source");
+const hiatusBadge = () => screen.queryByTitle("On hiatus at your primary source");
 
 describe("card owned badge", () => {
   it("badges a finished series owned end to end", () => {
@@ -212,8 +211,9 @@ describe("card owned badge", () => {
     expect(screen.getByTitle("Tapas · owned")).toBeInTheDocument();
   });
 
-  it("counts every owned source towards the whole", () => {
-    // 1–100 on one and 101–179 on the other is the series, between them.
+  it("counts only the primary source towards the whole", () => {
+    // 1–100 on the primary and 101–179 elsewhere is not owning it where it
+    // is read; the whole series on the primary is.
     render(
       <EntryCard
         entry={row(
@@ -231,7 +231,7 @@ describe("card owned badge", () => {
         isPro
       />,
     );
-    expect(ownedBadge()).toBeInTheDocument();
+    expect(ownedBadge()).not.toBeInTheDocument();
   });
 
   it("ignores a range left on a source that is not marked owned", () => {

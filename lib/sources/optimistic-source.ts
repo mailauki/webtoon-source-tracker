@@ -68,7 +68,10 @@ export function applySourceChange<
       const demoted = change.row.is_primary
         ? rows.map((row) => ({ ...row, is_primary: false }))
         : rows;
-      return [...demoted, change.row];
+      // A title with no primary yet takes the new source as it, as the
+      // database does (entry_sources_default_primary).
+      const primary = change.row.is_primary || !rows.some((row) => row.is_primary);
+      return [...demoted, { ...change.row, is_primary: primary }];
     }
     case "update":
       return rows.map((row) =>

@@ -152,11 +152,11 @@ describe("filtering", () => {
     expect(visibleIds()).toEqual([1, 2]);
   });
 
-  it("matches a title on any of its sources, not just the first", async () => {
+  it("matches a title on its primary source only", async () => {
     setup();
     await choose("Source", "Tapas");
-    // Row 4 lists webtoon first; it must still match on tapas.
-    expect(visibleIds()).toEqual([3, 4]);
+    // Row 4 is also on Tapas, but is read on Webtoon, its first source.
+    expect(visibleIds()).toEqual([3]);
   });
 
   it("treats 'No source' as titles with no sources at all", async () => {
@@ -271,8 +271,8 @@ describe("persistence", () => {
 });
 
 describe("hide hiatus toggle", () => {
-  // 5 is paused everywhere; 6 is paused on one of two sites and so is still
-  // readable. Appended to the shared shelf so the existing rows keep their ids.
+  // 5 is paused on its only source; 6 is paused on its primary (Webtoon) but
+  // not on Tapas, and the primary is what counts. Appended to the shared shelf so the existing rows keep their ids.
   const SHELF = [
     ...ROWS,
     row(5, "reading", ["webtoon"], "Title 5", null, [true]),
@@ -301,12 +301,11 @@ describe("hide hiatus toggle", () => {
     expect(await toggleState(HIATUS)).toBe("false");
   });
 
-  it("hides only fully-paused titles when pressed", async () => {
+  it("hides titles paused on their primary source when pressed", async () => {
     setupShelf();
     await toggleItem(HIATUS);
 
-    // 5 goes; 6 stays, because it still updates on Tapas.
-    expect(visibleIds()).toEqual([1, 2, 3, 4, 6]);
+    expect(visibleIds()).toEqual([1, 2, 3, 4]);
     expect(await toggleState(HIATUS)).toBe("true");
   });
 
@@ -344,14 +343,14 @@ describe("hide hiatus toggle", () => {
     );
 
     expect(await toggleState(HIATUS)).toBe("true");
-    expect(visibleIds()).toEqual([1, 2, 3, 4, 6]);
+    expect(visibleIds()).toEqual([1, 2, 3, 4]);
   });
 
   it("narrows alongside a source chip rather than replacing it", async () => {
-    setupShelf({ status: "", source: "tapas" });
+    setupShelf({ status: "", source: "webtoon" });
     await toggleItem(HIATUS);
-    // On Tapas: 3, 4 and 6 — none of which is paused everywhere.
-    expect(visibleIds()).toEqual([3, 4, 6]);
+    // Read on Webtoon: 1, 4, 5 and 6 — of which 5 and 6 are paused there.
+    expect(visibleIds()).toEqual([1, 4]);
   });
 
   it("shows the filtered empty state when it hides the last title", async () => {
@@ -374,8 +373,8 @@ describe("hide hiatus toggle", () => {
 });
 
 describe("owned only toggle", () => {
-  // 7 is owned on its only source; 8 is owned on one of two; 9 is owned
-  // nowhere. Appended to the shared shelf so the existing rows keep their ids
+  // 7 is owned on its only source; 8 is owned only on Tapas, not on its
+  // primary (Webtoon); 9 is owned nowhere. Appended to the shared shelf so the existing rows keep their ids
   // — and note none of ROWS is owned, which is what the default-off tests
   // lean on.
   const SHELF = [
@@ -411,8 +410,8 @@ describe("owned only toggle", () => {
     setupShelf();
     await toggleItem(OWNED);
 
-    // 8 stays on the strength of its Tapas copy; 9 and the unowned ROWS go.
-    expect(visibleIds()).toEqual([7, 8]);
+    // 8 goes: owning it on Tapas is not owning it where it is read.
+    expect(visibleIds()).toEqual([7]);
     expect(await toggleState(OWNED)).toBe("true");
   });
 
@@ -450,14 +449,14 @@ describe("owned only toggle", () => {
     );
 
     expect(await toggleState(OWNED)).toBe("true");
-    expect(visibleIds()).toEqual([7, 8]);
+    expect(visibleIds()).toEqual([7]);
   });
 
   it("narrows alongside a source chip rather than replacing it", async () => {
-    setupShelf({ status: "", source: "tapas" });
+    setupShelf({ status: "", source: "webtoon" });
     await toggleItem(OWNED);
-    // On Tapas: 4 and 8 — of which only 8 is owned anywhere.
-    expect(visibleIds()).toEqual([8]);
+    // Read on Webtoon: 1, 4, 7, 8 and 9 — of which only 7 is owned there.
+    expect(visibleIds()).toEqual([7]);
   });
 
   it("shows the filtered empty state when nothing is owned", async () => {

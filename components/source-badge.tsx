@@ -77,7 +77,7 @@ export function SourceBadge({
 }
 
 /**
- * Every place this title is read has paused.
+ * The title has paused on its primary source — see isOnHiatus.
  *
  * Sits in the same corner as NoSourceBadge and is mutually exclusive with it —
  * an entry with no sources has nothing to be on hiatus.
@@ -94,7 +94,7 @@ export function HiatusBadge({ overlay = false }: { overlay?: boolean }) {
     <Badge
       variant={overlay ? "hiatus" : "source"}
       className="gap-1"
-      title="On hiatus at every source"
+      title="On hiatus at your primary source"
     >
       Hiatus
     </Badge>
@@ -102,11 +102,7 @@ export function HiatusBadge({ overlay = false }: { overlay?: boolean }) {
 }
 
 /**
- * The user owns this title somewhere they read it.
- *
- * `some`, not `every` — see isOwned. One bought copy is enough to say the
- * title is owned, and attaching a second unbought source must not take the
- * badge away.
+ * The user owns this title on its primary source — see isOwned.
  *
  * Not mutually exclusive with HiatusBadge: owning a series that has since
  * paused is ordinary, and both facts are worth saying. It is mutually
@@ -118,7 +114,7 @@ export function OwnedBadge({ overlay = false }: { overlay?: boolean }) {
     <Badge
       variant={overlay ? "owned" : "source"}
       className="gap-1"
-      title="Owned at one or more of your sources"
+      title="Owned at your primary source"
     >
       <BookmarkCheck className="size-2.5" aria-hidden />
       Owned

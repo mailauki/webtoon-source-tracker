@@ -15,7 +15,7 @@ import { chapterTotal } from "@/lib/data/chapter-totals";
 import { displayTitle, secondaryTitle } from "@/lib/data/display-title";
 import { entryCover } from "@/lib/data/entry-cover";
 import type { EntryDetail } from "@/lib/data/entries";
-import { readingLink } from "@/lib/data/source-links";
+import { primarySource, readingLink } from "@/lib/data/source-links";
 import type { Tag } from "@/lib/data/tag-items";
 
 /**
@@ -55,10 +55,10 @@ export function EntryHeader({
   const alsoKnownAs = secondaryTitle(title);
 
   const sources = entry.entry_sources;
-  // Every source has paused. See isOnHiatus — inlined rather than imported
-  // because that helper takes a LibraryRow, and this page has an EntryDetail.
-  const onHiatus = sources.length > 0 && sources.every((es) => es.is_hiatus);
-  const ownedOutright = ownsEveryChapter(sources, chapterTotal(title));
+  // The primary source's, as on the library card — see isOnHiatus.
+  const primary = primarySource(sources);
+  const onHiatus = primary?.is_hiatus ?? false;
+  const ownedOutright = ownsEveryChapter(primary ? [primary] : [], chapterTotal(title));
   const readAt = readingLink(sources);
   const hasBadges =
     sources.length === 0 || onHiatus || ownedOutright || entry.is_rereading;

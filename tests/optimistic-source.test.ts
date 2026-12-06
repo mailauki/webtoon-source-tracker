@@ -85,4 +85,19 @@ describe("applySourceChange", () => {
       [-1, true],
     ]);
   });
+
+  // As the database does: the first source on a title is its primary.
+  it("makes an added row primary when the title has none", () => {
+    const first = applySourceChange([], {
+      type: "add",
+      row: { id: -1, is_primary: false, url: null },
+    });
+    expect(first[0].is_primary).toBe(true);
+
+    const second = applySourceChange(first, {
+      type: "add",
+      row: { id: -2, is_primary: false, url: null },
+    });
+    expect(second.map((r) => r.is_primary)).toEqual([true, false]);
+  });
 });

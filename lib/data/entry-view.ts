@@ -25,7 +25,7 @@ import type { CollectionItem } from "@/lib/data/collection-items";
 import type { LibraryRow } from "@/lib/data/entries";
 import { isMature } from "@/lib/data/nsfw";
 import { isOnHiatus } from "@/lib/data/pick-random";
-import { readingLink } from "@/lib/data/source-links";
+import { primarySource, readingLink } from "@/lib/data/source-links";
 
 /** The tracked half — everything that only exists once a title is on a shelf. */
 export type TrackedView = {
@@ -97,9 +97,10 @@ function percent(read: number, total: number | null): number | null {
 export function entryView(row: LibraryRow): EntryView {
   const title = row.media_titles;
   // Primary first, so the most relevant pill is never the one truncated.
-  const sources = [...row.entry_sources].sort(
-    (a, b) => Number(b.is_primary) - Number(a.is_primary),
-  );
+  const primary = primarySource(row.entry_sources);
+  const sources = primary
+    ? [primary, ...row.entry_sources.filter((es) => es !== primary)]
+    : [];
   const malTotal = chapterTotal(title);
   const total = title.num_chapters;
 
@@ -123,7 +124,7 @@ export function entryView(row: LibraryRow): EntryView {
       remaining:
         total && total > 0 ? Math.max(0, total - row.num_chapters_read) : null,
       onHiatus: isOnHiatus(row),
-      ownedOutright: ownsEveryChapter(sources, malTotal),
+      ownedOutright: ownsEveryChapter(primary ? [primary] : [], malTotal),
       sources,
       readAt: readingLink(sources),
       row,
