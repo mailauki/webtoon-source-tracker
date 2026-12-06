@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink, LargeTitle, Section } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
+import { Section } from "@/components/grouped-list";
 import { DuplicateTitles } from "./components/duplicate-titles";
 import { getAniListConnection, getMalConnection, verifySession } from "@/lib/auth/dal";
 import { findDuplicates } from "@/lib/data/duplicates";
@@ -29,12 +30,12 @@ export default async function DuplicatesPage() {
     anilist !== null && anilist.status !== "disconnected";
 
   return (
-    <AppShell secondaryRow={<BackLink href="/settings" label="Settings" />}>
+    <AppShell>
+      <NavToolbar pageTitle="Possible duplicates" back={{ href: "/settings", label: "Settings" }} />
       <div className="mx-auto grid w-full max-w-3xl gap-6">
-        <LargeTitle
-          title="Possible duplicates"
-          subtitle="Titles that look like one series held twice."
-        />
+        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
+          Titles that look like one series held twice.
+        </p>
 
         {bothLinked ? (
           <Section

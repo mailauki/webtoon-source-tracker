@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/app-shell";
-import { LargeTitle } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
 import { RandomPick } from "./components/random-pick";
 import { getLibraryPrefs, verifySession } from "@/lib/auth/dal";
 import { getCuratedShelves, getMyShelves } from "@/lib/data/collections";
@@ -50,11 +50,11 @@ export default async function DiscoverPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto grid w-full max-w-5xl gap-6">
-        <LargeTitle
-          title="Discover"
-          subtitle="Your own collections alongside curated picks — add any of them straight to your library."
-        />
+      <NavToolbar pageTitle="Discover" />
+      <div className="relative mx-auto grid w-full max-w-5xl gap-6">
+        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
+          Your own collections alongside curated picks — add any of them straight to your library.
+        </p>
 
         <CategoryBanner />
 

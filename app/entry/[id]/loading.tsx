@@ -1,10 +1,11 @@
 import { ShellSkeleton } from "@/components/app-shell";
-import { BackLink } from "@/components/skeletons";
+import NavToolbar from "@/components/nav-toolbar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function EntryLoading() {
   return (
-    <ShellSkeleton secondaryRow={<BackLink href="/library" label="Back to library" />}>
+    <ShellSkeleton>
+      <NavToolbar back={{ href: "/library", label: "Library" }} />
       <div className="grid gap-8">
         {/* EntryHeader's card: the 9/16 cover stacked over the text on a
             phone, beside it from `sm`. */}

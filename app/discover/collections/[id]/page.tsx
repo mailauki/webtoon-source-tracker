@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
 import { CollectionFilters } from "../../components/collection-filters";
 import { AddTitlesDialog } from "./components/add-titles-dialog";
 import { CollectionHeader } from "./components/collection-header";
@@ -56,23 +56,17 @@ export default async function MyCollectionPage({
   if (!collection) notFound();
 
   return (
-    <AppShell
-      // The way out and the one way in sit on the same sticky row, justified
-      // apart: adding titles is this page's whole job, so the control follows
-      // the reader down a long shelf rather than scrolling off the top.
-      secondaryRow={
-        <div className="flex items-center justify-between gap-2">
-          <BackLink href="/discover" label="Discover" />
+    <AppShell>
+      <NavToolbar
+        back={{ href: "/discover", label: "Discover" }}
+        right={
           <AddTitlesDialog
             collectionId={collection.id}
             library={library}
-            presentTitleIds={collection.items.map(
-              (item) => item.media_titles.id,
-            )}
+            presentTitleIds={collection.items.map((item) => item.media_titles.id)}
           />
-        </div>
-      }
-    >
+        }
+      />
       <div className="grid gap-6">
         <CollectionHeader
           collection={{

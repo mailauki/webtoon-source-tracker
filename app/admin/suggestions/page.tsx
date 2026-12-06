@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/app-shell";
-import { BackLink } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
 import { getPendingSuggestions } from "@/lib/data/suggestions";
 import { CollectionSuggestionsSection } from "./components/collection-suggestions-section";
 import { TagSuggestionsSection } from "./components/tag-suggestions-section";
@@ -16,7 +16,8 @@ export default async function AdminSuggestionsPage() {
   const { tags, collections } = await getPendingSuggestions();
 
   return (
-    <AppShell secondaryRow={<BackLink href="/admin" label="Admin" />}>
+    <AppShell>
+      <NavToolbar back={{ href: "/admin", label: "Admin" }} />
       <div className="grid gap-8">
         <TagSuggestionsSection tags={tags} />
         <CollectionSuggestionsSection collections={collections} />

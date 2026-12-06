@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ChevronRight, Inbox, Layers, Tags } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink, Group, LargeTitle, rowClass } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
+import { Group, rowClass } from "@/components/grouped-list";
 import { cn } from "@/lib/utils";
 import { getAdminCounts } from "@/lib/data/admin";
 import { countPendingSuggestions } from "@/lib/data/suggestions";
@@ -58,14 +59,12 @@ export default async function AdminPage() {
   ];
 
   return (
-    <AppShell
-      secondaryRow={<BackLink href="/settings" label="Settings" />}
-    >
+    <AppShell>
+      <NavToolbar pageTitle="Admin" back={{ href: "/settings", label: "Settings" }} />
       <div className="mx-auto grid w-full max-w-3xl gap-6">
-        <LargeTitle
-          title="Admin"
-          subtitle="Manage the curated collections and tags every reader sees on Discover."
-        />
+        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
+          Manage the curated collections and tags every reader sees on Discover.
+        </p>
 
         <Group>
           {rows.map(({ href, Icon, title, subtitle, count }) => (

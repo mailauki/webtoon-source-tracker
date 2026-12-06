@@ -26,6 +26,7 @@ import {
 import type { LibraryRow } from "@/lib/data/entries";
 import type { CollectionTarget } from "@/lib/data/collection-items";
 import type { Source } from "@/lib/data/rank-sources";
+import { Block, List } from "konsta/react";
 
 /**
  * Status and source filtering, client-side.
@@ -374,35 +375,36 @@ export function LibraryGrid({
     setSelected(next);
   }
 
+  const cards = ordered.map((entry) => (
+    <EntryCard
+      key={entry.id}
+      entry={entry}
+      layout={layout}
+      catalog={catalog}
+      isPro={isPro}
+      selection={
+        selected
+          ? {
+              checked: selected.has(entry.id),
+              onToggle: () => toggle(entry.id),
+            }
+          : undefined
+      }
+    />
+  ));
+
   return (
     <>
-      <div
-        className={
-          layout === "row"
-            ? // One inset-grouped block: the rows paint only their ground, and
-              // the list supplies the radius and the hairlines between them.
-              "divide-y divide-border overflow-hidden rounded-2xl"
-            : "grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5"
-        }
-      >
-        {ordered.map((entry) => (
-          <EntryCard
-            key={entry.id}
-            entry={entry}
-            layout={layout}
-            catalog={catalog}
-            isPro={isPro}
-            selection={
-              selected
-                ? {
-                    checked: selected.has(entry.id),
-                    onToggle: () => toggle(entry.id),
-                  }
-                : undefined
-            }
-          />
-        ))}
-      </div>
+      {layout === "row" ? (
+        <List strong inset dividers>
+          {cards}
+        </List>
+      ) : (
+        <Block className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
+          {cards}
+        </Block>
+      )}
+
       {selected ? (
         <SelectionBar
           selectable={ordered.map((e) => e.id)}

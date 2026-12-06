@@ -18,7 +18,6 @@ import {
   actionRowClass,
   Group,
   rowClass,
-  textButtonClass,
 } from "@/components/grouped-list";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -33,6 +32,7 @@ import {
   type SourceFlag,
 } from "@/lib/data/bulk-options";
 import type { Source } from "@/lib/data/rank-sources";
+import { Button as KonstaButton, Glass } from "konsta/react";
 
 type Selected = Set<number> | null;
 
@@ -45,14 +45,18 @@ export function SelectToggle({
   setSelected: (value: Selected) => void;
 }) {
   return (
-    <button
-      type="button"
-      className={cn(textButtonClass, "shrink-0 px-2", selected && "font-semibold")}
-      aria-pressed={!!selected}
-      onClick={() => setSelected(selected ? null : new Set())}
-    >
-      Select
-    </button>
+    <Glass className="rounded-full">
+      <KonstaButton
+        rounded
+        clear
+        className="h-10 px-4 text-foreground"
+        type="button"
+        aria-pressed={!!selected}
+        onClick={() => setSelected(selected ? null : new Set())}
+      >
+        Select
+      </KonstaButton>
+    </Glass>
   );
 }
 

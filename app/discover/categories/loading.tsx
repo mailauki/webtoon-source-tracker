@@ -1,12 +1,13 @@
 import { ShellSkeleton } from "@/components/app-shell";
-import { BackLink, HeadingSkeleton } from "@/components/skeletons";
+import NavToolbar from "@/components/nav-toolbar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CategoriesLoading() {
   return (
-    <ShellSkeleton secondaryRow={<BackLink href="/discover" label="Discover" />}>
+    <ShellSkeleton>
+      <NavToolbar pageTitle="Categories" back={{ href: "/discover", label: "Discover" }} />
       <div className="grid gap-6">
-        <HeadingSkeleton title="w-44" line="w-80" />
+        <Skeleton className="h-5 w-80 max-w-full" />
 
         {/* Pills at plausible widths rather than a uniform run: the real set
             depends on what has been tagged, and a ragged row is closer to what

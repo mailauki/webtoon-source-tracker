@@ -1,6 +1,3 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
-
 import { cn } from "@/lib/utils";
 
 /**
@@ -177,18 +174,5 @@ export function LargeTitle({
       ) : null}
       {children}
     </div>
-  );
-}
-
-/** "‹ Library": the tint back link a pushed page carries in its sticky row. */
-export function BackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="inline-flex min-h-11 items-center gap-0.5 rounded-full bg-background/80 pr-3 text-[17px] text-primary backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <ChevronLeft aria-hidden className="size-6" />
-      {label}
-    </Link>
   );
 }

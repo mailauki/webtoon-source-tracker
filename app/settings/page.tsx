@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell";
+import NavToolbar from "@/components/nav-toolbar";
 import {
   getAniListConnection,
   getMalConnection,
@@ -15,15 +16,17 @@ import {
   getRemovalRules,
   getSources,
 } from "@/lib/data/sources";
+import { countUnmatchedToAniList } from "@/lib/data/cross-search";
 import { findDuplicates } from "@/lib/data/duplicates";
 import { getDismissedDuplicates, getLibrary } from "@/lib/data/entries";
 import { getIsPro } from "@/lib/data/pro";
-import { formatLastSynced } from "@/lib/sync/staleness";
+import { formatLastSynced, isStale, nextRefreshDue } from "@/lib/sync/staleness";
 import { AboutSection } from "./components/about-section";
 import { AccountSection } from "./components/account-section";
 import { AppearanceSection } from "./components/appearance-section";
 import { ContentSection } from "./components/content-section";
 import { ErrorBanner } from "./components/error-banner";
+import { LibraryNotices } from "./components/library-notices";
 import { ExclusionRulesSection } from "./components/exclusion-rules-section";
 import { PasswordSection } from "./components/password-section";
 import { SourcesSection } from "./components/sources-section";
@@ -91,6 +94,25 @@ export default async function SettingsPage({
 
   const hasPassword = identities.some((i) => i.provider === "email");
 
+  // Whichever sites are linked, the library is stale when ANY of them is due —
+  // one button refreshes from them all, so it should flag a refresh as due if
+  // there is anything for it to do. The label follows the oldest of the two
+  // for the same reason.
+  const syncedAts = [
+    ...(malLinked ? [connection.last_synced_at] : []),
+    ...(anilistLinked ? [anilist.last_synced_at] : []),
+  ];
+  // Nulls first: a site that has never synced is the oldest thing there is.
+  const oldestSyncedAt = syncedAts.includes(null)
+    ? null
+    : (syncedAts.sort()[0] ?? null);
+  // Only the sites a pull can reach count: one waiting on a reconnect would
+  // otherwise keep the library "due" forever.
+  const refreshDueAt = nextRefreshDue([
+    ...(connection?.status === "active" ? [connection.last_synced_at] : []),
+    ...(anilist?.status === "active" ? [anilist.last_synced_at] : []),
+  ]);
+
   const malStatus = malLinked
     ? `Connected as ${connection.mal_username}`
     : "Not connected";
@@ -102,9 +124,18 @@ export default async function SettingsPage({
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-3xl">
-        <h1 className="px-4 text-[34px] font-bold leading-[41px]">Settings</h1>
+      <NavToolbar pageTitle="Settings" />
+      <div className="relative mx-auto w-full max-w-3xl">
         <ErrorBanner error={error} />
+        <div className="grid gap-2 px-4">
+          <LibraryNotices
+            malExpired={connection?.status === "needs_reauth"}
+            anilistActive={anilist?.status === "active"}
+            // Refresh only pulls, so titles never matched to AniList stay off
+            // it until they are copied there; this says so.
+            unpushedToAniList={anilistLinked ? countUnmatchedToAniList(library) : 0}
+          />
+        </div>
         <AccountSection
           displayName={profile?.display_name ?? null}
           identities={identities}
@@ -128,6 +159,16 @@ export default async function SettingsPage({
               : null
           }
           duplicateCount={malLinked && anilistLinked ? duplicates.length : null}
+          refresh={
+            malLinked || anilistLinked
+              ? {
+                  count: library.length,
+                  lastSyncedLabel: formatLastSynced(oldestSyncedAt),
+                  stale: syncedAts.some((at) => isStale(at)),
+                  dueAt: refreshDueAt,
+                }
+              : null
+          }
         />
         <SourcesSection
           sources={customSources}

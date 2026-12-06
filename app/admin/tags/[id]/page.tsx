@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
-import { BackLink } from "@/components/grouped-list";
+import NavToolbar from "@/components/nav-toolbar";
 import { TagForm } from "../components/tag-form";
 import { TagTitlePicker } from "./components/tag-title-picker";
 import { TaggedTitleList } from "./components/tagged-title-list";
@@ -52,13 +52,8 @@ export default async function AdminTagPage({
   if (!tag) notFound();
 
   return (
-    <AppShell
-      secondaryRow={
-        <div className="flex items-center justify-between gap-2">
-          <BackLink href="/admin/tags" label="Tags" />
-        </div>
-      }
-    >
+    <AppShell>
+      <NavToolbar back={{ href: "/admin/tags", label: "Tags" }} />
     <div className="grid gap-6">
       <div className="grid gap-1 px-1">
         <div className="flex flex-wrap items-center gap-2">

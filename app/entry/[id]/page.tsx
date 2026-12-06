@@ -1,9 +1,8 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import NavToolbar from "@/components/nav-toolbar";
 import { EntryAuthorWorks } from "./components/entry-author-works";
 import { EntryCollections } from "./components/entry-collections";
 import { EntryHeader } from "./components/entry-header";
@@ -98,23 +97,12 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
   ]);
 
   return (
-    <AppShell
-      // Sticky under the header, like the library's status chips: the way back
-      // stays one tap away however far down the page the reader is. The row
-      // paints nothing of its own; the ghost button picks up its translucent,
-      // blurred ground from the chrome it sits in, rather than sitting flat
-      // over the content scrolling beneath it.
-      secondaryRow={
-        <Link
-          href="/library"
-          className="inline-flex min-h-11 items-center gap-0.5 rounded-full bg-background/80 pr-3 text-[17px] text-primary backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ChevronLeft aria-hidden className="size-6" />
-          Library
-        </Link>
-      }
-    >
-      <div className="mx-auto grid w-full max-w-3xl gap-6">
+    <AppShell>
+      <NavToolbar
+				pageTitle={displayTitle(entry.media_titles)}
+				back={{ href: "/library", label: "Library" }}
+			/>
+      <div className="relative mx-auto grid w-full max-w-3xl gap-6">
         <EntryHeader
           entry={entry}
           formatTag={formatTagFor(title, tags)}

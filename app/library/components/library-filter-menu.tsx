@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import { Switch, textButtonClass } from "@/components/grouped-list";
 import { useLibraryFilters } from "./library-grid";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +20,7 @@ import {
 } from "@/lib/data/library-prefs";
 import { genresOf, resolveOfficial, selectCandidates } from "@/lib/data/pick-random";
 import { cn } from "@/lib/utils";
-import { Segmented, SegmentedButton } from "konsta/react";
+import { Button, Glass, Segmented, SegmentedButton } from "konsta/react";
 
 export type FilterChip = { value: string; label: string; count?: number };
 
@@ -219,27 +218,27 @@ export function LibraryFilterMenu({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="secondary"
-          className={cn(
-            "h-11 gap-2 rounded-[10px] px-4 text-[17px] font-normal",
-            anyActive && "bg-primary text-primary-foreground hover:bg-primary/90",
-          )}
-          disabled={pending}
-          aria-label={`Filters: ${activeStatus.label}${
-            extras ? `, ${extras} more active` : ""
-          }`}
-        >
-          <SlidersHorizontal aria-hidden className="size-5" />
-          <span className="max-sm:sr-only">{activeStatus.label}</span>
-          {extras ? (
-            <span className="rounded-full bg-background/25 px-1.5 text-[13px] font-semibold tabular-nums">
-              {extras}
-            </span>
-          ) : null}
-        </Button>
-      </DialogTrigger>
+      <Glass className="rounded-full">
+        <DialogTrigger asChild>
+          <Button
+            rounded
+            clear
+            className="h-10 gap-2 px-4 text-foreground"
+            disabled={pending}
+            aria-label={`Filters: ${activeStatus.label}${
+              extras ? `, ${extras} more active` : ""
+            }`}
+          >
+            <SlidersHorizontal aria-hidden className="size-5" />
+            <span className="max-sm:sr-only">{activeStatus.label}</span>
+            {extras ? (
+              <span className="rounded-full bg-background/25 px-1.5 text-[13px] font-semibold tabular-nums">
+                {extras}
+              </span>
+            ) : null}
+          </Button>
+        </DialogTrigger>
+      </Glass>
 
       <DialogContent
         showCloseButton={false}
