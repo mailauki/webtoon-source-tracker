@@ -7,8 +7,13 @@ type Call = {
   filters: [string, string, unknown][];
 };
 
-const { calls, createClient, failNext } = vi.hoisted(() => {
+const { calls, createClient, failNext, sourceRow } = vi.hoisted(() => {
   const calls: Call[] = [];
+  // What a read of `sources` answers: a catalog site unless a test says not.
+  const sourceRow: { owner_id: string | null; slug: string | null } = {
+    owner_id: null,
+    slug: "tapas",
+  };
   // The error the next write resolves with; every other query resolves clean.
   const failNext: { error: { code: string; message: string } | null } = { error: null };
   const getClaims = async (token: string) =>
@@ -39,6 +44,12 @@ const { calls, createClient, failNext } = vi.hoisted(() => {
         call.filters.push(["eq", column, value]);
         return chain;
       },
+      select() {
+        return chain;
+      },
+      maybeSingle() {
+        return Promise.resolve({ data: { ...sourceRow }, error: null });
+      },
       neq(column: string, value: unknown) {
         call.filters.push(["neq", column, value]);
         return chain;
@@ -52,7 +63,7 @@ const { calls, createClient, failNext } = vi.hoisted(() => {
     return chain;
   }
 
-  return { calls, failNext, createClient: vi.fn(() => ({ from, auth: { getClaims } })) };
+  return { calls, failNext, sourceRow, createClient: vi.fn(() => ({ from, auth: { getClaims } })) };
 });
 
 vi.mock("@supabase/supabase-js", () => ({ createClient }));
@@ -78,6 +89,22 @@ describe("iOS source endpoints", () => {
   beforeEach(() => {
     calls.length = 0;
     failNext.error = null;
+    Object.assign(sourceRow, { owner_id: null, slug: "tapas" });
+  });
+
+  it("default official from the source when the body does not say", async () => {
+    await POST(request("POST", { sourceId: 3 }), entry("7"));
+    expect(calls[0].values).toMatchObject({ is_official: true });
+
+    calls.length = 0;
+    Object.assign(sourceRow, { owner_id: "user-1", slug: null });
+    await POST(request("POST", { sourceId: 4 }), entry("7"));
+    expect(calls[0].values).toMatchObject({ is_official: false });
+
+    // Said outright, it stands.
+    calls.length = 0;
+    await POST(request("POST", { sourceId: 4, isOfficial: true }), entry("7"));
+    expect(calls[0].values).toMatchObject({ is_official: true });
   });
 
   it("answer 402 with the Pro message when the database refuses owned chapters", async () => {

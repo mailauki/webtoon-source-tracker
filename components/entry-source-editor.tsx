@@ -32,6 +32,7 @@ import { SourceFields, type EntrySource } from "@/components/source-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { officialByDefault } from "@/lib/data/source-links";
 import {
   countChapters,
   formatRanges,
@@ -521,6 +522,10 @@ function AddSourceForm({
         </div>
 
         <SourceFields
+          officialDefault={(() => {
+            const picked = available.find((s) => String(s.id) === selected);
+            return picked ? officialByDefault(picked) : true;
+          })()}
           total={total}
           suggestedUrl={selected ? anilistLinks[Number(selected)] : null}
           isPro={isPro}

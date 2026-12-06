@@ -31,7 +31,8 @@ export function sourceColumnsFrom(formData: FormData): SourceColumns | null {
     const value = formData.get(name);
     return typeof value === "string" ? value.trim() : "";
   };
-  const flag = (name: string) => formData.get(name) === "on";
+  // getAll: a form sends "off" ahead of a checkbox, so it says when unticked.
+  const flag = (name: string) => formData.getAll(name).includes("on");
 
   const owned = parseRanges(text("chapters_owned"));
   if (!owned.ok) return null;

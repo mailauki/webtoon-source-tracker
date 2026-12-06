@@ -32,7 +32,11 @@ function readFields(formData: FormData) {
     chaptersOwned: formData.get("chapters_owned") ?? "",
     notes: formData.get("notes") ?? "",
     isPrimary: formData.get("is_primary") === "on",
-    isOfficial: formData.get("is_official") === "on",
+    // Absent means unsaid, and the source's own default applies (see
+    // insertEntrySource). A form says, by sending "off" before its checkbox.
+    isOfficial: formData.has("is_official")
+      ? formData.getAll("is_official").includes("on")
+      : undefined,
     isPaid: formData.get("is_paid") === "on",
     isHiatus: formData.get("is_hiatus") === "on",
     isOwned: formData.get("is_owned") === "on",

@@ -37,6 +37,18 @@ export function primarySource<T extends { id: number; is_primary: boolean }>(
 }
 
 /**
+ * Whether a source starts out marked official when it is added without saying.
+ * A catalog site is; a reader's own custom source, and the catalog's "Other"
+ * catch-all, are not.
+ */
+export function officialByDefault(source: {
+  owner_id: string | null;
+  slug: string | null;
+}): boolean {
+  return source.owner_id === null && source.slug !== "other";
+}
+
+/**
  * The attached sources that can actually be opened.
  *
  * Quick-add attaches a source with no URL, so an attachment is not a link.

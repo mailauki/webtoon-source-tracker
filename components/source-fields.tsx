@@ -47,11 +47,14 @@ export type EntrySource = {
  */
 export function SourceFields({
   source,
+  officialDefault = true,
   total = null,
   suggestedUrl = null,
   isPro,
 }: {
   source?: EntrySource;
+  /** Whether Official starts ticked for a new source — see officialByDefault. */
+  officialDefault?: boolean;
   /**
    * AniList's link for the chosen source, offered under the URL field. Filled
    * in on a tap, never automatically: the field may already hold the link
@@ -318,10 +321,14 @@ export function SourceFields({
           Primary source
         </label>
         <label className="flex items-center gap-2">
+          {/* Sent unticked too, so the server reads a choice, not silence. */}
+          <input type="hidden" name="is_official" value="off" />
           <input
+            // Keyed so a new pick of source resets the tick to its default.
+            key={String(officialDefault)}
             type="checkbox"
             name="is_official"
-            defaultChecked={source?.is_official ?? true}
+            defaultChecked={source?.is_official ?? officialDefault}
             className="size-4 accent-[var(--brand)]"
           />
           Official

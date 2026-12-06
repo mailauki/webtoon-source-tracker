@@ -101,3 +101,17 @@ describe("applySourceChange", () => {
     expect(second.map((r) => r.is_primary)).toEqual([true, false]);
   });
 });
+
+describe("sourceColumnsFrom: the official checkbox", () => {
+  // The form sends "off" ahead of the checkbox, so a tick arrives as both.
+  it("reads a tick behind the hidden off as ticked", () => {
+    const ticked = new FormData();
+    ticked.append("is_official", "off");
+    ticked.append("is_official", "on");
+    expect(sourceColumnsFrom(ticked)?.is_official).toBe(true);
+
+    const unticked = new FormData();
+    unticked.append("is_official", "off");
+    expect(sourceColumnsFrom(unticked)?.is_official).toBe(false);
+  });
+});

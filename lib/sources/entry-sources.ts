@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { canonicalUrl } from "@/lib/data/canonical-url";
 import { parseRanges, toMultirange } from "@/lib/data/chapter-ranges";
+import { officialByDefault } from "@/lib/data/source-links";
 import { isProRequired, PRO_MESSAGES } from "@/lib/pro";
 import type { Database } from "@/lib/supabase/types";
 
@@ -131,6 +132,16 @@ export async function insertEntrySource(
   supabase: UserClient,
   input: z.infer<typeof addSchema>,
 ): Promise<EntrySourceState> {
+  // Unsaid: a catalog site is official, a custom source is not.
+  if (input.isOfficial === undefined) {
+    const { data: source } = await supabase
+      .from("sources")
+      .select("owner_id, slug")
+      .eq("id", input.sourceId)
+      .maybeSingle();
+    if (source) input = { ...input, isOfficial: officialByDefault(source) };
+  }
+
   const built = toColumns(input);
   if ("error" in built) return { error: built.error };
 
