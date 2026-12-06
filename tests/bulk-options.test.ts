@@ -43,3 +43,23 @@ it("narrows nothing when a pick is unknown", () => {
   expect(o.heldSources).toHaveLength(3);
   expect(o.flagChoices(1).isOfficial).toEqual({ yes: true, no: true });
 });
+
+it("offers no 'not primary' for a source that is a title's only one", () => {
+  const sole = (titleId: number) => ({
+    ...pick(titleId, [1]),
+    sources: [{ id: 1, ...flags, isPrimary: true }],
+  });
+  expect(bulkOptions([sole(100), sole(200)], STATUSES, SOURCES, []).flagChoices(1).isPrimary)
+    .toEqual({ yes: false, no: false });
+
+  // One pick has a second source, so it can stop being primary there.
+  const two: PickFacts = {
+    ...pick(300, [1, 2]),
+    sources: [
+      { id: 1, ...flags, isPrimary: true },
+      { id: 2, ...flags },
+    ],
+  };
+  expect(bulkOptions([sole(100), two], STATUSES, SOURCES, []).flagChoices(1).isPrimary.no)
+    .toBe(true);
+});

@@ -61,8 +61,9 @@ export function bulkOptions(
       (c) => !every((p) => c.titleIds.includes(p.titleId)),
     ),
     flagChoices: (sourceId) => {
-      const rows = known.flatMap((p) => has(p, sourceId) ?? []);
-      return Object.fromEntries(
+      const holders = known.filter((p) => has(p, sourceId));
+      const rows = holders.map((p) => has(p, sourceId)!);
+      const choices = Object.fromEntries(
         SOURCE_FLAGS.map((flag) => [
           flag,
           {
@@ -71,6 +72,12 @@ export function bulkOptions(
           },
         ]),
       ) as Record<SourceFlag, { yes: boolean; no: boolean }>;
+      // A title's only source stays its primary, so "No" needs a pick with
+      // more than one source that has this one as primary.
+      choices.isPrimary.no = !all || holders.some(
+        (p) => p.sources.length > 1 && has(p, sourceId)!.isPrimary,
+      );
+      return choices;
     },
   };
 }

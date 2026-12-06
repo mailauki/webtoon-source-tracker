@@ -107,6 +107,22 @@ export async function bulkEdit(
     for (const row of data ?? []) rowOf.set(row.entry_id, row.id);
   }
 
+  // A title's only source is its primary (see the entry page's locked box),
+  // so "not primary" passes over the titles with one source.
+  const soleSource = new Set<number>();
+  if (parsed.op.kind === "sourceFlags" && parsed.op.flags.isPrimary === false) {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("entry_sources")
+      .select("entry_id")
+      .in("entry_id", parsed.entryIds);
+    const count = new Map<number, number>();
+    for (const row of data ?? []) {
+      count.set(row.entry_id, (count.get(row.entry_id) ?? 0) + 1);
+    }
+    for (const [entryId, n] of count) if (n === 1) soleSource.add(entryId);
+  }
+
   // Collections hold catalog titles, not entries: map each entry to its
   // title, and count a title already in the collection as applied.
   const titleOf = new Map<number, number>();
@@ -180,15 +196,18 @@ export async function bulkEdit(
       case "sourceFlags": {
         const id = rowOf.get(entryId);
         if (id === undefined) break;
+        let flags = parsed.op.kind === "sourceFlags" ? parsed.op.flags : {};
+        if (soleSource.has(entryId)) {
+          flags = { ...flags };
+          delete flags.isPrimary;
+          // Primary was the only change asked: satisfied as it stands.
+          if (Object.keys(flags).length === 0) break;
+        }
         const supabase = await createClient();
         const out =
           parsed.op.kind === "removeSource"
             ? await deleteEntrySource(supabase, { id, entryId })
-            : await setEntrySourceFlags(supabase, {
-                id,
-                entryId,
-                flags: parsed.op.flags,
-              });
+            : await setEntrySourceFlags(supabase, { id, entryId, flags });
         error = out?.error;
         break;
       }
