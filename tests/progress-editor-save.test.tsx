@@ -9,7 +9,7 @@ const { updateProgress } = vi.hoisted(() => ({
 }));
 vi.mock("@/app/actions/progress", () => ({ updateProgress }));
 
-import { ProgressEditor } from "@/components/progress-editor";
+import { ProgressEditor } from "@/app/entry/[id]/components/progress-editor";
 import type { EntryDetail } from "@/lib/data/entries";
 
 afterEach(() => {

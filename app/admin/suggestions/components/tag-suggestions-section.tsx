@@ -1,4 +1,4 @@
-import { SuggestionReview } from "@/components/admin/suggestion-review";
+import { SuggestionReview } from "./suggestion-review";
 import { displayTitle } from "@/lib/data/display-title";
 import type { getPendingSuggestions } from "@/lib/data/suggestions";
 import { Empty } from "./empty";

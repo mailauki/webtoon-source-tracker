@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import {
   useSearchFilters,
   useSearchQuery,
-} from "@/components/search/search-filters";
+} from "./search-filters";
 
 /**
  * What the page says before anything has been typed.

@@ -3,7 +3,7 @@
 import type { UserIdentity } from "@supabase/supabase-js";
 import { List, ListItem } from "konsta/react";
 
-import { LinkedLogins } from "@/components/settings/linked-logins";
+import { LinkedLogins } from "./linked-logins";
 import { Section, nextLink } from "./section";
 
 export function AccountSection({

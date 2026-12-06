@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
 import { BackLink } from "@/components/grouped-list";
-import { CuratedItemList } from "@/components/admin/curated-item-list";
-import { CuratedTitlePicker } from "@/components/admin/curated-title-picker";
+import { CuratedItemList } from "./components/curated-item-list";
+import { CuratedTitlePicker } from "./components/curated-title-picker";
 import { Badge } from "@/components/ui/badge";
 import {
   getCuratedCollectionForAdmin,

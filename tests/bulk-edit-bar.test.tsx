@@ -30,7 +30,7 @@ import {
   LibraryFilters,
   LibraryGrid,
   SelectToggle,
-} from "@/components/library-grid";
+} from "@/app/library/components/library-grid";
 import { DEFAULT_SORT } from "@/lib/data/library-prefs";
 import type { LibraryRow } from "@/lib/data/entries";
 import type { Source } from "@/lib/data/rank-sources";

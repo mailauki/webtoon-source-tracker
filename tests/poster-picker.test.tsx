@@ -10,7 +10,7 @@ vi.mock("sonner", () => ({
 }));
 
 import { setEntryCover } from "@/app/actions/entry-cover";
-import { PosterPicker } from "@/components/poster-picker";
+import { PosterPicker } from "@/app/entry/[id]/components/poster-picker";
 import { posterOptions } from "@/lib/data/entry-cover";
 
 const CATALOG = "https://cdn.myanimelist.net/a.jpg";

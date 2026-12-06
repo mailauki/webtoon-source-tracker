@@ -58,12 +58,12 @@ vi.mock("next/image", () => ({
   },
 }));
 
-import { CatalogResults } from "@/components/search/catalog-results";
-import { LibraryResults } from "@/components/search/library-results";
-import { SearchField } from "@/components/search/search-field";
-import { SearchFilters } from "@/components/search/search-filters";
-import { SearchPrompt } from "@/components/search/search-prompt";
-import { SearchSwitches } from "@/components/search/search-switches";
+import { CatalogResults } from "@/app/search/components/catalog-results";
+import { LibraryResults } from "@/app/search/components/library-results";
+import { SearchField } from "@/app/search/components/search-field";
+import { SearchFilters } from "@/app/search/components/search-filters";
+import { SearchPrompt } from "@/app/search/components/search-prompt";
+import { SearchSwitches } from "@/app/search/components/search-switches";
 import type { MediaKind } from "@/lib/data/search";
 import type { LibraryRow } from "@/lib/data/entries";
 

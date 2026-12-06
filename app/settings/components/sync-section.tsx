@@ -3,8 +3,8 @@
 import NextLink from "next/link";
 import { List, ListItem } from "konsta/react";
 
-import { AniListDisconnect } from "@/components/settings/anilist-disconnect";
-import { MalDisconnect } from "@/components/settings/mal-disconnect";
+import { AniListDisconnect } from "./anilist-disconnect";
+import { MalDisconnect } from "./mal-disconnect";
 import { textButtonClass } from "@/components/grouped-list";
 import { ProTeaser } from "@/components/pro-teaser";
 import { cn } from "@/lib/utils";

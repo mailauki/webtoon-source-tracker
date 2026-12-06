@@ -11,7 +11,7 @@ Anchored `TODO(id)` comments in the code point back to these sections.
 
 **Where:** `app/actions/auth.ts` (`signInWithProvider`),
 `app/actions/identities.ts` (`linkProvider`),
-`components/settings/linked-logins.tsx` (`LINKABLE`, `PROVIDER_LABELS`)
+`app/settings/components/linked-logins.tsx` (`LINKABLE`, `PROVIDER_LABELS`)
 
 Deferred from the original plan for reasons that still hold:
 
@@ -55,7 +55,7 @@ Revisit only if MAL ships real OIDC discovery.
 
 ### `TODO(confirm-destructive)` — no confirmation before deleting a source
 
-**Where:** `components/entry-source-editor.tsx`
+**Where:** `app/entry/[id]/components/entry-source-editor.tsx`
 
 Clicking the trash icon deletes immediately, with no undo. The URL, per-source
 progress, and notes are hand-entered and **unrecoverable** — the only data in
@@ -169,7 +169,7 @@ removal, then waiting for a sync to notice.
   for one, because here the user can be deliberately wrong.
 - **Two removals, and they must not sit next to each other unmarked.**
   "Remove from my library" deletes the row. "Dropped" is a `list_status` the
-  progress editor already offers (`STATUSES` in `components/progress-editor.tsx`)
+  progress editor already offers (`STATUSES` in `app/entry/[id]/components/progress-editor.tsx`)
   and keeps everything. They read almost identically as menu items and differ
   by an irreversible cascade, so the destructive one needs to look destructive
   wherever the two end up together.
@@ -179,7 +179,7 @@ page needs it too — that is where someone lands once they have decided.
 
 ### `TODO(bulk-edit)` — multi-select on the shelf
 
-**Where:** `components/library-grid.tsx` (selection belongs beside the
+**Where:** `app/library/components/library-grid.tsx` (selection belongs beside the
 filters), `components/entry-card.tsx`, `app/actions/progress.ts`
 
 Every action in the app is per title. Marking a finished series read, filing
@@ -189,7 +189,7 @@ knows how to show exactly the set someone wants to act on, because the chips
 just narrowed it to them.
 
 - **The closest existing surface is not actually a multi-select.**
-  `components/collections/add-titles-dialog.tsx` looks like one — a filterable
+  `app/discover/collections/[id]/components/add-titles-dialog.tsx` looks like one — a filterable
   list of library rows with a per-row state — but each row is its own form that
   commits on click, and its `added` Set records what has already been written
   rather than what is chosen. Worth reading for the list and the browser-side

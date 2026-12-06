@@ -1,6 +1,6 @@
 'use client'
 
-import { PasswordReset } from "@/components/settings/password-reset";
+import { PasswordReset } from "./password-reset";
 import { Section } from "./section";
 
 export function PasswordSection({ hasPassword }: { hasPassword: boolean }) {

@@ -21,8 +21,8 @@ vi.mock("@/components/entry-card", () => ({
   ),
 }));
 
-import { LibraryFilters, LibraryGrid } from "@/components/library-grid";
-import { LibraryFilterMenu } from "@/components/library-filter-menu";
+import { LibraryFilters, LibraryGrid } from "@/app/library/components/library-grid";
+import { LibraryFilterMenu } from "@/app/library/components/library-filter-menu";
 import { DEFAULT_SORT, type Sort } from "@/lib/data/library-prefs";
 import type { LibraryRow } from "@/lib/data/entries";
 

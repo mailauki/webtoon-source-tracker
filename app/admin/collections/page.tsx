@@ -1,8 +1,8 @@
 
 import { AppShell } from "@/components/app-shell";
 import { BackLink } from "@/components/grouped-list";
-import { CuratedCollectionList } from "@/components/admin/curated-collection-list";
-import { NewCollectionButton } from "@/components/admin/new-collection-button";
+import { CuratedCollectionList } from "./components/curated-collection-list";
+import { NewCollectionButton } from "./components/new-collection-button";
 import { getAllCuratedCollections } from "@/lib/data/admin";
 
 export const metadata = { title: "Collections · Admin" };

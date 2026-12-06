@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
 import { BackLink } from "@/components/grouped-list";
-import { CollectionFilters } from "@/components/collection-filters";
+import { CollectionFilters } from "../components/collection-filters";
 import { verifySession } from "@/lib/auth/dal";
 import { getCollectionTargets, getCuratedCollection } from "@/lib/data/collections";
 import { getIsPro } from "@/lib/data/pro";

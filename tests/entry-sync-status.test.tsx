@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { EntrySyncStatus } from "@/components/entry-sync-status";
+import { EntrySyncStatus } from "@/app/entry/[id]/components/entry-sync-status";
 
 /**
  * What the entry page says about where a title is tracked.

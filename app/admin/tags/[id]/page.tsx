@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
 import { BackLink } from "@/components/grouped-list";
-import { TagForm } from "@/components/admin/tag-form";
-import { TagTitlePicker } from "@/components/admin/tag-title-picker";
-import { TaggedTitleList } from "@/components/admin/tagged-title-list";
+import { TagForm } from "../components/tag-form";
+import { TagTitlePicker } from "./components/tag-title-picker";
+import { TaggedTitleList } from "./components/tagged-title-list";
 import { Badge } from "@/components/ui/badge";
 import {
   getTagForAdmin,

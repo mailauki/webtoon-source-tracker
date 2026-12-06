@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
-import { LibraryFilters, LibraryGrid } from "@/components/library-grid";
+import { LibraryFilters, LibraryGrid } from "./components/library-grid";
 import { Button } from "@/components/ui/button";
 import {
   getLibraryPrefs,

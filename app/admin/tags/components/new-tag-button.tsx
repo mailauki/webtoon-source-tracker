@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 
-import { TagForm } from "@/components/admin/tag-form";
+import { TagForm } from "./tag-form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

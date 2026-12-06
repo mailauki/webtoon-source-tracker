@@ -11,7 +11,7 @@ const { refresh, toast } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("sonner", () => ({ toast }));
 
-import { AccountSync } from "@/components/settings/account-sync";
+import { AccountSync } from "@/app/settings/copy-between-sites/components/account-sync";
 import { readSyncEvents } from "@/lib/sync/read-sync-events";
 
 const DONE: AccountSyncEvent = {

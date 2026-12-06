@@ -2,8 +2,8 @@
 
 import { Block, List } from "konsta/react";
 
-import { AgeRangeForm } from "@/components/settings/age-range-form";
-import { MatureContent } from "@/components/settings/mature-content";
+import { AgeRangeForm } from "./age-range-form";
+import { MatureContent } from "./mature-content";
 import { Section } from "./section";
 
 export function ContentSection({

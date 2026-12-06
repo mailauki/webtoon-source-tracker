@@ -19,7 +19,7 @@ vi.mock("@/app/actions/custom-sources", () => ({
   createCustomSource: vi.fn(async () => ({ message: "Source created." })),
 }));
 
-import { EntrySourceEditor } from "@/components/entry-source-editor";
+import { EntrySourceEditor } from "@/app/entry/[id]/components/entry-source-editor";
 import type { EntrySource } from "@/components/source-fields";
 import type { Source } from "@/lib/data/rank-sources";
 

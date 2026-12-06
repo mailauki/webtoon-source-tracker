@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import { EntryCard } from "@/components/entry-card";
 import { Button } from "@/components/ui/button";
-import { useSearchFilters } from "@/components/search/search-filters";
+import { useSearchFilters } from "./search-filters";
 import type { Source } from "@/lib/data/rank-sources";
 import { matchesMediaKind, titleMatchScore } from "@/lib/data/search";
 import type { LibraryRow } from "@/lib/data/entries";

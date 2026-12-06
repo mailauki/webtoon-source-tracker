@@ -2,12 +2,12 @@ import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
 import { LargeTitle } from "@/components/grouped-list";
-import { CatalogResults } from "@/components/search/catalog-results";
-import { LibraryResults } from "@/components/search/library-results";
-import { SearchField } from "@/components/search/search-field";
-import { SearchFilters } from "@/components/search/search-filters";
-import { SearchPrompt } from "@/components/search/search-prompt";
-import { SearchSwitches } from "@/components/search/search-switches";
+import { CatalogResults } from "./components/catalog-results";
+import { LibraryResults } from "./components/library-results";
+import { SearchField } from "./components/search-field";
+import { SearchFilters } from "./components/search-filters";
+import { SearchPrompt } from "./components/search-prompt";
+import { SearchSwitches } from "./components/search-switches";
 import {
   getAniListConnection,
   getLibraryPrefs,
@@ -44,7 +44,7 @@ export const metadata = { title: "Search" };
  * This page takes no search params. The term is client state and never reaches
  * the URL: writing `?q=` per settled keystroke re-rendered the page under a
  * focused input, which on a phone closes the keyboard mid-word. See
- * components/search/search-filters.tsx.
+ * app/search/components/search-filters.tsx.
  */
 export default async function SearchPage() {
   await verifySession();

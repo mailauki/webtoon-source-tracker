@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
 import { CoverImage } from "@/components/cover-image";
-import { MarkReadButton } from "@/components/mark-read-button";
+import { MarkReadButton } from "./mark-read-button";
 import {
   HiatusBadge,
   NoSourceBadge,

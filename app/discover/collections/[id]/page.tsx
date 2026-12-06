@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
 import { BackLink } from "@/components/grouped-list";
-import { CollectionFilters } from "@/components/collection-filters";
-import { AddTitlesDialog } from "@/components/collections/add-titles-dialog";
-import { CollectionHeader } from "@/components/collections/collection-header";
+import { CollectionFilters } from "../../components/collection-filters";
+import { AddTitlesDialog } from "./components/add-titles-dialog";
+import { CollectionHeader } from "./components/collection-header";
 import { verifySession } from "@/lib/auth/dal";
 import {
   getCollectionTargets,

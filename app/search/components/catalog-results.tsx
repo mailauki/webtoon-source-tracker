@@ -11,7 +11,7 @@ import {
 } from "@/app/actions/add-anilist-entry";
 import { addEntry, type AddEntryState } from "@/app/actions/add-entry";
 import { CoverImage } from "@/components/cover-image";
-import { useSearchFilters } from "@/components/search/search-filters";
+import { useSearchFilters } from "./search-filters";
 import { Button } from "@/components/ui/button";
 import type { MergedResult } from "@/lib/data/cross-search";
 import { MIN_QUERY_LENGTH, type MediaKind } from "@/lib/data/search";

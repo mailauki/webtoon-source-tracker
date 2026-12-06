@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 
-import { CopyButton } from "@/components/copy-button";
+import { CopyButton } from "./copy-button";
 import { DismissDuplicateButton } from "@/components/dismiss-duplicate-button";
 import { MergeDuplicateButton } from "@/components/merge-duplicate-button";
 import { Button } from "@/components/ui/button";

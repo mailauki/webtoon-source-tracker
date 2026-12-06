@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from "react";
 
-import { RemovalRules } from "@/components/settings/removal-rules";
+import { RemovalRules } from "./removal-rules";
 import { Section } from "./section";
 
 export function ExclusionRulesSection(props: ComponentProps<typeof RemovalRules>) {

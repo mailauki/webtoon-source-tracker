@@ -29,7 +29,7 @@ import type { Database } from "@/lib/supabase/types";
  *
  * Nothing is filtered here — not status, not source, not the search term.
  * Every field those narrow on already rides along on these rows, so the chips
- * apply in the browser (see components/library-grid.tsx) and the search page
+ * apply in the browser (see app/library/components/library-grid.tsx) and the search page
  * matches titles the same way (see lib/data/search.ts); re-querying for either
  * would be a round-trip for data we already sent. Sorting works the same way:
  * the `order` below is only the order rows arrive in, and the client re-sorts
