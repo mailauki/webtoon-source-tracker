@@ -1,6 +1,6 @@
 'use client'
 
-import { Block, List } from "konsta/react";
+import { List } from "konsta/react";
 
 import { AgeRangeForm } from "./age-range-form";
 import { MatureContent } from "./mature-content";
