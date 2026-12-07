@@ -1,12 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Loader2 } from "lucide-react";
 
 import { saveLibraryPrefs } from "@/app/actions/library-prefs";
 import { ListItem, Toggle } from "konsta/react";
-
-import { Switch } from "@/components/grouped-list";
 
 /**
  * The include/exclude switch for adult titles.
@@ -79,7 +76,7 @@ export function MatureContent({
 				<Toggle
 						aria-label="Hide adult titles"
 						checked={effectivelyHidden}
-						disabled={locked}
+						disabled={locked || pending}
 						onChange={toggle}
 				/>
       }
