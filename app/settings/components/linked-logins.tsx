@@ -8,7 +8,7 @@ import {
   unlinkProvider,
   type IdentityState,
 } from "@/app/actions/identities";
-import { BlockFooter, List, ListButton, ListItem } from "konsta/react";
+import { BlockFooter, Button, List, ListButton, ListItem } from "konsta/react";
 
 import { textButtonClass } from "@/components/grouped-list";
 import { cn } from "@/lib/utils";
@@ -45,27 +45,26 @@ export function LinkedLogins({ identities }: { identities: UserIdentity[] }) {
           <ListItem
             key={identity.identity_id}
             title={PROVIDER_LABELS[identity.provider] ?? identity.provider}
+						subtitle={isLastIdentity
+                    ? "This is your only way to sign in. Add another login first."
+                    : undefined}
             footer={
               identity.identity_data?.email
                 ? (identity.identity_data.email as string)
                 : undefined
             }
             after={
-              <button
+              <Button
+								clear
                 type="submit"
                 form="unlink-identity"
                 name="identity_id"
                 value={identity.identity_id}
                 className={cn(textButtonClass, "text-destructive")}
                 disabled={isLastIdentity}
-                title={
-                  isLastIdentity
-                    ? "This is your only way to sign in. Add another login first."
-                    : undefined
-                }
               >
                 Remove
-              </button>
+              </Button>
             }
           />
         ))}

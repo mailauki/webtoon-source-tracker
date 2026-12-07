@@ -15,26 +15,34 @@ import { Compass, LibraryBig, Search, Settings } from "lucide-react";
 /**
  * The app's four tabs. `also` lists the pages pushed from a tab, which keep
  * it selected the way a navigation stack does on iOS: an entry is opened from
- * the library, and admin from settings.
+ * the library, and admin and Pro from settings.
  *
  * Search is last: the phone bar floats it on its own, beside the others.
  */
 const TABS = [
   { href: "/library", label: "Library", Icon: LibraryBig, also: ["/entry"] },
   { href: "/discover", label: "Discover", Icon: Compass, also: [] },
-  { href: "/settings", label: "Settings", Icon: Settings, also: ["/admin"] },
+  { href: "/settings", label: "Settings", Icon: Settings, also: ["/admin", "/pro"] },
   { href: "/search", label: "Search", Icon: Search, also: [] },
 ] as const;
 const BAR_TABS = TABS.slice(0, -1);
 const SEARCH_TAB = TABS[TABS.length - 1];
 
 function isActive(pathname: string, tab: (typeof TABS)[number]) {
-  return [tab.href, ...tab.also].some((prefix) => pathname.startsWith(prefix));
+  // Whole segments only: "/library" and "/library/x" match, "/libraryx" does not.
+  return [tab.href, ...tab.also].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 }
 
 /** The bottom tab bar, for phones, with search as a separate round button. */
 export function TabNav() {
   const pathname = usePathname();
+  // On a Search page only the round button is selected. With no bar tab
+  // active, Konsta parks its glass highlight at index -1, just left of the
+  // first tab, so hide it (the pane's only <span> child) rather than let it
+  // fall back onto a tab.
+  const barHasActive = BAR_TABS.some((tab) => isActive(pathname, tab));
 
   return (
     <>
@@ -44,7 +52,7 @@ export function TabNav() {
         className="md:hidden"
         style={{ position: "fixed", bottom: 0, left: 0, right: 0 }}
       >
-        <ToolbarPane className="mr-30">
+        <ToolbarPane className={barHasActive ? "mr-30" : "mr-30 [&>span]:hidden"}>
           {BAR_TABS.map((tab) => (
             <TabbarLink
               key={tab.href}
@@ -83,10 +91,11 @@ export function HeaderTabs() {
   const router = useRouter();
 
   return (
+		<div className="fixed w-full flex grow justify-center items-center px-2">
     <Glass
       component="nav"
       aria-label="Main"
-      className="inline-flex rounded-full max-md:hidden"
+      className="w-fit mr-8 rounded-full max-md:hidden"
     >
       <Segmented strong rounded className="w-md">
         {TABS.map((tab) => {
@@ -106,5 +115,6 @@ export function HeaderTabs() {
         })}
       </Segmented>
     </Glass>
+		</div>
   );
 }

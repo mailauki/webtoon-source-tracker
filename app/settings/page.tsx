@@ -2,6 +2,7 @@ import { AppShell } from "@/components/app-shell";
 import NavToolbar from "@/components/nav-toolbar";
 import {
   getAniListConnection,
+  getLibraryPrefs,
   getMalConnection,
   getProfile,
   getUserIdentities,
@@ -60,6 +61,7 @@ export default async function SettingsPage({
     library,
     dismissed,
     admin,
+    prefs,
   ] = await Promise.all([
     getProfile(),
     getUserIdentities(),
@@ -74,6 +76,7 @@ export default async function SettingsPage({
     getLibrary(),
     getDismissedDuplicates(),
     isAdmin(),
+    getLibraryPrefs(),
   ]);
   const duplicates = findDuplicates(library, dismissed);
 
@@ -189,6 +192,7 @@ export default async function SettingsPage({
         <AppearanceSection
           theme={profile?.theme ?? null}
           accent={profile?.accent ?? null}
+          layout={prefs?.layout ?? null}
         />
         <AboutSection />
       </div>

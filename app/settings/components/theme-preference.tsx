@@ -22,7 +22,7 @@ export function ThemePreference({ saved }: { saved: string | null }) {
 
   return (
     <div role="radiogroup" aria-label="Theme">
-      <Segmented strong rounded>
+      <Segmented strong rounded className="w-xs">
         {OPTIONS.map(({ value, label }) => (
           <SegmentedButton
             key={value}
