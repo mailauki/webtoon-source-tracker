@@ -48,7 +48,7 @@ export function AccentPicker({ saved }: { saved: string | null }) {
 
   return (
     <div role="radiogroup" aria-label="Accent color">
-      <Segmented strong rounded>
+      <Segmented strong rounded className="w-xs">
         {ACCENTS.map(({ value, label, swatch }) => (
           <SegmentedButton
             key={value}

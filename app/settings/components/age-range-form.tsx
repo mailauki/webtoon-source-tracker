@@ -1,12 +1,13 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { declareAgeRange, type AgeState } from "@/app/actions/age";
 import { Button } from "@/components/ui/button";
 import { AGE_RANGES, ageRangeLabel } from "@/lib/data/age";
+import { ListItem } from "konsta/react";
 
 /**
  * The age-bracket form on /settings.
@@ -47,20 +48,15 @@ export function AgeRangeForm({ current }: { current: string | null }) {
   const label = ageRangeLabel(current);
 
   return (
-    <div className="grid gap-3">
-      <p className="text-sm">
-        {label ? (
-          <>
-            <Check aria-hidden className="mr-1 inline size-4 text-brand" />
-            You told us you are <strong className="font-medium">{label}</strong>
-            .
-          </>
-        ) : (
-          "You have not told us your age yet."
-        )}
-      </p>
-
-      <form action={action} className="flex flex-wrap items-center gap-2">
+		<ListItem
+			title="Age range"
+			subtitle={label ? (
+				`You told us you are ${label}`
+			) : (
+				"You have not told us your age yet."
+			)}
+			footer="This is what you tell us, not something we check. It decides whether adult titles can be shown to you at all."
+			after={<form action={action} className="flex flex-wrap items-center gap-2">
         <label htmlFor="age_range" className="sr-only">
           Your age range
         </label>
@@ -88,19 +84,15 @@ export function AgeRangeForm({ current }: { current: string | null }) {
           size="sm"
           variant="outline"
           disabled={pending}
-          className="rounded-pill"
+          className="rounded-full"
         >
           {pending ? (
             <Loader2 aria-hidden data-icon="inline-start" className="animate-spin" />
           ) : null}
           {label ? "Update" : "Confirm"}
         </Button>
-      </form>
-
-      <p className="text-xs text-muted-foreground">
-        This is what you tell us, not something we check. It decides whether
-        adult titles can be shown to you at all.
-      </p>
-    </div>
+      </form>}
+		>
+			</ListItem>
   );
 }

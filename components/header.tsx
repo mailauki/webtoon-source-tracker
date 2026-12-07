@@ -34,7 +34,7 @@ export default function Header({ hideToolbar }: { hideToolbar: boolean }) {
           unoptimized
           className="size-8 rounded-[8px]"
         />
-        <span className="text-[17px] font-semibold text-foreground">
+        <span className="text-[17px] font-semibold text-foreground max-lg:hidden">
           Source<span className="text-brand">Tracker</span>
         </span>
       </Link>

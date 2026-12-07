@@ -1,12 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Loader2 } from "lucide-react";
 
 import { saveLibraryPrefs } from "@/app/actions/library-prefs";
-import { ListItem } from "konsta/react";
-
-import { Switch } from "@/components/grouped-list";
+import { ListItem, Toggle } from "konsta/react";
 
 /**
  * The include/exclude switch for adult titles.
@@ -76,17 +73,12 @@ export function MatureContent({
             : "Everything MyAnimeList rates as adult appears wherever it normally would."
       }
       after={
-        <div className="flex items-center gap-2">
-          {pending ? (
-            <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
-          ) : null}
-          <Switch
-            on={effectivelyHidden}
-            label="Hide adult titles"
-            onClick={toggle}
-            disabled={pending || locked}
-          />
-        </div>
+				<Toggle
+						aria-label="Hide adult titles"
+						checked={effectivelyHidden}
+						disabled={locked || pending}
+						onChange={toggle}
+				/>
       }
     />
   );
