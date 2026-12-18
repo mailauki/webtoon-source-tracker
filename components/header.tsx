@@ -12,6 +12,10 @@ import { cn } from "@/lib/utils";
  *
  * The logo gives way to a page's back link: both live in the top-left corner.
  *
+ * The header spans the full width over the page's navbar, so it passes clicks
+ * through: only the logo and the tabs take them. Otherwise the navbar's
+ * right-hand action (Edit, Sync changes) is unclickable under it.
+ *
  * The logo skips the image optimizer: at 32px even a 3x screen wants only
  * 96px. It stays `alt=""`; the wordmark beside it is the link's name.
  */
@@ -19,14 +23,14 @@ export default function Header({ hideToolbar }: { hideToolbar: boolean }) {
   return (
     <header
       className={cn(
-        "fixed left-0 top-0 z-50 mt-5 flex w-full grow gap-4 px-4 transition-transform duration-400 ease-in-out",
+        "pointer-events-none fixed left-0 top-0 z-50 mt-5 flex w-full grow gap-4 px-4 transition-transform duration-400 ease-in-out",
         hideToolbar ? "-translate-y-20" : "translate-y-0",
       )}
     >
       <Link
         href="/"
         // Hidden on a pushed page: its navbar's back link takes this corner.
-        className="flex w-fit items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [main:has([data-nav-back])_&]:hidden"
+        className="pointer-events-auto flex w-fit items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [main:has([data-nav-back])_&]:hidden"
       >
         <Image
           src="/android-chrome-192x192.png"

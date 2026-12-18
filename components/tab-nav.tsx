@@ -93,7 +93,7 @@ export function HeaderTabs() {
   return (
     // Full width only to centre the tabs, so it passes clicks through: it
     // sits above the page's navbar, whose back link and right-hand action
-    // (the entry page's Edit) would otherwise be unclickable under it.
+    // would otherwise be unclickable under it.
     <div className="pointer-events-none fixed flex w-full grow items-center justify-center px-2">
       <Glass
         component="nav"
