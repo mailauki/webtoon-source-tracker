@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type { RemoveEntryState };
 
-/** The web's remove dialog. The removal itself is in lib/entries/remove-entry.ts. */
+/** The entry page's Remove section. The removal itself is in lib/entries/remove-entry.ts. */
 
 const removeSchema = z.object({
   entryId: z.coerce.number().int().positive(),
@@ -70,4 +70,44 @@ export async function restoreEntry(
   revalidatePath("/library");
   revalidatePath("/settings");
   return { ok: true, message: "Title restored." };
+}
+
+/**
+ * Stops progress travelling to one site, leaving the title on that list.
+ *
+ * The same flag the remove dialog sets after a remote delete, without the
+ * delete: syncs and saves skip the site from then on, and the sync's removal
+ * step stops reading the title's absence there as a deletion.
+ *
+ * ponytail: one-way for now. Turning MyAnimeList syncing back on for a title
+ * the user has since deleted there would let the next sync hard-delete the
+ * entry and its sources; a resume needs to re-add it remotely first.
+ */
+export async function stopSyncing(
+  _prev: RemoveEntryState,
+  formData: FormData,
+): Promise<RemoveEntryState> {
+  const { userId } = await verifySession();
+
+  const entryId = Number(formData.get("entry_id"));
+  const site = formData.get("site");
+  if (!Number.isInteger(entryId) || entryId <= 0 || (site !== "mal" && site !== "anilist")) {
+    return { ok: false, error: "Syncing couldn't be turned off." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("user_entries")
+    .update(site === "mal" ? { sync_to_mal: false } : { sync_to_anilist: false })
+    .eq("id", entryId)
+    .eq("user_id", userId);
+
+  if (error) return { ok: false, error: "Syncing couldn't be turned off." };
+
+  revalidatePath("/library");
+  revalidatePath(`/entry/${entryId}`);
+  return {
+    ok: true,
+    message: `Stopped syncing with ${site === "mal" ? "MyAnimeList" : "AniList"}.`,
+  };
 }

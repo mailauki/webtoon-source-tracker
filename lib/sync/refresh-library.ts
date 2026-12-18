@@ -95,6 +95,7 @@ export async function refreshLibrary(
 
   // --- AniList -------------------------------------------------------------
   let anilistAdded = 0;
+  let anilistPulled = false;
   let anilistError: string | null = null;
 
   try {
@@ -103,6 +104,7 @@ export async function refreshLibrary(
       onProgress: progressSlice(onProgress, RULES_AT * malShare, RULES_AT),
     });
     anilistAdded = anilist.entriesAdded;
+    anilistPulled = !anilist.skipped;
   } catch (cause) {
     if (cause instanceof AniListAuthError) {
       anilistError = "Your AniList connection expired. Please reconnect.";
@@ -121,9 +123,10 @@ export async function refreshLibrary(
     () => null,
   );
 
-  // Both sides down is a failure. One side down still moved the library
-  // forward, so it reports what happened rather than discarding the work.
-  if (malError && anilistError) {
+  // MyAnimeList down with nothing from AniList is a failure. One side down
+  // while the other pulled still moved the library forward, so it reports
+  // what happened rather than discarding the work.
+  if (malError && !anilistPulled) {
     return {
       ok: false,
       error: malError.message,
@@ -138,6 +141,7 @@ export async function refreshLibrary(
       anilistAdded,
       rulesRemoved: rules?.removed ?? 0,
       malFailed: malError !== null,
+      malExpired: malError?.needsReauth === true,
       anilistFailed: anilistError !== null,
     }),
   };
@@ -149,6 +153,7 @@ export function describeRefresh(run: {
   anilistAdded: number;
   rulesRemoved: number;
   malFailed: boolean;
+  malExpired?: boolean;
   anilistFailed: boolean;
 }): string {
   const parts: string[] = [];
@@ -165,7 +170,8 @@ export function describeRefresh(run: {
     return "Already up to date.";
   }
 
-  if (run.malFailed) parts.push("MyAnimeList could not be reached");
+  if (run.malExpired) parts.push("your MyAnimeList connection expired");
+  else if (run.malFailed) parts.push("MyAnimeList could not be reached");
   if (run.anilistFailed) parts.push("AniList could not be reached");
 
   return parts.join(", ") + ".";

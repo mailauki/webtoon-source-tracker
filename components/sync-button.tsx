@@ -68,9 +68,18 @@ export function SyncButton({
     setProgress({ step: "Starting", value: 0 });
 
     let finished = false;
-    const fail = (message: string) => {
+    const fail = (message: string, needsReauth?: boolean) => {
       finished = true;
-      if (!auto) toast.error(message);
+      if (auto) return;
+      if (!needsReauth) return void toast.error(message);
+      toast.error(message, {
+        action: {
+          label: "Reconnect",
+          // A full page load: the route redirects on to MyAnimeList.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          onClick: () => window.location.assign("/api/mal/connect"),
+        },
+      });
     };
 
     try {
@@ -100,7 +109,7 @@ export function SyncButton({
           finished = true;
           if (!auto) toast.success(event.message);
         } else {
-          fail(event.error);
+          fail(event.error, event.needsReauth);
         }
       });
 

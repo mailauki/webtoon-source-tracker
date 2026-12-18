@@ -1,4 +1,10 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+
+import { renderOnEntryPage } from "./helpers/edit-mode";
+
+/** These tests drive the editing controls, so the page starts in edit mode. */
+const render = (ui: ReactElement) => renderOnEntryPage(ui, { editing: true });
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

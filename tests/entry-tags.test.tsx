@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -36,6 +36,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 import { EntryTags } from "@/app/entry/[id]/components/entry-tags";
 import type { Tag } from "@/lib/data/tag-items";
+import { renderOnEntryPage as render } from "./helpers/edit-mode";
 
 const TITLE_ID = 500;
 
@@ -68,8 +69,8 @@ afterEach(() => {
 /**
  * Renders as an admin and turns edit mode on.
  *
- * The editing controls are behind an Edit toggle, so every admin test starts
- * by pressing it. Kept as a helper rather than repeated so that a change to
+ * The editing controls are behind the page's Edit (in the navbar), so every
+ * admin test starts by pressing it. Kept as a helper rather than repeated so that a change to
  * how edit mode is entered is one edit here, not nine.
  */
 async function renderEditing(props: {
@@ -95,7 +96,7 @@ describe("tags on the entry page", () => {
       <EntryTags titleId={TITLE_ID} tags={[]} allTags={[]} isAdmin={false} />,
     );
 
-    expect(container).toBeEmptyDOMElement();
+    expect(container.querySelector("section")).toBeNull();
   });
 
   it("shows tag chips linking to /discover/tag/<slug> for a reader", () => {
@@ -219,24 +220,7 @@ describe("tags on the entry page", () => {
     );
   });
 
-  // --- the Edit toggle -----------------------------------------------------
-
-  it("shows no Edit button to a reader", () => {
-    render(
-      <EntryTags
-        titleId={TITLE_ID}
-        tags={[ROMANCE]}
-        allTags={[ROMANCE, ISEKAI]}
-        isAdmin={false}
-      />,
-    );
-
-    // Absent, not merely disabled: a reader has no business seeing the
-    // control at all.
-    expect(
-      screen.queryByRole("button", { name: /^Edit$/ }),
-    ).not.toBeInTheDocument();
-  });
+  // --- the page's Edit/Done --------------------------------------------------
 
   it("hides the editing controls until an admin presses Edit", () => {
     render(
@@ -317,7 +301,7 @@ describe("tags on the entry page", () => {
     const { container } = render(
       <EntryTags titleId={TITLE_ID} tags={[manhwa]} allTags={[]} isAdmin={false} />,
     );
-    expect(container).toBeEmptyDOMElement();
+    expect(container.querySelector("section")).toBeNull();
   });
 
   // A genre shown only because a site gives it live has no saved link, so
@@ -364,7 +348,7 @@ describe("tags on the entry page", () => {
       "Suggested — waiting for an admin",
     );
 
-    await user.click(screen.getByRole("button", { name: /suggest/i }));
+    await user.click(screen.getByRole("button", { name: /^Edit$/ }));
     const select = screen.getByRole("combobox", { name: /suggest a tag/i });
     // Already suggested, so not offered again.
     expect(select).not.toHaveTextContent("Romance");

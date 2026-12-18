@@ -119,3 +119,14 @@ describe("sync exclusion and remote removal converge on the pull", () => {
     expect(source).toContain('.eq("sync_to_mal", false)');
   });
 });
+
+describe("unsynced progress survives a MyAnimeList pull", () => {
+  it("holds rows with an unsynced edit out of the upsert and the removal step", async () => {
+    const source = await readFile("lib/sync/sync-list.ts", "utf8");
+
+    // Held out of the upsert, or the pull would revert the edit; and exempt
+    // from the removal step, which keeps only what was upserted.
+    expect(source).toContain("pending_sync_at.not.is.null");
+    expect(source).toContain("...protectedIds,");
+  });
+});

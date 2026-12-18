@@ -326,12 +326,15 @@ export function SourceFields({
           title={onlySource ? "A title's only source is its primary" : undefined}
         >
           <input
+            // Always uncontrolled, and remounted when onlySource flips (the
+            // add form's does, once its first source is saved): switching
+            // between `checked` and `defaultChecked` on one input is the
+            // controlled-to-uncontrolled error.
+            key={onlySource ? "only" : "any"}
             type="checkbox"
             name={onlySource ? undefined : "is_primary"}
             disabled={onlySource}
-            {...(onlySource
-              ? { checked: true, readOnly: true }
-              : { defaultChecked: source?.is_primary ?? false })}
+            defaultChecked={onlySource || (source?.is_primary ?? false)}
             className="size-4 accent-[var(--brand)]"
           />
           Primary source

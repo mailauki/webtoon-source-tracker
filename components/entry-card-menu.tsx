@@ -17,7 +17,7 @@ import {
   addEntrySource,
   setEntrySourceUrl,
 } from "@/app/actions/entry-sources";
-import { updateProgress } from "@/app/actions/progress";
+import { saveProgressLocally } from "@/app/actions/progress";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -28,14 +28,15 @@ import type { LibraryRow } from "@/lib/data/entries";
 import { linkableSources } from "@/lib/data/source-links";
 import { syncTargets } from "@/lib/data/sync-targets";
 
-/**
- * Sends a partial progress update for one entry.
- */
 /** The fields a card action changes, applied to the card optimistically. */
 export type CardPatch = Partial<
   Pick<LibraryRow, "num_chapters_read" | "list_status">
 >;
 
+/**
+ * Saves a partial progress update for one entry to the library. Like the
+ * entry page, the sites get it from "Sync changes", not from here.
+ */
 export function submitPatch(
   entry: Pick<LibraryRow, "id">,
   patch: Record<string, string>,
@@ -43,7 +44,7 @@ export function submitPatch(
   const formData = new FormData();
   formData.set("entry_id", String(entry.id));
   for (const [key, value] of Object.entries(patch)) formData.set(key, value);
-  return updateProgress(null, formData);
+  return saveProgressLocally(null, formData);
 }
 
 /** The status change the one-click status item submits. */
@@ -243,8 +244,8 @@ export function useEntryCardActions({
   const atEnd = Boolean(total && total > 0 && entry.num_chapters_read >= total);
 
   // The same rule the entry page's editor applies, from the same module: both
-  // surfaces submit updateProgress, so both have to agree about where an edit
-  // goes. Only `nowhereToSave` matters here — the case the action refuses
+  // surfaces submit saveProgressLocally, so both have to agree about where an
+  // edit goes. Only `nowhereToSave` matters here — the case the action refuses
   // outright, where offering the item would mean one that can only fail. The
   // service names are left to the entry page, which has room for the sentence;
   // a menu row has to stay short enough to scan.

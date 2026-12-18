@@ -4,7 +4,7 @@ import { List, ListItem } from "konsta/react";
 
 import { AccentPicker } from "./accent-picker";
 import { ThemePreference } from "./theme-preference";
-import { Section } from "./section";
+import { Section } from "@/components/list-section";
 import DefaultViewPicker from "./default-view-picker";
 
 export function AppearanceSection({

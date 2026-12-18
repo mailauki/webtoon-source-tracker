@@ -18,6 +18,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import {
+  Block,
+  Button,
+  List,
+  ListButton,
+  ListItem,
+} from "konsta/react";
 
 import {
   addEntrySource,
@@ -27,9 +34,8 @@ import {
 } from "@/app/actions/entry-sources";
 import { createCustomSource } from "@/app/actions/custom-sources";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { actionRowClass, Group, rowClass, Section } from "@/components/grouped-list";
+import { Section } from "@/components/list-section";
 import { SourceFields, type EntrySource } from "@/components/source-fields";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { officialByDefault } from "@/lib/data/source-links";
@@ -50,6 +56,7 @@ import {
   sourceColumnsFrom,
   type SourceChange,
 } from "@/lib/sources/optimistic-source";
+import { useEditMode } from "./edit-mode";
 
 type ApplyChange = (change: SourceChange<EntrySource>) => void;
 
@@ -92,9 +99,15 @@ export function EntrySourceEditor({
   /** Owned chapters are Pro-only; a free account sees a teaser instead. */
   isPro: boolean;
 }) {
+  // The add and edit controls show only in the page's edit mode. A form left
+  // open when Done is tapped closes with it rather than lingering in the
+  // reading view.
+  const { editing } = useEditMode();
   const [quickAdding, startQuickAdd] = useTransition();
-  const [adding, setAdding] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [addOpen, setAdding] = useState(false);
+  const [rowOpen, setEditingId] = useState<number | null>(null);
+  const adding = editing && addOpen;
+  const editingId = editing ? rowOpen : null;
   const anilistLinks = useSettled(liveAnilistLinks, storedLinks);
 
   // Every add, edit and removal shows at once and holds until the save's
@@ -133,15 +146,19 @@ export function EntrySourceEditor({
 
       {/* The usual sources, one press each, where not already attached. The
           URL and the rest are filled in from the row's Edit afterwards. */}
-      {!adding && quickAdds.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
+      {editing && !adding && quickAdds.length > 0 ? (
+        // mt-8 clears the description above, which pulls the next block up
+        // by the gap Konsta expects a list to bring.
+        <div className="mt-8 flex flex-wrap gap-2 px-4">
           {quickAdds.map((source) => (
             <Button
               key={source.id}
               type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-pill"
+              small
+              rounded
+              outline
+              inline
+              className="gap-1"
               disabled={quickAdding}
               onClick={() =>
                 startQuickAdd(async () => {
@@ -153,7 +170,7 @@ export function EntrySourceEditor({
                 })
               }
             >
-              <Plus className="size-4" />
+              <Plus aria-hidden className="size-4" />
               Add {source.name}
             </Button>
           ))}
@@ -173,39 +190,43 @@ export function EntrySourceEditor({
         />
       ) : null}
 
-      <Group as="ul">
+      <List strong inset dividers>
         {listed.length === 0 && !adding ? (
-          <li className={cn(rowClass, "text-[15px] text-muted-foreground")}>
-            Record where you read this — the app, the site, or a physical copy.
-          </li>
+          <ListItem
+            innerChildren={
+              <p className="text-[15px] text-muted-foreground">
+                {editing
+                  ? "Record where you read this — the app, the site, or a physical copy."
+                  : "Tap Edit to record where you read this."}
+              </p>
+            }
+          />
         ) : null}
         {sources.map((source) =>
           editingId === source.id ? (
-            <li key={source.id}>
-              <EditSourceForm
-                entryId={entryId}
-                onlySource={listed.length === 1}
-                source={source}
-                total={total}
-                isPro={isPro}
-                onChange={applyChange}
-                onDone={() => setEditingId(null)}
-              />
-            </li>
+            <ListItem
+              key={source.id}
+              innerChildren={
+                <EditSourceForm
+                  entryId={entryId}
+                  onlySource={listed.length === 1}
+                  source={source}
+                  total={total}
+                  isPro={isPro}
+                  onChange={applyChange}
+                  onDone={() => setEditingId(null)}
+                />
+              }
+            />
           ) : (
-            <li
+            <ListItem
               key={source.id}
               // A row still being added has no id to edit or remove by yet.
               aria-busy={source.id < 0 || undefined}
               hidden={removing.has(source.id)}
-              className={cn(
-                rowClass,
-                "items-start justify-between",
-                source.id < 0 && "opacity-60",
-              )}
-            >
-              <div className="min-w-0 grid gap-1">
-                <div className="flex flex-wrap items-center gap-2">
+              className={cn(source.id < 0 && "opacity-60")}
+              title={
+                <span className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{source.sources?.name}</span>
                   {source.is_primary ? (
                     <span className="inline-flex min-h-7 items-center gap-1 rounded-full bg-secondary px-3 text-[13px] font-semibold leading-[18px] text-primary">
@@ -238,81 +259,83 @@ export function EntrySourceEditor({
                       <BookmarkCheck className="size-3" /> Owned
                     </span>
                   ) : null}
+                </span>
+              }
+              after={
+                editing ? (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button"
+                      clear
+                      rounded
+                      inline
+                      className="size-9 p-0"
+                      onClick={() => setEditingId(source.id)}
+                      disabled={source.id < 0}
+                      aria-label={`Edit ${source.sources?.name}`}
+                    >
+                      <Pencil aria-hidden className="size-4" />
+                    </Button>
+                    <RemoveButton
+                      entryId={entryId}
+                      sourceRowId={source.id}
+                      onRemove={markRemoving}
+                    />
+                  </div>
+                ) : undefined
+              }
+              innerChildren={
+                <div className="grid min-w-0 gap-1">
+                  {source.chapters_read !== null ? (
+                    <p className="text-sm text-muted-foreground">
+                      Up to chapter {source.chapters_read} here
+                    </p>
+                  ) : null}
+
+                  {/* Gated on is_owned, not just on the count being set. The
+                      form keeps a count through an unticking of Owned so it is
+                      not lost, which means an unticked source can still carry
+                      one — and reporting that as owned would contradict the
+                      flag everything else reads.
+
+                      A null count on an owned source says nothing rather than
+                      zero: "owned, not counted" is a real answer. */}
+                  {source.is_owned ? (
+                    <OwnedHere source={source} total={total} />
+                  ) : null}
+
+                  {source.url ? (
+                    <a
+                      href={source.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      {source.url}
+                    </a>
+                  ) : null}
+
+                  {source.notes ? (
+                    <p className="text-sm text-muted-foreground">
+                      {source.notes}
+                    </p>
+                  ) : null}
                 </div>
-
-                {source.chapters_read !== null ? (
-                  <p className="text-sm text-muted-foreground">
-                    Up to chapter {source.chapters_read} here
-                  </p>
-                ) : null}
-
-                {/* Gated on is_owned, not just on the count being set. The
-                    form keeps a count through an unticking of Owned so it is
-                    not lost, which means an unticked source can still carry
-                    one — and reporting that as owned would contradict the flag
-                    everything else reads.
-
-                    A null count on an owned source says nothing rather than
-                    zero: "owned, not counted" is a real answer. */}
-                {source.is_owned ? (
-                  <OwnedHere source={source} total={total} />
-                ) : null}
-
-                {source.url ? (
-                  <a
-                    href={source.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="truncate text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                  >
-                    {source.url}
-                  </a>
-                ) : null}
-
-                {source.notes ? (
-                  <p className="text-sm text-muted-foreground">
-                    {source.notes}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="rounded-pill"
-                  onClick={() => setEditingId(source.id)}
-                  disabled={source.id < 0}
-                  aria-label={`Edit ${source.sources?.name}`}
-                >
-                  <Pencil className="size-4" />
-                </Button>
-                <RemoveButton
-                  entryId={entryId}
-                  sourceRowId={source.id}
-                  onRemove={markRemoving}
-                />
-              </div>
-            </li>
+              }
+            />
           ),
         )}
-        {!adding && available.length > 0 ? (
-          <li>
-            <button
-              type="button"
-              onClick={() => setAdding(true)}
-              className={actionRowClass()}
-            >
-              <Plus aria-hidden className="size-5" />
-              Add source
-            </button>
-          </li>
+        {editing && !adding && available.length > 0 ? (
+          <ListButton linkProps={{ type: "button", onClick: () => setAdding(true) }}>
+            <Plus aria-hidden className="me-2 size-5" />
+            Add source
+          </ListButton>
         ) : null}
-      </Group>
+      </List>
     </Section>
   );
 }
+
 
 /**
  * What one source contributes, on its own row.
@@ -382,7 +405,7 @@ function OwnedAcrossSources({
   const rest = gaps.length - named.length;
 
   return (
-    <div className="grid gap-1 rounded-2xl bg-card px-4 py-3">
+    <Block strong inset className="grid gap-1">
       <p className="text-sm font-medium">
         {ownedCountLabel(countChapters(ranges), total, "in total")}
       </p>
@@ -393,7 +416,7 @@ function OwnedAcrossSources({
           {rest > 0 ? ` and ${rest} more gap${rest === 1 ? "" : "s"}` : ""}
         </p>
       ) : null}
-    </div>
+    </Block>
   );
 }
 
@@ -440,7 +463,7 @@ function AddSourceForm({
   const quickAdds = available.filter((s) => anilistLinks[s.id]);
 
   return (
-    <div className="grid gap-3 rounded-2xl bg-card p-4">
+    <Block strong inset className="grid gap-3">
       {quickAdds.length > 0 ? (
         <div className="grid gap-2">
           <p className="text-sm font-medium">Add from AniList</p>
@@ -552,15 +575,13 @@ function AddSourceForm({
           </SubmitButton>
           <Button
             type="button"
-            variant="ghost"
-            className="rounded-pill"
             onClick={onDone}
           >
             Cancel
           </Button>
         </div>
       </form>
-    </div>
+    </Block>
   );
 }
 
@@ -660,7 +681,7 @@ function EditSourceForm({
   return (
     <form
       onSubmit={submitKeepingFields(action)}
-      className="grid gap-3 p-4"
+      className="grid w-full gap-3 py-1"
     >
       <input type="hidden" name="id" value={source.id} />
       <input type="hidden" name="entry_id" value={entryId} />
@@ -669,8 +690,6 @@ function EditSourceForm({
         <p className="font-medium">{source.sources?.name}</p>
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
           className="rounded-pill"
           onClick={onDone}
           aria-label="Cancel editing"
@@ -730,13 +749,14 @@ function RemoveButton({
       <input type="hidden" name="entry_id" value={entryId} />
       <Button
         type="submit"
-        variant="ghost"
-        size="icon"
-        className="rounded-pill text-muted-foreground hover:text-alert"
+        clear
+        rounded
+        inline
+        className="size-9 p-0 text-muted-foreground hover:text-alert"
         disabled={sourceRowId < 0 || isPending}
         aria-label="Remove source"
       >
-        <Trash2 className="size-4" />
+        <Trash2 aria-hidden className="size-4" />
       </Button>
     </form>
   );

@@ -1,15 +1,21 @@
 "use client";
 
 import { useActionState, useId, useOptimistic, useState, useTransition } from "react";
-import { Check, Loader2, Minus, Plus } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, Minus, Plus, RefreshCw } from "lucide-react";
 
-import { updateProgress, type ProgressState } from "@/app/actions/progress";
-import { actionRowClass, Group, rowClass, Section } from "@/components/grouped-list";
-import { Button } from "@/components/ui/button";
+import { List, ListButton, ListItem, Segmented, SegmentedButton } from "konsta/react";
+
+import {
+  saveProgressLocally,
+  syncProgress,
+  type ProgressState,
+} from "@/app/actions/progress";
+import { Section } from "@/components/list-section";
 import type { EntryDetail } from "@/lib/data/entries";
-import { syncTargets } from "@/lib/data/sync-targets";
+import { syncTargets, type LinkedSites } from "@/lib/data/sync-targets";
 import { useSettled } from "@/lib/hooks/use-settled";
 import { cn } from "@/lib/utils";
+import { useEditMode } from "./edit-mode";
 
 const STATUS_OPTIONS = [
   { value: "reading", label: "Reading" },
@@ -29,6 +35,7 @@ export function ProgressEditor({
   entry,
   total: storedTotal = entry.media_titles.num_chapters,
   liveTotal,
+  linked,
 }: {
   entry: EntryDetail;
   /**
@@ -42,68 +49,79 @@ export function ProgressEditor({
    * Suspense, which remounted it and threw away whatever was being typed.
    */
   liveTotal?: Promise<number | null>;
+  /** Which sites are connected, so Sync names only the ones it can reach. */
+  linked?: LinkedSites;
 }) {
-  // Shared with the library card's menu and sheet, which submit the same
-  // action — see lib/data/sync-targets.ts.
-  const { targets, nowhereToSave, label: remote } = syncTargets(entry);
+  const { editing } = useEditMode();
+  // Where Sync sends the edits — see lib/data/sync-targets.ts.
+  const { targets, nowhereToSave, label: remote } = syncTargets(entry, linked);
   const total = useSettled(liveTotal, storedTotal) ?? storedTotal;
 
-  // What the database holds right now. Every save re-renders the page with
-  // the values MyAnimeList echoed back, which is what this follows.
+  // What the library holds right now. Every save re-renders the page with it.
   const saved: Progress = {
     num_chapters_read: entry.num_chapters_read,
     list_status: entry.list_status,
     score: entry.score,
   };
 
-  // Every field moves the moment it is saved, while the MAL round trip (~1s)
-  // is in flight, and stays moved until the re-render carrying the saved row
-  // lands — so there is no moment where the page shows the old value after a
-  // save. If the action fails, React discards the optimistic value and the
-  // saved one shows through again, so the UI never claims a save that did
-  // not happen.
+  // Every field moves the moment it is saved and stays moved until the
+  // re-render carrying the saved row lands. If the save fails, React discards
+  // the optimistic value and the saved one shows through again, so the UI
+  // never claims a save that did not happen.
   const [shown, applyOptimistic] = useOptimistic(
     saved,
     (current: Progress, patch: Partial<Progress>) => ({ ...current, ...patch }),
   );
 
-  // The form's own fields. Controlled, and reset whenever the saved row
-  // changes: the exact-chapters box used to be a `defaultValue`, which React
-  // never updates, so after a +1 or a save MAL clamped it kept showing the
-  // number that was typed rather than the one that was stored.
-  const [draft, setDraft] = useState(() => toDraft(saved));
-  const [seen, setSeen] = useState(saved);
-  if (!sameProgress(seen, saved)) {
-    setSeen(saved);
-    setDraft(toDraft(saved));
-  }
+  // What is being typed in the chapter box, or null when nothing is: the box
+  // then follows the saved (or optimistic) count, so a +1 moves it at once.
+  const [typed, setTyped] = useState<string | null>(null);
 
   const [state, action, isPending] = useActionState<ProgressState, FormData>(
     async (prev, formData) => {
       applyOptimistic(patchFrom(formData, total));
-      return updateProgress(prev, formData);
+      return saveProgressLocally(prev, formData);
     },
     null,
   );
+  const [syncState, sync, syncing] = useActionState<ProgressState, FormData>(
+    syncProgress,
+    null,
+  );
   const [, startTransition] = useTransition();
-  const formId = useId();
+  const syncFormId = useId();
 
-  function submitChapters(next: number) {
-    const clamped = Math.max(0, total && total > 0 ? Math.min(next, total) : next);
+  /** Saves one field to the library. Each control saves as it changes. */
+  function save(field: "num_chapters_read" | "list_status" | "score", value: string) {
     const formData = new FormData();
     formData.set("entry_id", String(entry.id));
-    formData.set("num_chapters_read", String(clamped));
+    formData.set(field, value);
     if (total) formData.set("total", String(total));
-
     startTransition(() => action(formData));
+  }
+
+  function saveChapters(next: number) {
+    setTyped(null);
+    if (!Number.isInteger(next) || next === shown.num_chapters_read) return;
+    save(
+      "num_chapters_read",
+      String(Math.max(0, total && total > 0 ? Math.min(next, total) : next)),
+    );
   }
 
   const optimisticChapters = shown.num_chapters_read;
   const atEnd = total !== null && total > 0 && optimisticChapters >= total;
+  const locked = isPending || nowhereToSave;
+  const unsynced = entry.pending_sync_at !== null && targets.length > 0;
+  const error =
+    syncState?.ok === false ? syncState : state?.ok === false ? state : null;
+  // Tinted, with the up/down chevron iOS puts on a picker, so edit mode reads
+  // as editable at a glance rather than looking like the plain values.
   const selectClass =
-    "min-w-0 appearance-none rounded-md bg-transparent py-1 pl-2 text-right text-[17px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
-  const stepClass =
-    "size-11 shrink-0 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80";
+    "min-w-0 appearance-none rounded-md bg-transparent py-1 pl-2 pr-6 text-right text-[17px] text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const statusLabel =
+    STATUS_OPTIONS.find((option) => option.value === shown.list_status)?.label ??
+    shown.list_status;
 
   return (
     <Section
@@ -111,174 +129,194 @@ export function ProgressEditor({
       description={
         nowhereToSave
           ? "This title is only on AniList, and you've turned AniList syncing off for it — so there's nowhere to record progress."
-          : `Changes are saved to ${remote}.`
+          : targets.length > 0
+            ? `Changes save to your library. Sync sends them to ${remote}.`
+            : "Changes save to your library."
+      }
+      footer={
+        <>
+          {atEnd ? <p>Finishing the last chapter marks this completed.</p> : null}
+          {error ? (
+            <p role="alert" className="text-destructive">
+              {error.error}
+              {error.reconnect ? (
+                <>
+                  {" "}
+                  <a href={error.reconnect} className="font-medium underline">
+                    Reconnect
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          {targets.length > 0 && !nowhereToSave ? (
+            <p className="flex items-center gap-1">
+              {unsynced ? (
+                `Not synced to ${remote} yet.`
+              ) : (
+                <>
+                  <Check aria-hidden className="size-4" />
+                  In sync with {remote}.
+                </>
+              )}
+            </p>
+          ) : null}
+        </>
       }
     >
-      {/* Outside the group, so every row stays a direct child of it and gets
-          its hairline; the fields join it through their `form` attribute. */}
-      <form id={formId} action={action} className="hidden">
+      {/* Outside the list, which can only hold rows; the Sync row joins it
+          through `form`. */}
+      <form id={syncFormId} action={sync} hidden>
         <input type="hidden" name="entry_id" value={entry.id} />
-        {total ? <input type="hidden" name="total" value={total} /> : null}
       </form>
 
-      <Group>
-        <div className={rowClass}>
-          <span className="flex-1 font-semibold">Chapters read</span>
-          {isPending ? (
-            <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
-          ) : null}
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              size="icon"
-              className={stepClass}
-              disabled={isPending || nowhereToSave || optimisticChapters <= 0}
-              onClick={() => submitChapters(optimisticChapters - 1)}
-              aria-label="One chapter back"
-            >
-              <Minus className="size-[18px]" />
-            </Button>
-            <span
-              aria-live="polite"
-              className="flex min-w-16 items-baseline justify-center gap-1 tabular-nums"
-            >
-              <span>{optimisticChapters}</span>
-              <span className="text-muted-foreground">
-                / {total && total > 0 ? total : "—"}
+      <List strong inset dividers>
+        <ListItem
+          title="Chapters read"
+          after={
+            <div className="flex items-center gap-3">
+              {isPending ? (
+                <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
+              ) : null}
+              <span className="flex items-baseline gap-1 tabular-nums">
+                {editing ? (
+                  // Saves on Enter or on leaving the box; the buttons beside
+                  // it save one chapter at a time.
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={total && total > 0 ? total : undefined}
+                    value={typed ?? String(optimisticChapters)}
+                    onChange={(e) => setTyped(e.target.value)}
+                    onBlur={() => typed !== null && saveChapters(Number(typed))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && typed !== null) saveChapters(Number(typed));
+                    }}
+                    disabled={nowhereToSave}
+                    aria-label="Chapters read"
+                    className="w-16 appearance-none rounded-md bg-black/5 px-2 py-0.5 text-right font-semibold dark:bg-white/10 text-foreground outline-none [-moz-appearance:textfield] focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                ) : (
+                  <span className="font-semibold text-foreground">{optimisticChapters}</span>
+                )}
+                <span className="text-muted-foreground">
+                  / {total && total > 0 ? total : "—"}
+                </span>
               </span>
-            </span>
-            <Button
-              type="button"
-              size="icon"
-              className={stepClass}
-              disabled={isPending || nowhereToSave || atEnd}
-              onClick={() => submitChapters(optimisticChapters + 1)}
-              aria-label="One chapter forward"
-            >
-              <Plus className="size-[18px]" />
-            </Button>
-          </div>
-        </div>
-
-        <div className={rowClass}>
-          <label htmlFor="chapters-exact" className="flex-1 font-semibold">
-            Set exactly
-          </label>
-          <input
-            id="chapters-exact"
-            form={formId}
-            name="num_chapters_read"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={total && total > 0 ? total : undefined}
-            value={draft.chapters}
-            onChange={(e) => setDraft((d) => ({ ...d, chapters: e.target.value }))}
-            className="w-24 rounded-md bg-secondary px-2 py-1 text-right tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </div>
-
-        <div className={rowClass}>
-          <label htmlFor="list_status" className="flex-1 font-semibold">
-            Status
-          </label>
-          <select
-            id="list_status"
-            form={formId}
-            name="list_status"
-            value={draft.status}
-            onChange={(e) => setDraft((d) => ({ ...d, status: e.target.value }))}
-            className={selectClass}
+              {/* Segmented buttons rather than Konsta's Stepper: its +/- are
+                  spans that can't be labelled, disabled or pressed from the
+                  keyboard. Always here: a chapter at a time is the quick
+                  action, not an edit. */}
+              <Segmented raised rounded className="w-auto">
+                <SegmentedButton
+                  type="button"
+                  aria-label="One chapter back"
+                  disabled={locked || optimisticChapters <= 0}
+                  onClick={() => saveChapters(optimisticChapters - 1)}
+                  className="px-3"
+                >
+                  <Minus aria-hidden className="size-[18px]" />
+                </SegmentedButton>
+                <SegmentedButton
+                  type="button"
+                  aria-label="One chapter forward"
+                  disabled={locked || atEnd}
+                  onClick={() => saveChapters(optimisticChapters + 1)}
+                  className="px-3"
+                >
+                  <Plus aria-hidden className="size-[18px]" />
+                </SegmentedButton>
+              </Segmented>
+              <span aria-live="polite" className="sr-only">
+                {optimisticChapters} of {total && total > 0 ? total : "unknown"} chapters
+              </span>
+            </div>
+          }
+        />
+        {editing ? (
+          <>
+            {/* `label` makes each row a <label>, which names its select. */}
+            <ListItem
+              label
+              title="Status"
+              after={
+                <Picker>
+                  <select
+                    value={shown.list_status}
+                    onChange={(e) => save("list_status", e.target.value)}
+                    disabled={locked}
+                    className={selectClass}
+                  >
+                    {STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </Picker>
+              }
+            />
+            <ListItem
+              label
+              title="Score"
+              after={
+                <Picker>
+                  <select
+                    value={shown.score}
+                    onChange={(e) => save("score", e.target.value)}
+                    disabled={locked}
+                    className={selectClass}
+                  >
+                    <option value={0}>Not scored</option>
+                    {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
+                      <option key={n} value={n}>
+                        ★ {n}
+                      </option>
+                    ))}
+                  </select>
+                </Picker>
+              }
+            />
+          </>
+        ) : (
+          <>
+            <ListItem title="Status" after={statusLabel} />
+            <ListItem
+              title="Score"
+              after={shown.score > 0 ? `★ ${shown.score}` : "Not scored"}
+            />
+          </>
+        )}
+        {unsynced ? (
+          <ListButton
+            type="submit"
+            linkProps={{ form: syncFormId, disabled: syncing || isPending }}
+            className={cn((syncing || isPending) && "pointer-events-none opacity-40")}
           >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className={rowClass}>
-          <label htmlFor="score" className="flex-1 font-semibold">
-            Score
-          </label>
-          <select
-            id="score"
-            form={formId}
-            name="score"
-            value={draft.score}
-            onChange={(e) => setDraft((d) => ({ ...d, score: Number(e.target.value) }))}
-            className={selectClass}
-          >
-            <option value={0}>Not scored</option>
-            {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
-              <option key={n} value={n}>
-                ★ {n}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
-          type="submit"
-          form={formId}
-          // Disabled rather than left to fail on submit: the action refuses
-          // this case, and letting someone type a chapter number before
-          // telling them is the worse of the two.
-          disabled={isPending || nowhereToSave}
-          className={cn(actionRowClass(), "font-semibold")}
-        >
-          {isPending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
-          {isPending
-            ? "Saving…"
-            : targets.length > 0
-              ? `Save to ${remote}`
-              : "Save"}
-        </button>
-      </Group>
-
-      {atEnd ? (
-        <p className="px-1 text-[13px] leading-[18px] text-muted-foreground">
-          Finishing the last chapter marks this completed
-          {targets.length > 0 ? ` on ${remote}` : ""}.
-        </p>
-      ) : null}
-      {state?.ok === false ? (
-        <p role="alert" className="px-1 text-sm text-destructive">
-          {state.error}
-          {state.needsReauth ? (
-            <>
-              {" "}
-              <a href="/api/mal/connect" className="font-medium underline">
-                Reconnect
-              </a>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-      {state?.ok === true && !isPending ? (
-        <p className="flex items-center gap-1 px-1 text-sm text-muted-foreground">
-          <Check className="size-4" />
-          {state.message}
-        </p>
-      ) : null}
+            {syncing ? (
+              <Loader2 aria-hidden className="me-2 size-4 animate-spin" />
+            ) : (
+              <RefreshCw aria-hidden className="me-2 size-4" />
+            )}
+            {syncing ? "Syncing…" : `Sync to ${remote}`}
+          </ListButton>
+        ) : null}
+      </List>
     </Section>
   );
 }
 
-function toDraft(progress: Progress) {
-  return {
-    chapters: String(progress.num_chapters_read),
-    status: progress.list_status,
-    score: progress.score,
-  };
-}
-
-function sameProgress(a: Progress, b: Progress): boolean {
+/** A select with the picker chevron laid over its right edge. */
+function Picker({ children }: { children: React.ReactNode }) {
   return (
-    a.num_chapters_read === b.num_chapters_read &&
-    a.list_status === b.list_status &&
-    a.score === b.score
+    <span className="relative inline-flex items-center">
+      {children}
+      <ChevronsUpDown
+        aria-hidden
+        className="pointer-events-none absolute right-1 size-4 text-primary"
+      />
+    </span>
   );
 }
 

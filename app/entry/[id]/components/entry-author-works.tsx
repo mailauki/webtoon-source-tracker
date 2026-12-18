@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 
 import { AddTitleButton } from "@/components/add-title-button";
 import { CoverImage } from "@/components/cover-image";
+import { Section as ListSection } from "@/components/list-section";
 import { ProTeaser } from "@/components/pro-teaser";
 import type { MergedAuthor, RelatedWork } from "@/lib/data/author-works";
 
@@ -81,10 +84,9 @@ function Section({
 }) {
   return (
     // Anchored like #sources and #collections, so /entry/[id]#authors lands here.
-    <section id="authors" className="grid gap-3">
-      <h2 className="px-1 text-xl font-semibold leading-[25px]">{heading}</h2>
-      {children}
-    </section>
+    <ListSection id="authors" title={heading}>
+      <div className="grid gap-3 px-4">{children}</div>
+    </ListSection>
   );
 }
 

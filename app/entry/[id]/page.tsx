@@ -3,10 +3,13 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
 import NavToolbar from "@/components/nav-toolbar";
+import { EntryAniListLink } from "./components/entry-anilist-link";
 import { EntryAuthorWorks } from "./components/entry-author-works";
+import { EditDoneButton, EditModeProvider, EditOnly } from "./components/edit-mode";
 import { EntryCollections } from "./components/entry-collections";
 import { EntryHeader } from "./components/entry-header";
 import { EntryMalLink } from "./components/entry-mal-link";
+import { EntryMoreInfo } from "./components/entry-more-info";
 import { EntryRemove } from "./components/entry-remove";
 import { EntrySyncStatus } from "./components/entry-sync-status";
 import { EntrySourceEditor } from "./components/entry-source-editor";
@@ -14,11 +17,17 @@ import { EntryTags } from "./components/entry-tags";
 import { PosterPicker } from "./components/poster-picker";
 import { ProgressEditor } from "./components/progress-editor";
 import { RefreshDetailsButton } from "./components/refresh-details-button";
-import { isAdmin, verifySession } from "@/lib/auth/dal";
+import {
+  getAniListConnection,
+  getMalConnection,
+  isAdmin,
+  verifySession,
+} from "@/lib/auth/dal";
 import { catalogLinks, higherChapterCount } from "@/lib/data/anilist-links";
 import { chapterTotal } from "@/lib/data/chapter-totals";
 import { getCollectionTargets } from "@/lib/data/collections";
-import { displayTitle } from "@/lib/data/display-title";
+import { displayTitle, secondaryTitle } from "@/lib/data/display-title";
+import { linkedSites } from "@/lib/data/sync-targets";
 import { getEntry } from "@/lib/data/entries";
 import { posterOptions } from "@/lib/data/entry-cover";
 import { readLiveDetails } from "@/lib/data/live-details";
@@ -30,7 +39,7 @@ import { getActiveTags, getTagsForTitle } from "@/lib/data/tags";
 import { formatLastSynced } from "@/lib/sync/staleness";
 import { AniListLinks } from "./components/anilist-links";
 import { AuthorWorks } from "./components/author-works";
-import { AuthorsCheck, AuthorsLine } from "./components/authors";
+import { AuthorsLine } from "./components/authors";
 import { ChapterCheck } from "./components/chapter-check";
 import {
   EntryTagsWithLiveGenres,
@@ -56,7 +65,16 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
   // isAdmin() is called here and only here: the spec deliberately avoids an
   // admin check on every page render (AppShell included), so this is the one
   // place — the reader's own entry page — that asks.
-  const [entry, catalog, collections, admin, isPro, topSources] = await Promise.all([
+  const [
+    entry,
+    catalog,
+    collections,
+    admin,
+    isPro,
+    topSources,
+    malConnection,
+    anilistConnection,
+  ] = await Promise.all([
     getEntry(entryId),
     getSources(),
     // withItemIds: this page can take a title back out of a collection, and
@@ -65,6 +83,8 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
     isAdmin(),
     getIsPro(),
     getTopSources(),
+    getMalConnection(),
+    getAniListConnection(),
   ]);
 
   // RLS makes "does not exist" and "belongs to someone else" indistinguishable
@@ -98,180 +118,201 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
 
   return (
     <AppShell>
-      <NavToolbar
-				pageTitle={displayTitle(entry.media_titles)}
-				back={{ href: "/library", label: "Library" }}
-			/>
-      <div className="relative mx-auto grid w-full max-w-3xl gap-6">
-        <EntryHeader
-          entry={entry}
-          formatTag={formatTagFor(title, tags)}
-          // Both sites' credits, merged, once both have answered. Nothing
-          // until then: a half-list would name one author and then grow a
-          // second, which reads as the first being wrong.
-          authors={
-            <Suspense fallback={null}>
-              <AuthorsLine extras={anilist} malLive={malLive} />
-            </Suspense>
-          }
-          // The stored covers first, then every poster both sites have once
-          // they answer — so the picker opens at once and grows.
-          coverAction={
-            <Suspense
-              fallback={
-                <PosterPicker
-                  entryId={entry.id}
-                  title={displayTitle(title)}
-                  catalog={title.main_picture_url}
-                  current={entry.cover_url}
-                  isPro={isPro}
-                  options={posterOptions({
-                    catalog: title.main_picture_url,
-                    current: entry.cover_url,
-                  })}
-                />
+      {/* Edit mode spans the navbar's Edit/Done and every section under it. */}
+      <EditModeProvider>
+        <NavToolbar
+          back={{ href: "/library", label: "Library" }}
+          right={<EditDoneButton />}
+        />
+        {/* Laid out like Settings: the Konsta sections bring their own iOS
+            spacing and insets, and the parts that aren't lists sit in the same
+            gutter as them. */}
+        <div className="relative mx-auto w-full max-w-3xl">
+          <div className="grid gap-4 px-4 mt-4">
+            <EntryHeader
+              entry={entry}
+              formatTag={formatTagFor(title, tags)}
+              // The stored covers first, then every poster both sites have once
+              // they answer — so the picker opens at once and grows.
+              coverAction={
+                <EditOnly>
+                  <Suspense
+                    fallback={
+                      <PosterPicker
+                        entryId={entry.id}
+                        title={displayTitle(title)}
+                        catalog={title.main_picture_url}
+                        current={entry.cover_url}
+                        isPro={isPro}
+                        options={posterOptions({
+                          catalog: title.main_picture_url,
+                          current: entry.cover_url,
+                        })}
+                      />
+                    }
+                  >
+                    <PosterPickerWithLive
+                      entryId={entry.id}
+                      title={displayTitle(title)}
+                      catalog={title.main_picture_url}
+                      current={entry.cover_url}
+                      isPro={isPro}
+                      extras={anilist}
+                      malLive={malLive}
+                    />
+                  </Suspense>
+                </EditOnly>
               }
             >
-              <PosterPickerWithLive
-                entryId={entry.id}
-                title={displayTitle(title)}
-                catalog={title.main_picture_url}
-                current={entry.cover_url}
-                isPro={isPro}
-                extras={anilist}
-                malLive={malLive}
-              />
+              {/* The saved tags first, then merged with both sites' live genres
+                  once they answer — so a genre either site has added since the
+                  last sync shows without waiting for one. */}
+              <Suspense
+                fallback={
+                  <EntryTags
+                    titleId={title.id}
+                    tags={tags}
+                    lockedTagIds={apiTagIds(tags)}
+                    allTags={allTags}
+                    suggestedTags={suggestedTags}
+                    isAdmin={admin}
+                  />
+                }
+              >
+                <EntryTagsWithLiveGenres
+                  titleId={title.id}
+                  saved={tags}
+                  allTags={allTags}
+                  suggestedTags={suggestedTags}
+                  isAdmin={admin}
+                  extras={anilist}
+                  malLive={malLive}
+                />
+              </Suspense>
+            </EntryHeader>
+
+            {/* Only for a MAL-backed title: an AniList-only row's num_chapters
+                already came from AniList, so there is nothing to compare. */}
+            {title.mal_media_id !== null ? (
+              <Suspense fallback={null}>
+                <ChapterCheck extras={anilist} malChapters={malChapters} />
+              </Suspense>
+            ) : null}
+          </div>
+
+          {/* Both editors render from the database at once and stay mounted:
+              the live answers reach them as promises, so the count to count up
+              to and AniList's links arrive in place, without remounting an
+              editor someone is typing into. */}
+          <ProgressEditor
+            entry={entry}
+            // So Sync names only the sites it can actually reach.
+            linked={linkedSites(malConnection, anilistConnection)}
+            liveTotal={Promise.all([anilist, malChapters]).then(([media, mal]) =>
+              higherChapterCount(title.num_chapters, mal, media?.chapters),
+            )}
+          />
+
+          <EntrySourceEditor
+            entryId={entry.id}
+            sources={entry.entry_sources}
+            catalog={catalog}
+            total={chapterTotal(title)}
+            topSources={topSources}
+            isPro={isPro}
+            liveAnilistLinks={anilist.then((media) =>
+              catalogLinks(media?.externalLinks, catalog),
+            )}
+          />
+
+          <Suspense fallback={null}>
+            <AniListLinks
+              extras={anilist}
+              entryId={entry.id}
+              attached={entry.entry_sources}
+            />
+          </Suspense>
+
+          {/* Below the sources: where you read a title is the point of the app,
+              and which lists you filed it under is the lighter question. */}
+          <EntryCollections titleId={title.id} collections={collections} />
+
+          {/* After the reader's own filing: this looks outward, at titles they
+              may not track. Pro, and the works are only asked of AniList for
+              Pro — without it the teaser needs nothing from anywhere. */}
+          {isPro ? (
+            <Suspense fallback={null}>
+              <AuthorWorks live={live} malMediaId={title.mal_media_id} />
             </Suspense>
-          }
-        >
-          {/* The saved tags first, then merged with both sites' live genres
-              once they answer — so a genre either site has added since the
-              last sync shows without waiting for one. */}
-          <Suspense
-            fallback={
-              <EntryTags
-                titleId={title.id}
-                tags={tags}
-                lockedTagIds={apiTagIds(tags)}
-                allTags={allTags}
-                suggestedTags={suggestedTags}
-                isAdmin={admin}
+          ) : (
+            <EntryAuthorWorks isPro={false} />
+          )}
+
+          <EntryMoreInfo
+            releaseStatus={releaseLabel(title.mal_status)}
+            romanized={secondaryTitle(title)}
+            altTitles={title.alt_titles}
+            // Both sites' credits, merged, once both have answered. Nothing
+            // until then: a half-list would name one author and then grow a
+            // second, which reads as the first being wrong.
+            authors={
+              <Suspense fallback={null}>
+                <AuthorsLine extras={anilist} malLive={malLive} />
+              </Suspense>
+            }
+          />
+
+          {/* The way out to each catalog, and whether progress still travels
+              there. Built from ids rather than a stored URL, so a title only
+              AniList has gets no MyAnimeList link pointing at /manga/null. */}
+          <EntrySyncStatus
+            action={
+              <RefreshDetailsButton
+                entryId={entry.id}
+                label={formatLastSynced(title.live_details_at)
+                  .replace("Synced", "Updated")
+                  .replace("synced", "updated")}
               />
             }
+            malMediaId={title.mal_media_id}
+            anilistMediaId={title.anilist_media_id}
+            syncToMal={entry.sync_to_mal}
+            syncToAniList={entry.sync_to_anilist}
+            archived={entry.archived_at !== null}
           >
-            <EntryTagsWithLiveGenres
-              titleId={title.id}
-              saved={tags}
-              allTags={allTags}
-              suggestedTags={suggestedTags}
-              isAdmin={admin}
-              extras={anilist}
-              malLive={malLive}
-            />
-          </Suspense>
-        </EntryHeader>
+            {/* Only for a title only AniList has: how to link it to MyAnimeList.
+                Streams in, since finding the MyAnimeList twin is a live search. */}
+            {title.mal_media_id === null && title.anilist_media_id !== null ? (
+              <Suspense fallback={null}>
+                <EntryMalLink
+                  entryId={entry.id}
+                  title={{ ...title, anilist_media_id: title.anilist_media_id }}
+                />
+              </Suspense>
+            ) : null}
+            {/* And the other way round, for a title only MyAnimeList has. */}
+            {title.anilist_media_id === null && title.mal_media_id !== null ? (
+              <Suspense fallback={null}>
+                <EntryAniListLink
+                  title={{ ...title, mal_media_id: title.mal_media_id }}
+                />
+              </Suspense>
+            ) : null}
+          </EntrySyncStatus>
 
-        {/* Only for a title only AniList has: how to link it to MyAnimeList.
-            Streams in, since finding the MyAnimeList twin is a live search. */}
-        {title.mal_media_id === null && title.anilist_media_id !== null ? (
-          <Suspense fallback={null}>
-            <EntryMalLink
-              entryId={entry.id}
-              title={{ ...title, anilist_media_id: title.anilist_media_id }}
-            />
-          </Suspense>
-        ) : null}
-
-        {/* Only for a MAL-backed title: an AniList-only row's num_chapters
-            already came from AniList, so there is nothing to compare. */}
-        {title.mal_media_id !== null ? (
-          <Suspense fallback={null}>
-            <ChapterCheck extras={anilist} malChapters={malChapters} />
-          </Suspense>
-        ) : null}
-
-        {/* The same for the credits, and for the same reason only when MAL has
-            the title: with one site there is nothing to compare. */}
-        {title.mal_media_id !== null ? (
-          <Suspense fallback={null}>
-            <AuthorsCheck extras={anilist} malLive={malLive} />
-          </Suspense>
-        ) : null}
-
-        {/* Both editors render from the database at once and stay mounted:
-            the live answers reach them as promises, so the count to count up
-            to and AniList's links arrive in place, without remounting an
-            editor someone is typing into. */}
-        <ProgressEditor
-          entry={entry}
-          liveTotal={Promise.all([anilist, malChapters]).then(([media, mal]) =>
-            higherChapterCount(title.num_chapters, mal, media?.chapters),
-          )}
-        />
-
-        <EntrySourceEditor
-          entryId={entry.id}
-          sources={entry.entry_sources}
-          catalog={catalog}
-          total={chapterTotal(title)}
-          topSources={topSources}
-          isPro={isPro}
-          liveAnilistLinks={anilist.then((media) =>
-            catalogLinks(media?.externalLinks, catalog),
-          )}
-        />
-
-        <Suspense fallback={null}>
-          <AniListLinks
-            extras={anilist}
+          {/* Last on the page: this is the one action here
+              that can reach past the app and change a list on another site. */}
+          <EntryRemove
             entryId={entry.id}
-            attached={entry.entry_sources}
+            title={displayTitle(title)}
+            onMal={title.mal_media_id !== null}
+            onAniList={title.anilist_media_id !== null}
+            syncToMal={entry.sync_to_mal}
+            syncToAniList={entry.sync_to_anilist}
+            archived={entry.archived_at !== null}
           />
-        </Suspense>
-
-        {/* Below the sources: where you read a title is the point of the app,
-            and which lists you filed it under is the lighter question. */}
-        <EntryCollections titleId={title.id} collections={collections} />
-
-        {/* After the reader's own filing: this looks outward, at titles they
-            may not track. Pro, and the works are only asked of AniList for
-            Pro — without it the teaser needs nothing from anywhere. */}
-        {isPro ? (
-          <Suspense fallback={null}>
-            <AuthorWorks live={live} malMediaId={title.mal_media_id} />
-          </Suspense>
-        ) : (
-          <EntryAuthorWorks isPro={false} />
-        )}
-
-        {/* The way out to each catalog, and whether progress still travels
-            there. Built from ids rather than a stored URL, so a title only
-            AniList has gets no MyAnimeList link pointing at /manga/null. */}
-        <EntrySyncStatus
-          action={
-            <RefreshDetailsButton
-              entryId={entry.id}
-              label={formatLastSynced(title.live_details_at).replace("Synced", "Updated").replace("synced", "updated")}
-            />
-          }
-          malMediaId={title.mal_media_id}
-          anilistMediaId={title.anilist_media_id}
-          syncToMal={entry.sync_to_mal}
-          syncToAniList={entry.sync_to_anilist}
-          archived={entry.archived_at !== null}
-          releaseStatus={releaseLabel(title.mal_status)}
-        />
-
-        {/* Last on the page: this is the one action here
-            that can reach past the app and change a list on another site. */}
-        <EntryRemove
-          entryId={entry.id}
-          title={displayTitle(title)}
-          onMal={title.mal_media_id !== null}
-          onAniList={title.anilist_media_id !== null}
-          archived={entry.archived_at !== null}
-        />
-      </div>
+        </div>
+      </EditModeProvider>
     </AppShell>
   );
 }

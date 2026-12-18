@@ -33,6 +33,9 @@ export default function NavToolbar({
       }
       right={right}
       subnavbar={subnavbar}
+      // Read by the floating header, which hides its logo where the way back
+      // sits (see components/header.tsx).
+      data-nav-back={back ? "" : undefined}
     />
   );
 }

@@ -1,4 +1,10 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+
+import { renderOnEntryPage } from "./helpers/edit-mode";
+
+/** These tests drive the editing controls, so the page starts in edit mode. */
+const render = (ui: ReactElement) => renderOnEntryPage(ui, { editing: true });
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -51,43 +57,50 @@ afterEach(() => {
 });
 
 describe("collections on the entry page", () => {
-  it("lists every collection, in or out", () => {
-    render(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
-
-    expect(screen.getByRole("button", { name: /Comfort rereads/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /To recommend/ })).toBeInTheDocument();
-  });
-
-  it("marks the collections holding the title as pressed", () => {
+  it("lists the collections holding the title as rows", () => {
     render(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
 
     expect(
-      screen.getByRole("button", { name: /Comfort rereads/ }),
-    ).toHaveAttribute("aria-pressed", "true");
+      screen.getByRole("button", { name: "Remove from Comfort rereads" }),
+    ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /To recommend/ }),
-    ).toHaveAttribute("aria-pressed", "false");
+      screen.queryByRole("button", { name: "Remove from To recommend" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("adds the title when a collection it is not in is pressed", async () => {
+  it("offers only the other collections in the add select", () => {
+    render(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
+
+    const select = screen.getByRole("combobox", { name: /Add to collection/ });
+    expect(
+      Array.from((select as HTMLSelectElement).options).map((o) => o.text),
+    ).toEqual(["Choose…", "To recommend"]);
+  });
+
+  it("adds the title when a collection is picked", async () => {
     const user = userEvent.setup();
     render(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
 
-    await user.click(screen.getByRole("button", { name: /To recommend/ }));
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /Add to collection/ }),
+      "To recommend",
+    );
 
-    expect(addToCollection).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(addToCollection).toHaveBeenCalledOnce());
     const formData = addToCollection.mock.calls[0][1] as FormData;
     expect(formData.get("collection_id")).toBe("12");
     expect(formData.get("title_id")).toBe(String(TITLE_ID));
-    expect(removeFromCollection).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
-  it("removes by item id when a collection it is in is pressed", async () => {
+  it("removes by item id", async () => {
     // The remove action keys on collection_items.id, not the title.
     const user = userEvent.setup();
     render(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
 
-    await user.click(screen.getByRole("button", { name: /Comfort rereads/ }));
+    await user.click(
+      screen.getByRole("button", { name: "Remove from Comfort rereads" }),
+    );
 
     expect(removeFromCollection).toHaveBeenCalledOnce();
     const formData = removeFromCollection.mock.calls[0][1] as FormData;
@@ -96,18 +109,7 @@ describe("collections on the entry page", () => {
     expect(addToCollection).not.toHaveBeenCalled();
   });
 
-  it("flips the pill once the add settles", async () => {
-    const user = userEvent.setup();
-    render(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
-
-    await user.click(screen.getByRole("button", { name: /To recommend/ }));
-
-    expect(
-      await screen.findByRole("button", { name: /To recommend/ }),
-    ).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("reports a failure and leaves the pill alone", async () => {
+  it("reports a failure without refreshing", async () => {
     addToCollection.mockResolvedValueOnce({
       error: "That title is already in this collection.",
     });
@@ -115,14 +117,40 @@ describe("collections on the entry page", () => {
     const user = userEvent.setup();
     render(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
 
-    await user.click(screen.getByRole("button", { name: /To recommend/ }));
-
-    expect(toastError).toHaveBeenCalledWith(
-      "That title is already in this collection.",
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /Add to collection/ }),
+      "To recommend",
     );
+
+    await vi.waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        "That title is already in this collection.",
+      ),
+    );
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("shows memberships without Remove or the add select until Edit", async () => {
+    const user = userEvent.setup();
+    renderOnEntryPage(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
+
+    expect(screen.getByText("Comfort rereads")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Remove from/ })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /Add to collection/ })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
     expect(
-      screen.getByRole("button", { name: /To recommend/ }),
-    ).toHaveAttribute("aria-pressed", "false");
+      screen.getByRole("button", { name: "Remove from Comfort rereads" }),
+    ).toBeInTheDocument();
+  });
+
+  it("links to /discover to manage collections", () => {
+    render(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
+
+    expect(
+      screen.getByRole("link", { name: "Manage collections" }),
+    ).toHaveAttribute("href", "/discover#your-collections");
   });
 
   it("explains itself when there are no collections at all", () => {

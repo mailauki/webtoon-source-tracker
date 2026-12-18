@@ -51,7 +51,7 @@ export function AgeRangeForm({ current }: { current: string | null }) {
 		<ListItem
 			title="Age range"
 			subtitle={label ? (
-				`You told us you are ${label}`
+				`You told us you are ${label}.`
 			) : (
 				"You have not told us your age yet."
 			)}

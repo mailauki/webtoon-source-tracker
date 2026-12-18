@@ -833,6 +833,7 @@ export type Database = {
           list_status: string
           mal_updated_at: string | null
           num_chapters_read: number
+          pending_sync_at: string | null
           num_volumes_read: number
           score: number
           sync_to_anilist: boolean
@@ -851,6 +852,7 @@ export type Database = {
           list_status: string
           mal_updated_at?: string | null
           num_chapters_read?: number
+          pending_sync_at?: string | null
           num_volumes_read?: number
           score?: number
           sync_to_anilist?: boolean
@@ -869,6 +871,7 @@ export type Database = {
           list_status?: string
           mal_updated_at?: string | null
           num_chapters_read?: number
+          pending_sync_at?: string | null
           num_volumes_read?: number
           score?: number
           sync_to_anilist?: boolean

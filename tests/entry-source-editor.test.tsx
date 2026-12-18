@@ -1,4 +1,10 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+
+import { renderOnEntryPage } from "./helpers/edit-mode";
+
+/** These tests drive the editing controls, so the page starts in edit mode. */
+const render = (ui: ReactElement) => renderOnEntryPage(ui, { editing: true });
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -309,5 +315,22 @@ describe("owned chapters, gated on Pro", () => {
     const formData = updateEntrySource.mock.calls[0][1];
     expect(formData.get("is_owned")).toBe("on");
     expect(formData.get("chapters_owned")).toBe("1-40");
+  });
+});
+
+describe("outside edit mode", () => {
+  it("shows the sources without their Edit, Remove or Add controls", async () => {
+    const user = userEvent.setup();
+    renderOnEntryPage(
+      <EntrySourceEditor entryId={7} sources={[source()]} catalog={catalog} isPro />,
+    );
+
+    expect(screen.getByText("Tapas")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Edit Tapas/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /add source/i })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(screen.getByRole("button", { name: /^Edit Tapas/ })).toBeInTheDocument();
   });
 });

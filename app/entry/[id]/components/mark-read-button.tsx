@@ -4,13 +4,13 @@ import { useActionState, useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { updateProgress } from "@/app/actions/progress";
+import { saveProgressLocally } from "@/app/actions/progress";
 import { Button } from "@/components/ui/button";
 import type { EntryDetail } from "@/lib/data/entries";
 import type { ProgressState } from "@/lib/progress/save-progress";
 import { syncTargets } from "@/lib/data/sync-targets";
 
-/** The header's one-tap +1, through the same save the Details stepper uses. */
+/** The header's one-tap +1, saved to the library like the Details stepper. */
 export function MarkReadButton({ entry }: { entry: EntryDetail }) {
   const { nowhereToSave } = syncTargets(entry);
   const total = entry.media_titles.num_chapters;
@@ -18,7 +18,7 @@ export function MarkReadButton({ entry }: { entry: EntryDetail }) {
   const finished = total !== null && total > 0 && read >= total;
 
   const [state, action, pending] = useActionState<ProgressState, FormData>(
-    updateProgress,
+    saveProgressLocally,
     null,
   );
   const reported = useRef<ProgressState>(null);

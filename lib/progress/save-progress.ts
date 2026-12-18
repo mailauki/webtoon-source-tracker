@@ -10,6 +10,7 @@ import { MalClient } from "@/lib/mal/client";
 import { updateListStatus } from "@/lib/mal/endpoints";
 import { MalAuthError, MalRateLimitError } from "@/lib/mal/errors";
 import { MAL_LIST_STATUSES } from "@/lib/mal/types";
+import { linkedSites, syncTargets } from "@/lib/data/sync-targets";
 import type { Database } from "@/lib/supabase/types";
 
 /*
@@ -23,7 +24,14 @@ import type { Database } from "@/lib/supabase/types";
 
 export type ProgressState =
   | { ok: true; message: string }
-  | { ok: false; error: string; needsReauth?: boolean; rateLimited?: boolean }
+  | {
+      ok: false;
+      error: string;
+      needsReauth?: boolean;
+      /** Where to reconnect the expired site, set with needsReauth. */
+      reconnect?: string;
+      rateLimited?: boolean;
+    }
   | null;
 
 export const patchSchema = z.object({
@@ -73,58 +81,38 @@ async function writeProgress(
   userId: string,
   { entryId, numChaptersRead, listStatus, score, total }: ProgressInput,
 ): Promise<ProgressState> {
-
-  // Load the entry and assert ownership explicitly. RLS already scopes this
-  // query, but the update below runs against a specific id — an explicit check
-  // keeps that safe even if this ever moves to an admin client.
-  const { data: entry, error: loadError } = await supabase
-    .from("user_entries")
-    .select(
-      "id, user_id, num_chapters_read, sync_to_mal, sync_to_anilist, media_titles!inner (id, mal_media_id, anilist_media_id, num_chapters)",
-    )
-    .eq("id", entryId)
-    .maybeSingle();
-
-  if (loadError || !entry) {
-    return { ok: false, error: "That title isn't in your library." };
-  }
-  if (entry.user_id !== userId) {
-    return { ok: false, error: "That title isn't in your library." };
-  }
+  const entry = await loadEntry(supabase, userId, entryId);
+  if (!entry) return { ok: false, error: "That title isn't in your library." };
 
   const malMediaId = entry.media_titles.mal_media_id;
-  const totalChapters = Math.max(
-    entry.media_titles.num_chapters ?? 0,
-    total || 0,
-  );
+  const patch = buildPatch(entry, { numChaptersRead, listStatus, score, total });
 
-  const patch: {
-    num_chapters_read?: number;
-    status?: (typeof MAL_LIST_STATUSES)[number];
-    score?: number;
-  } = {};
-
-  if (numChaptersRead !== "" && numChaptersRead !== undefined) {
-    patch.num_chapters_read = numChaptersRead;
-  }
-  if (listStatus) patch.status = listStatus;
-  if (score !== "" && score !== undefined) patch.score = score;
-
-  // Finishing the last chapter almost always means "completed" — send it in
-  // the same request rather than making the user set it separately.
-  if (
-    patch.num_chapters_read !== undefined &&
-    totalChapters &&
-    totalChapters > 0 &&
-    patch.num_chapters_read >= totalChapters &&
-    !patch.status
-  ) {
-    patch.status = "completed";
+  // A row with edits saved locally but not yet pushed (see saveProgressLocal)
+  // sends all of them, not only this request's field. Otherwise a +1 from a
+  // library card would come back with MyAnimeList's old status and score in
+  // the echo and overwrite the unsynced ones. It is also what makes a push
+  // (pushProgress) a call with an empty patch.
+  const seen = entry.pending_sync_at;
+  if (seen) {
+    // The column is plain text; every value in it came through this file's
+    // schema or MyAnimeList's own list, so it is one of these.
+    patch.status ??= entry.list_status as Patch["status"];
+    patch.num_chapters_read ??= entry.num_chapters_read;
+    patch.score ??= entry.score;
   }
 
   if (Object.keys(patch).length === 0) {
     return { ok: false, error: "Nothing to update." };
   }
+
+  // Every local write below also marks the row synced, but only if no newer
+  // local edit landed while the request was out: such an edit changes
+  // pending_sync_at, the update then matches nothing, and the row stays
+  // pending with the newer values rather than taking this echo over them.
+  const update = (fields: Database["public"]["Tables"]["user_entries"]["Update"]) => {
+    const query = supabase.from("user_entries").update(fields).eq("id", entryId);
+    return seen ? query.eq("pending_sync_at", seen) : query.is("pending_sync_at", null);
+  };
 
   // --- AniList-only titles never touch MyAnimeList --------------------------
   //
@@ -158,6 +146,7 @@ async function writeProgress(
       return {
         ok: false,
         needsReauth: outcome === "needs_reauth",
+        ...(outcome === "needs_reauth" ? { reconnect: "/api/anilist/connect" } : {}),
         error:
           outcome === "needs_reauth"
             ? "Your AniList connection expired. Please reconnect."
@@ -165,22 +154,16 @@ async function writeProgress(
       };
     }
 
-    const { error: anilistWriteError } = await supabase
-      .from("user_entries")
-      .update({
-        ...(patch.status ? { list_status: patch.status } : {}),
-        ...(patch.num_chapters_read !== undefined
-          ? { num_chapters_read: patch.num_chapters_read }
-          : {}),
-        ...(patch.score !== undefined ? { score: patch.score } : {}),
-        // The MAL path below stores what MyAnimeList echoed back; AniList's
-        // mutation returns no timestamp, so the edit's own time is the honest
-        // value. Without it the row would keep its old position under the
-        // library's "recently updated" sort despite having just changed.
-        mal_updated_at: new Date().toISOString(),
-        synced_at: new Date().toISOString(),
-      })
-      .eq("id", entryId);
+    const { error: anilistWriteError } = await update({
+      ...localFields(patch),
+      // The MAL path below stores what MyAnimeList echoed back; AniList's
+      // mutation returns no timestamp, so the edit's own time is the honest
+      // value. Without it the row would keep its old position under the
+      // library's "recently updated" sort despite having just changed.
+      mal_updated_at: new Date().toISOString(),
+      synced_at: new Date().toISOString(),
+      pending_sync_at: null,
+    });
 
     if (anilistWriteError) {
       return {
@@ -203,14 +186,12 @@ async function writeProgress(
   // AniList below if that side is still enabled.
   if (!entry.sync_to_mal) {
     const now = new Date().toISOString();
+    // Left pending while AniList still has to take it: cleared below once it
+    // has, so a failed mirror can be pushed again.
     const { error: localError } = await supabase
       .from("user_entries")
       .update({
-        ...(patch.status ? { list_status: patch.status } : {}),
-        ...(patch.num_chapters_read !== undefined
-          ? { num_chapters_read: patch.num_chapters_read }
-          : {}),
-        ...(patch.score !== undefined ? { score: patch.score } : {}),
+        ...localFields(patch),
         mal_updated_at: now,
         synced_at: now,
       })
@@ -222,18 +203,19 @@ async function writeProgress(
 
     // AniList still gets it unless it is excluded too. Best-effort, as on the
     // MAL path: the local row already holds the edit.
-    const mirrored = entry.sync_to_anilist
-      ? describeMirror(
-          await mirrorToAniList(userId, entry.media_titles, {
-            status: patch.status ?? "reading",
-            num_chapters_read:
-              patch.num_chapters_read ?? entry.num_chapters_read,
-            num_volumes_read: 0,
-            score: patch.score ?? 0,
-            is_rereading: false,
-          }),
-        )
+    const outcome = entry.sync_to_anilist
+      ? await mirrorToAniList(userId, entry.media_titles, {
+          status: patch.status ?? "reading",
+          num_chapters_read: patch.num_chapters_read ?? entry.num_chapters_read,
+          num_volumes_read: 0,
+          score: patch.score ?? 0,
+          is_rereading: false,
+        })
       : null;
+    if (outcome !== "needs_reauth" && outcome !== "failed") {
+      await update({ pending_sync_at: null });
+    }
+    const mirrored = outcome ? describeMirror(outcome) : null;
 
     revalidatePath(`/entry/${entryId}`);
     revalidatePath("/library");
@@ -256,6 +238,7 @@ async function writeProgress(
       return {
         ok: false,
         needsReauth: true,
+        reconnect: "/api/mal/connect",
         error: "Your MyAnimeList connection expired. Please reconnect.",
       };
     }
@@ -274,18 +257,16 @@ async function writeProgress(
   }
 
   // --- then mirror MAL's response -----------------------------------------
-  const { error: writeError } = await supabase
-    .from("user_entries")
-    .update({
-      list_status: echoed.status,
-      num_chapters_read: echoed.num_chapters_read,
-      num_volumes_read: echoed.num_volumes_read,
-      score: echoed.score,
-      is_rereading: echoed.is_rereading,
-      mal_updated_at: echoed.updated_at ?? new Date().toISOString(),
-      synced_at: new Date().toISOString(),
-    })
-    .eq("id", entryId);
+  const { error: writeError } = await update({
+    list_status: echoed.status,
+    num_chapters_read: echoed.num_chapters_read,
+    num_volumes_read: echoed.num_volumes_read,
+    score: echoed.score,
+    is_rereading: echoed.is_rereading,
+    mal_updated_at: echoed.updated_at ?? new Date().toISOString(),
+    synced_at: new Date().toISOString(),
+    pending_sync_at: null,
+  });
 
   if (writeError) {
     // MAL succeeded, so the user's data is safe; only our cache is stale.
@@ -309,5 +290,194 @@ async function writeProgress(
   return {
     ok: true,
     message: mirrored ? `Saved to MyAnimeList. ${mirrored}` : "Saved to MyAnimeList.",
+  };
+}
+
+/**
+ * Saves progress to the library only, for the sites to get on the next push.
+ *
+ * The entry page's model: edits land here as they are made, and Sync
+ * (pushProgress) sends them on. The row is marked pending with this edit's
+ * time, never an older one: a push clears the mark only if it still holds the
+ * value the push read, so a later edit must change it to stay pending.
+ *
+ * The one refusal is the same as the immediate path's: a title only AniList
+ * has, with AniList syncing off, has nowhere a push could ever send it.
+ */
+export async function saveProgressLocal(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  { entryId, numChaptersRead, listStatus, score, total }: ProgressInput,
+): Promise<ProgressState> {
+  const entry = await loadEntry(supabase, userId, entryId);
+  if (!entry) return { ok: false, error: "That title isn't in your library." };
+
+  // Marked pending only when a connected site would take the push; a title
+  // whose sites are all unlinked has nothing to sync and nothing to wait on.
+  const [{ data: mal }, { data: anilist }] = await Promise.all([
+    supabase.from("mal_connections").select("status").eq("user_id", userId).maybeSingle(),
+    supabase.from("anilist_connections").select("status").eq("user_id", userId).maybeSingle(),
+  ]);
+  const { targets, nowhereToSave, label } = syncTargets(entry, linkedSites(mal, anilist));
+  if (nowhereToSave) {
+    return {
+      ok: false,
+      error:
+        "This title is set not to sync to AniList, and AniList is the only site that has it. Turn syncing back on to record progress.",
+    };
+  }
+
+  const patch = buildPatch(entry, { numChaptersRead, listStatus, score, total });
+  if (Object.keys(patch).length === 0) {
+    return { ok: false, error: "Nothing to update." };
+  }
+
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from("user_entries")
+    .update({
+      ...localFields(patch),
+      mal_updated_at: now,
+      pending_sync_at: targets.length > 0 ? now : null,
+    })
+    .eq("id", entryId);
+
+  if (error) return { ok: false, error: "That change couldn't be saved." };
+
+  if (patch.status) {
+    await enforceRemovalRules(supabase, userId, [entryId]).catch(() => null);
+  }
+
+  revalidatePath(`/entry/${entryId}`);
+  revalidatePath("/library");
+  return {
+    ok: true,
+    message: targets.length > 0 ? `Saved. Not synced to ${label} yet.` : "Saved.",
+  };
+}
+
+/** Sends a row's unsynced local progress to the sites: writeProgress, empty. */
+export async function pushProgress(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  entryId: number,
+): Promise<ProgressState> {
+  const entry = await loadEntry(supabase, userId, entryId);
+  if (!entry) return { ok: false, error: "That title isn't in your library." };
+  if (!entry.pending_sync_at) return { ok: true, message: "Already synced." };
+
+  return writeProgress(supabase, userId, { entryId });
+}
+
+/**
+ * Pushes every title with unsynced progress: the library's and Settings'
+ * "Sync changes". One at a time, as bulk edit writes, and stops at an expired
+ * connection or a rate limit, since every later push would fail the same way.
+ * What was pushed stays pushed; the rest stay pending for the next run.
+ */
+export async function pushAllPending(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<ProgressState> {
+  const { data, error } = await supabase
+    .from("user_entries")
+    .select("id")
+    .eq("user_id", userId)
+    .is("archived_at", null)
+    .not("pending_sync_at", "is", null);
+
+  if (error) return { ok: false, error: "Your changes couldn't be synced." };
+
+  const ids = (data ?? []).map((row) => row.id);
+  let pushed = 0;
+  let lastError: string | null = null;
+  for (const id of ids) {
+    const state = await pushProgress(supabase, userId, id);
+    if (state?.ok) {
+      pushed++;
+      continue;
+    }
+    lastError = state?.error ?? "Your changes couldn't be synced.";
+    if (state?.needsReauth || state?.rateLimited) {
+      return { ...state, error: `Synced ${pushed} of ${ids.length}. ${lastError}` };
+    }
+  }
+
+  if (lastError) {
+    return { ok: false, error: `Synced ${pushed} of ${ids.length}. ${lastError}` };
+  }
+  return {
+    ok: true,
+    message:
+      ids.length === 0
+        ? "Everything is already synced."
+        : `Synced ${ids.length} ${ids.length === 1 ? "title" : "titles"}.`,
+  };
+}
+
+/**
+ * The entry, with an explicit ownership check. RLS already scopes this query,
+ * but the updates that follow run against a specific id, and the check keeps
+ * that safe even if this ever moves to an admin client.
+ */
+async function loadEntry(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  entryId: number,
+) {
+  const { data: entry, error } = await supabase
+    .from("user_entries")
+    .select(
+      "id, user_id, list_status, num_chapters_read, score, pending_sync_at, sync_to_mal, sync_to_anilist, media_titles!inner (id, mal_media_id, anilist_media_id, num_chapters)",
+    )
+    .eq("id", entryId)
+    .maybeSingle();
+
+  if (error || !entry || entry.user_id !== userId) return null;
+  return entry;
+}
+
+type Patch = {
+  num_chapters_read?: number;
+  status?: (typeof MAL_LIST_STATUSES)[number];
+  score?: number;
+};
+
+/** The fields a request sets, plus "completed" when it reaches the last chapter. */
+function buildPatch(
+  entry: { media_titles: { num_chapters: number | null } },
+  { numChaptersRead, listStatus, score, total }: Omit<ProgressInput, "entryId">,
+): Patch {
+  const totalChapters = Math.max(entry.media_titles.num_chapters ?? 0, total || 0);
+  const patch: Patch = {};
+
+  if (numChaptersRead !== "" && numChaptersRead !== undefined) {
+    patch.num_chapters_read = numChaptersRead;
+  }
+  if (listStatus) patch.status = listStatus;
+  if (score !== "" && score !== undefined) patch.score = score;
+
+  // Finishing the last chapter almost always means "completed" — send it in
+  // the same request rather than making the user set it separately.
+  if (
+    patch.num_chapters_read !== undefined &&
+    totalChapters > 0 &&
+    patch.num_chapters_read >= totalChapters &&
+    !patch.status
+  ) {
+    patch.status = "completed";
+  }
+
+  return patch;
+}
+
+/** A patch as user_entries columns. */
+function localFields(patch: Patch) {
+  return {
+    ...(patch.status ? { list_status: patch.status } : {}),
+    ...(patch.num_chapters_read !== undefined
+      ? { num_chapters_read: patch.num_chapters_read }
+      : {}),
+    ...(patch.score !== undefined ? { score: patch.score } : {}),
   };
 }

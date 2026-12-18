@@ -91,30 +91,33 @@ export function HeaderTabs() {
   const router = useRouter();
 
   return (
-		<div className="fixed w-full flex grow justify-center items-center px-2">
-    <Glass
-      component="nav"
-      aria-label="Main"
-      className="w-fit mr-8 rounded-full max-md:hidden"
-    >
-      <Segmented strong rounded className="w-md">
-        {TABS.map((tab) => {
-          const active = isActive(pathname, tab);
-          return (
-            <SegmentedButton
-              key={tab.href}
-              active={active}
-              aria-current={active ? "page" : undefined}
-              onClick={() => router.push(tab.href)}
-              className="gap-2"
-            >
-              <tab.Icon aria-hidden className="size-4" />
-              {tab.label}
-            </SegmentedButton>
-          );
-        })}
-      </Segmented>
-    </Glass>
-		</div>
+    // Full width only to centre the tabs, so it passes clicks through: it
+    // sits above the page's navbar, whose back link and right-hand action
+    // would otherwise be unclickable under it.
+    <div className="pointer-events-none fixed flex w-full grow items-center justify-center px-2">
+      <Glass
+        component="nav"
+        aria-label="Main"
+        className="pointer-events-auto w-fit mr-8 rounded-full max-md:hidden"
+      >
+        <Segmented strong rounded className="w-md">
+          {TABS.map((tab) => {
+            const active = isActive(pathname, tab);
+            return (
+              <SegmentedButton
+                key={tab.href}
+                active={active}
+                aria-current={active ? "page" : undefined}
+                onClick={() => router.push(tab.href)}
+                className="gap-2"
+              >
+                <tab.Icon aria-hidden className="size-4" />
+                {tab.label}
+              </SegmentedButton>
+            );
+          })}
+        </Segmented>
+      </Glass>
+    </div>
   );
 }

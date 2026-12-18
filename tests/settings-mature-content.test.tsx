@@ -16,20 +16,21 @@ afterEach(() => {
   saveLibraryPrefs.mockClear();
 });
 
-const control = () => screen.getByRole("button");
+// Konsta's Toggle: a checkbox, its state carried by checked.
+const control = () => screen.getByRole("checkbox");
 
 describe("<MatureContent>", () => {
   it("starts from the stored preference", () => {
     render(<MatureContent initialHidden={false} />);
 
-    expect(control()).toHaveAttribute("aria-pressed", "false");
+    expect(control()).not.toBeChecked();
     expect(screen.getByText("Adult titles are shown")).toBeInTheDocument();
   });
 
   it("starts pressed for a user who has already hidden them", () => {
     render(<MatureContent initialHidden={true} />);
 
-    expect(control()).toHaveAttribute("aria-pressed", "true");
+    expect(control()).toBeChecked();
     expect(screen.getByText("Adult titles are hidden")).toBeInTheDocument();
   });
 
@@ -41,7 +42,7 @@ describe("<MatureContent>", () => {
     await waitFor(() =>
       expect(saveLibraryPrefs).toHaveBeenCalledWith({ hideNsfw: true }),
     );
-    expect(control()).toHaveAttribute("aria-pressed", "true");
+    expect(control()).toBeChecked();
   });
 
   it("saves the explicit false when switched back off", async () => {
@@ -54,17 +55,17 @@ describe("<MatureContent>", () => {
     await waitFor(() =>
       expect(saveLibraryPrefs).toHaveBeenCalledWith({ hideNsfw: false }),
     );
-    expect(control()).toHaveAttribute("aria-pressed", "false");
+    expect(control()).not.toBeChecked();
   });
 
-  it("names the switch by what it does, with its state carried by pressed", async () => {
+  it("names the switch by what it does, with its state carried by checked", async () => {
     render(<MatureContent initialHidden={false} />);
 
     expect(control()).toHaveAccessibleName("Hide adult titles");
-    expect(control()).toHaveAttribute("aria-pressed", "false");
+    expect(control()).not.toBeChecked();
     await userEvent.click(control());
     expect(control()).toHaveAccessibleName("Hide adult titles");
-    expect(control()).toHaveAttribute("aria-pressed", "true");
+    expect(control()).toBeChecked();
   });
 
   it("locks the switch for an account that has not confirmed it is 18+", async () => {
@@ -74,7 +75,7 @@ describe("<MatureContent>", () => {
     // age floor applies, the preference makes no difference to what renders,
     // so the copy must not claim otherwise.
     expect(control()).toBeDisabled();
-    expect(control()).toHaveAttribute("aria-pressed", "true");
+    expect(control()).toBeChecked();
     expect(screen.getByText("Adult titles are hidden")).toBeInTheDocument();
     expect(
       screen.getByText("Confirm you are 18 or over above to change this."),

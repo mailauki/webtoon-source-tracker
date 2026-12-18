@@ -7,7 +7,10 @@ import {
   setEntrySourceUrl,
   type EntrySourceState,
 } from "@/app/actions/entry-sources";
+import { List, ListItem } from "konsta/react";
+
 import { SubmitButton } from "@/components/auth/submit-button";
+import { Section } from "@/components/list-section";
 import type { LinkSuggestion } from "@/lib/data/anilist-links";
 
 /**
@@ -27,14 +30,13 @@ export function AniListLinkImport({
   if (suggestions.length === 0) return null;
 
   return (
-    <section className="grid gap-2 rounded-xl border border-border p-3">
-      <h2 className="text-sm font-semibold">Links from AniList</h2>
-      <ul className="grid gap-2">
+    <Section title="Links from AniList">
+      <List strong inset dividers>
         {suggestions.map((s) => (
           <Suggestion key={s.attachedId} entryId={entryId} suggestion={s} />
         ))}
-      </ul>
-    </section>
+      </List>
+    </Section>
   );
 }
 
@@ -51,14 +53,21 @@ function Suggestion({
   );
 
   return (
-    <li className="grid gap-1">
-      <form action={action} className="flex items-center justify-between gap-3">
-        <input type="hidden" name="entry_id" value={entryId} />
-        <input type="hidden" name="url" value={suggestion.url} />
-        <input type="hidden" name="id" value={suggestion.attachedId} />
-
-        <div className="min-w-0 text-sm">
-          <p className="font-medium">{suggestion.sourceName}</p>
+    <ListItem
+      title={suggestion.sourceName}
+      after={
+        <form action={action}>
+          <input type="hidden" name="entry_id" value={entryId} />
+          <input type="hidden" name="url" value={suggestion.url} />
+          <input type="hidden" name="id" value={suggestion.attachedId} />
+          <SubmitButton className="h-8 shrink-0 rounded-pill px-3">
+            <Download className="size-4" />
+            Use link
+          </SubmitButton>
+        </form>
+      }
+      innerChildren={
+        <div className="grid min-w-0 gap-1 text-sm">
           <a
             href={suggestion.url}
             target="_blank"
@@ -67,18 +76,13 @@ function Suggestion({
           >
             {suggestion.url}
           </a>
+          {state?.error ? (
+            <p role="alert" className="text-alert">
+              {state.error}
+            </p>
+          ) : null}
         </div>
-
-        <SubmitButton className="h-8 shrink-0 rounded-pill px-3">
-          <Download className="size-4" />
-          Use link
-        </SubmitButton>
-      </form>
-      {state?.error ? (
-        <p role="alert" className="text-sm text-alert">
-          {state.error}
-        </p>
-      ) : null}
-    </li>
+      }
+    />
   );
 }
