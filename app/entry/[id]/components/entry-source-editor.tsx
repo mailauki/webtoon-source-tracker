@@ -147,7 +147,9 @@ export function EntrySourceEditor({
       {/* The usual sources, one press each, where not already attached. The
           URL and the rest are filled in from the row's Edit afterwards. */}
       {editing && !adding && quickAdds.length > 0 ? (
-        <div className="flex flex-wrap gap-2 px-4">
+        // mt-8 clears the description above, which pulls the next block up
+        // by the gap Konsta expects a list to bring.
+        <div className="mt-8 flex flex-wrap gap-2 px-4">
           {quickAdds.map((source) => (
             <Button
               key={source.id}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useId, useOptimistic, useState, useTransition } from "react";
-import { Check, Loader2, Minus, Plus, RefreshCw } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, Minus, Plus, RefreshCw } from "lucide-react";
 
 import { List, ListButton, ListItem, Segmented, SegmentedButton } from "konsta/react";
 
@@ -112,8 +112,10 @@ export function ProgressEditor({
   const unsynced = entry.pending_sync_at !== null && targets.length > 0;
   const error =
     syncState?.ok === false ? syncState : state?.ok === false ? state : null;
+  // Tinted, with the up/down chevron iOS puts on a picker, so edit mode reads
+  // as editable at a glance rather than looking like the plain values.
   const selectClass =
-    "min-w-0 appearance-none rounded-md bg-transparent py-1 pl-2 text-right text-[17px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "min-w-0 appearance-none rounded-md bg-transparent py-1 pl-2 pr-6 text-right text-[17px] text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring";
   const statusLabel =
     STATUS_OPTIONS.find((option) => option.value === shown.list_status)?.label ??
     shown.list_status;
@@ -190,7 +192,7 @@ export function ProgressEditor({
                     }}
                     disabled={nowhereToSave}
                     aria-label="Chapters read"
-                    className="w-14 appearance-none rounded-md bg-transparent text-right font-semibold text-foreground outline-none [-moz-appearance:textfield] focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className="w-16 appearance-none rounded-md bg-black/5 px-2 py-0.5 text-right font-semibold dark:bg-white/10 text-foreground outline-none [-moz-appearance:textfield] focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                 ) : (
                   <span className="font-semibold text-foreground">{optimisticChapters}</span>
@@ -236,37 +238,41 @@ export function ProgressEditor({
               label
               title="Status"
               after={
-                <select
-                  value={shown.list_status}
-                  onChange={(e) => save("list_status", e.target.value)}
-                  disabled={locked}
-                  className={selectClass}
-                >
-                  {STATUS_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                <Picker>
+                  <select
+                    value={shown.list_status}
+                    onChange={(e) => save("list_status", e.target.value)}
+                    disabled={locked}
+                    className={selectClass}
+                  >
+                    {STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </Picker>
               }
             />
             <ListItem
               label
               title="Score"
               after={
-                <select
-                  value={shown.score}
-                  onChange={(e) => save("score", e.target.value)}
-                  disabled={locked}
-                  className={selectClass}
-                >
-                  <option value={0}>Not scored</option>
-                  {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
-                    <option key={n} value={n}>
-                      ★ {n}
-                    </option>
-                  ))}
-                </select>
+                <Picker>
+                  <select
+                    value={shown.score}
+                    onChange={(e) => save("score", e.target.value)}
+                    disabled={locked}
+                    className={selectClass}
+                  >
+                    <option value={0}>Not scored</option>
+                    {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
+                      <option key={n} value={n}>
+                        ★ {n}
+                      </option>
+                    ))}
+                  </select>
+                </Picker>
               }
             />
           </>
@@ -295,6 +301,19 @@ export function ProgressEditor({
         ) : null}
       </List>
     </Section>
+  );
+}
+
+/** A select with the picker chevron laid over its right edge. */
+function Picker({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="relative inline-flex items-center">
+      {children}
+      <ChevronsUpDown
+        aria-hidden
+        className="pointer-events-none absolute right-1 size-4 text-primary"
+      />
+    </span>
   );
 }
 
