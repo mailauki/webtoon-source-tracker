@@ -78,4 +78,15 @@ describe("describeRefresh", () => {
       }),
     ).toBe("40 titles synced, AniList could not be reached.");
   });
+
+  it("says the MyAnimeList connection expired rather than unreachable", () => {
+    expect(
+      describeRefresh({
+        ...quiet,
+        anilistAdded: 3,
+        malFailed: true,
+        malExpired: true,
+      }),
+    ).toBe("3 added from AniList, your MyAnimeList connection expired.");
+  });
 });

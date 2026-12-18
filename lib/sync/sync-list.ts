@@ -3,6 +3,7 @@ import "server-only";
 import { kindForMalGenre } from "@/lib/data/mal-taxonomy";
 import { slugify } from "@/lib/data/tag-items";
 import { MalClient } from "@/lib/mal/client";
+import { MalAuthError } from "@/lib/mal/errors";
 import { linkAniListIds } from "@/lib/anilist/catalog";
 import { findAniListByMalIds } from "@/lib/anilist/endpoints";
 import { malGenresFor } from "@/lib/anilist/genres";
@@ -260,6 +261,11 @@ export async function syncMalList(
     .eq("user_id", userId)
     .maybeSingle();
 
+  // Expired, not absent: say so, or a refresh reads "Already up to date"
+  // while Settings shows the connection expired.
+  if (connection?.status === "needs_reauth") {
+    throw new MalAuthError();
+  }
   if (!connection || connection.status !== "active") {
     return empty(true);
   }
