@@ -34,7 +34,6 @@ export function EntryHeader({
   entry,
   formatTag,
   coverAction,
-  authors,
   children,
 }: {
   entry: EntryDetail;
@@ -45,8 +44,6 @@ export function EntryHeader({
    * its tag page.
    */
   formatTag?: Tag | null;
-  /** Who made the title, streamed in from both sites. */
-  authors?: React.ReactNode;
   /** The tag row, which is interactive and so cannot be built here. */
   children?: React.ReactNode;
 }) {
@@ -79,7 +76,6 @@ export function EntryHeader({
           <h1 className="text-2xl font-bold leading-[30px] sm:text-[28px] sm:leading-[34px]">
             {name}
           </h1>
-          {authors}
           {formatTag ? (
             <Link
               href={`/discover/tag/${formatTag.slug}`}

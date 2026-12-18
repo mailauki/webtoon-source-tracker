@@ -1,6 +1,7 @@
 "use client";
 
-import { List, ListItem } from "konsta/react";
+import type { ReactNode } from "react";
+import { List, ListGroup, ListItem } from "konsta/react";
 
 import { Section } from "@/components/list-section";
 
@@ -13,11 +14,15 @@ function isNativeScript(name: string): boolean {
   return !/\p{Script=Latin}/u.test(name);
 }
 
-/** The title's release status and every name it goes by besides the heading. */
+/**
+ * Who made the title, its release status, and every name it goes by besides
+ * the heading.
+ */
 export function EntryMoreInfo({
   releaseStatus,
   romanized,
   altTitles = [],
+  authors,
 }: {
   /** "Ongoing", "Finished", … — MyAnimeList's publishing state, when known. */
   releaseStatus?: string | null;
@@ -25,8 +30,12 @@ export function EntryMoreInfo({
   romanized?: string | null;
   /** Every other name: native script and synonyms. */
   altTitles?: string[];
+  /** The author rows, streamed in once both sites have answered. */
+  authors?: ReactNode;
 }) {
-  if (!releaseStatus && !romanized && altTitles.length === 0) return null;
+  if (!authors && !releaseStatus && !romanized && altTitles.length === 0) {
+    return null;
+  }
 
   return (
     <Section title="More info">
@@ -34,6 +43,18 @@ export function EntryMoreInfo({
         {releaseStatus && (
           <ListItem title="Release status" after={releaseStatus} />
         )}
+				<ListGroup>
+			<ListItem
+				title="Authors"
+				groupTitle
+			/>
+        {authors}
+				</ListGroup>
+				<ListGroup>
+			<ListItem
+				title="Alternative Titles"
+				groupTitle
+			/>
         {romanized && <ListItem title="Romanized" after={romanized} />}
         {altTitles.map((alt) => (
           <ListItem
@@ -42,6 +63,7 @@ export function EntryMoreInfo({
             after={alt}
           />
         ))}
+				</ListGroup>
       </List>
     </Section>
   );

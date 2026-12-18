@@ -1,5 +1,6 @@
 "use client";
 
+import { Children } from "react";
 import { ExternalLink } from "lucide-react";
 import { Block, List, ListItem } from "konsta/react";
 
@@ -136,7 +137,7 @@ export function EntrySyncStatus({
           );
         })}
       </List>
-      {children ? (
+      {Children.toArray(children).length > 0 ? (
         <Block strong inset>
           {children}
         </Block>

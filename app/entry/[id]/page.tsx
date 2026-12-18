@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { AppShell } from "@/components/app-shell";
 import NavToolbar from "@/components/nav-toolbar";
+import { EntryAniListLink } from "./components/entry-anilist-link";
 import { EntryAuthorWorks } from "./components/entry-author-works";
 import { EditDoneButton, EditModeProvider, EditOnly } from "./components/edit-mode";
 import { EntryCollections } from "./components/entry-collections";
@@ -38,7 +39,7 @@ import { getActiveTags, getTagsForTitle } from "@/lib/data/tags";
 import { formatLastSynced } from "@/lib/sync/staleness";
 import { AniListLinks } from "./components/anilist-links";
 import { AuthorWorks } from "./components/author-works";
-import { AuthorsCheck, AuthorsLine } from "./components/authors";
+import { AuthorsLine } from "./components/authors";
 import { ChapterCheck } from "./components/chapter-check";
 import {
   EntryTagsWithLiveGenres,
@@ -131,14 +132,6 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
             <EntryHeader
               entry={entry}
               formatTag={formatTagFor(title, tags)}
-              // Both sites' credits, merged, once both have answered. Nothing
-              // until then: a half-list would name one author and then grow a
-              // second, which reads as the first being wrong.
-              authors={
-                <Suspense fallback={null}>
-                  <AuthorsLine extras={anilist} malLive={malLive} />
-                </Suspense>
-              }
               // The stored covers first, then every poster both sites have once
               // they answer — so the picker opens at once and grows.
               coverAction={
@@ -199,17 +192,11 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
             </EntryHeader>
 
             {/* Only for a MAL-backed title: an AniList-only row's num_chapters
-                already came from AniList, so there is nothing to compare. The
-                same goes for the credits. */}
+                already came from AniList, so there is nothing to compare. */}
             {title.mal_media_id !== null ? (
-              <>
-                <Suspense fallback={null}>
-                  <ChapterCheck extras={anilist} malChapters={malChapters} />
-                </Suspense>
-                <Suspense fallback={null}>
-                  <AuthorsCheck extras={anilist} malLive={malLive} />
-                </Suspense>
-              </>
+              <Suspense fallback={null}>
+                <ChapterCheck extras={anilist} malChapters={malChapters} />
+              </Suspense>
             ) : null}
           </div>
 
@@ -265,6 +252,14 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
             releaseStatus={releaseLabel(title.mal_status)}
             romanized={secondaryTitle(title)}
             altTitles={title.alt_titles}
+            // Both sites' credits, merged, once both have answered. Nothing
+            // until then: a half-list would name one author and then grow a
+            // second, which reads as the first being wrong.
+            authors={
+              <Suspense fallback={null}>
+                <AuthorsLine extras={anilist} malLive={malLive} />
+              </Suspense>
+            }
           />
 
           {/* The way out to each catalog, and whether progress still travels
@@ -292,6 +287,14 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
                 <EntryMalLink
                   entryId={entry.id}
                   title={{ ...title, anilist_media_id: title.anilist_media_id }}
+                />
+              </Suspense>
+            ) : null}
+            {/* And the other way round, for a title only MyAnimeList has. */}
+            {title.anilist_media_id === null && title.mal_media_id !== null ? (
+              <Suspense fallback={null}>
+                <EntryAniListLink
+                  title={{ ...title, mal_media_id: title.mal_media_id }}
                 />
               </Suspense>
             ) : null}
