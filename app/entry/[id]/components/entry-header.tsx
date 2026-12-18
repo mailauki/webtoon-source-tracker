@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ownsEveryChapter } from "@/lib/data/chapter-ranges";
 import { chapterTotal } from "@/lib/data/chapter-totals";
-import { displayTitle, secondaryTitle } from "@/lib/data/display-title";
+import { displayTitle } from "@/lib/data/display-title";
 import { entryCover } from "@/lib/data/entry-cover";
 import type { EntryDetail } from "@/lib/data/entries";
 import { primarySource, readingLink } from "@/lib/data/source-links";
@@ -52,7 +52,6 @@ export function EntryHeader({
 }) {
   const title = entry.media_titles;
   const name = displayTitle(title);
-  const alsoKnownAs = secondaryTitle(title);
 
   const sources = entry.entry_sources;
   // The primary source's, as on the library card — see isOnHiatus.
@@ -80,11 +79,6 @@ export function EntryHeader({
           <h1 className="text-2xl font-bold leading-[30px] sm:text-[28px] sm:leading-[34px]">
             {name}
           </h1>
-          {alsoKnownAs ? (
-            <p className="text-[15px] leading-5 text-muted-foreground">
-              {alsoKnownAs}
-            </p>
-          ) : null}
           {authors}
           {formatTag ? (
             <Link

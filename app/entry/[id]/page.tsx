@@ -24,7 +24,7 @@ import {
 import { catalogLinks, higherChapterCount } from "@/lib/data/anilist-links";
 import { chapterTotal } from "@/lib/data/chapter-totals";
 import { getCollectionTargets } from "@/lib/data/collections";
-import { displayTitle } from "@/lib/data/display-title";
+import { displayTitle, secondaryTitle } from "@/lib/data/display-title";
 import { linkedSites } from "@/lib/data/sync-targets";
 import { getEntry } from "@/lib/data/entries";
 import { posterOptions } from "@/lib/data/entry-cover";
@@ -289,6 +289,8 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
             syncToAniList={entry.sync_to_anilist}
             archived={entry.archived_at !== null}
             releaseStatus={releaseLabel(title.mal_status)}
+            romanized={secondaryTitle(title)}
+            altTitles={title.alt_titles}
           />
 
           {/* Last on the page: this is the one action here
