@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-const { updateProgress, addEntrySource, removeEntry, attached, sites } = vi.hoisted(
+const { saveProgressLocally, addEntrySource, removeEntry, attached, sites } = vi.hoisted(
   () => ({
-    updateProgress: vi.fn(),
+    saveProgressLocally: vi.fn(),
     addEntrySource: vi.fn(),
     removeEntry: vi.fn(),
     attached: { rows: [] as { entry_id: number }[] },
@@ -14,7 +14,7 @@ const { updateProgress, addEntrySource, removeEntry, attached, sites } = vi.hois
     },
   }),
 );
-vi.mock("@/app/actions/progress", () => ({ updateProgress }));
+vi.mock("@/app/actions/progress", () => ({ saveProgressLocally }));
 vi.mock("@/app/actions/entry-sources", () => ({ addEntrySource }));
 vi.mock("@/app/actions/remove-entry", () => ({
   removeEntry,
@@ -39,22 +39,25 @@ import { bulkEdit } from "@/app/actions/bulk-edit";
 
 afterEach(() => vi.clearAllMocks());
 
-it("stops a status run at a rate limit and reports the rest as skipped", async () => {
-  updateProgress
+it("saves a status run to the library and keeps going past a failure", async () => {
+  // No site is asked, so nothing here can expire or rate-limit the batch:
+  // one title failing is that title's failure alone.
+  saveProgressLocally
     .mockResolvedValueOnce({ ok: true, message: "" })
-    .mockResolvedValueOnce({ ok: false, error: "slow down", rateLimited: true });
+    .mockResolvedValueOnce({ ok: false, error: "That change couldn't be saved." })
+    .mockResolvedValueOnce({ ok: true, message: "" });
 
-  const result = await bulkEdit([1, 2, 3, 4], {
+  const result = await bulkEdit([1, 2, 3], {
     kind: "status",
     status: "completed",
   });
 
   expect(result).toEqual({
-    applied: [1],
-    failed: [{ entryId: 2, error: "slow down" }],
-    skipped: [3, 4],
+    applied: [1, 3],
+    failed: [{ entryId: 2, error: "That change couldn't be saved." }],
+    skipped: [],
   });
-  expect(updateProgress).toHaveBeenCalledTimes(2);
+  expect(saveProgressLocally.mock.calls[0][1].get("list_status")).toBe("completed");
 });
 
 it("counts an already-attached source as applied without inserting it", async () => {

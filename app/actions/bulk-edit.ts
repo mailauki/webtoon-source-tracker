@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { addToCollection } from "@/app/actions/collections";
 import { addEntrySource } from "@/app/actions/entry-sources";
-import { updateProgress } from "@/app/actions/progress";
+import { saveProgressLocally } from "@/app/actions/progress";
 import { removeEntry, restoreEntry } from "@/app/actions/remove-entry";
 import { verifySession } from "@/lib/auth/dal";
 import { MAL_LIST_STATUSES } from "@/lib/mal/types";
@@ -172,24 +172,19 @@ export async function bulkEdit(
     let stop = false;
 
     switch (parsed.op.kind) {
+      // Saved to the library only, like every other progress edit; "Sync
+      // changes" sends them on. No site is asked here, so there is no expired
+      // connection or rate limit to stop the batch for.
       case "status": {
         formData.set("list_status", parsed.op.status);
-        const out = await updateProgress(null, formData);
-        if (!out?.ok) {
-          error = out?.error;
-          // Every later write would fail the same way, and MAL's client
-          // deliberately does not retry a 403.
-          stop = !!out && (!!out.needsReauth || !!out.rateLimited);
-        }
+        const out = await saveProgressLocally(null, formData);
+        if (!out?.ok) error = out?.error;
         break;
       }
       case "score": {
         formData.set("score", String(parsed.op.score));
-        const out = await updateProgress(null, formData);
-        if (!out?.ok) {
-          error = out?.error;
-          stop = !!out && (!!out.needsReauth || !!out.rateLimited);
-        }
+        const out = await saveProgressLocally(null, formData);
+        if (!out?.ok) error = out?.error;
         break;
       }
       case "removeSource":

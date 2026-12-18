@@ -17,6 +17,7 @@ import {
   collectionMembership,
   type CollectionTarget,
 } from "@/lib/data/collection-items";
+import { useEditMode } from "./edit-mode";
 
 /**
  * Which collections this title is in, with a way in and out of each.
@@ -26,8 +27,8 @@ import {
  * shortcut for the title under the pointer; this is the whole picture for one
  * title, which is the view that makes removing sensible.
  *
- * One row per collection holding the title, each with its own Remove, and a
- * select listing the rest. The select answers "where could it go" without a
+ * One row per collection holding the title and, in the page's edit mode, a
+ * Remove on each and a select listing the rest. The select answers "where could it go" without a
  * row for every collection the user has.
  *
  * No "new collection" button: the one on /discover navigates to the new
@@ -42,6 +43,8 @@ export function EntryCollections({
   titleId: number;
   collections: CollectionTarget[];
 }) {
+  // Remove and the add select show only in the page's edit mode.
+  const { editing } = useEditMode();
   const membership = collectionMembership(collections, titleId);
   const inThem = membership.filter((m) => m.itemId !== null);
   const notIn = membership.filter((m) => m.itemId === null);
@@ -79,9 +82,10 @@ export function EntryCollections({
               collectionId={collection.id}
               name={collection.name}
               itemId={collection.itemId!}
+              editing={editing}
             />
           ))}
-          {notIn.length > 0 ? (
+          {editing && notIn.length > 0 ? (
             <AddToCollection titleId={titleId} collections={notIn} />
           ) : null}
           <ListButton
@@ -102,10 +106,12 @@ function CollectionRow({
   collectionId,
   name,
   itemId,
+  editing,
 }: {
   collectionId: number;
   name: string;
   itemId: number;
+  editing: boolean;
 }) {
   const router = useRouter();
   const [state, remove, removing] = useActionState<CollectionState, FormData>(
@@ -118,24 +124,27 @@ function CollectionRow({
     <ListItem
       title={name}
       after={
-        // The remove action keys on collection_items.id, not the title.
-        <form action={remove}>
-          <input type="hidden" name="collection_id" value={collectionId} />
-          <input type="hidden" name="item_id" value={itemId} />
-          <Button
-            type="submit"
-            clear
-            small
-            rounded
-            inline
-            disabled={removing}
-            aria-label={`Remove from ${name}`}
-            className="gap-1.5"
-          >
-            {removing ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : null}
-            Remove
-          </Button>
-        </form>
+        // The remove action keys on collection_items.id, not the title. Kept
+        // mounted while a removal is in flight, so Done can't cut it short.
+        editing || removing ? (
+          <form action={remove}>
+            <input type="hidden" name="collection_id" value={collectionId} />
+            <input type="hidden" name="item_id" value={itemId} />
+            <Button
+              type="submit"
+              clear
+              small
+              rounded
+              inline
+              disabled={removing}
+              aria-label={`Remove from ${name}`}
+              className="gap-1.5"
+            >
+              {removing ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : null}
+              Remove
+            </Button>
+          </form>
+        ) : undefined
       }
     />
   );

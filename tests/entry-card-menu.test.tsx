@@ -10,12 +10,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
 
 // vi.mock is hoisted above every const, so the spy has to be hoisted with it.
-const { updateProgress } = vi.hoisted(() => ({
-  updateProgress: vi.fn<
+const { saveProgressLocally } = vi.hoisted(() => ({
+  saveProgressLocally: vi.fn<
     (prev: unknown, formData: FormData) => Promise<ProgressState>
   >(async () => ({ ok: true, message: "Saved" })),
 }));
-vi.mock("@/app/actions/progress", () => ({ updateProgress }));
+vi.mock("@/app/actions/progress", () => ({ saveProgressLocally }));
 
 // The dialog imports these actions, which reach through to server-only code.
 const { addEntrySource } = vi.hoisted(() => ({
@@ -104,7 +104,7 @@ async function openSheet(entry: LibraryRow = row()) {
 afterEach(() => {
   cleanup();
   // `restoreMocks` restores spies but leaves vi.fn() call history intact.
-  updateProgress.mockClear();
+  saveProgressLocally.mockClear();
   toastError.mockClear();
 });
 
@@ -249,8 +249,8 @@ describe("entry card quick-access menu", () => {
       await screen.findByRole("menuitem", { name: /Add 1 chapter/ }),
     );
 
-    expect(updateProgress).toHaveBeenCalledOnce();
-    const formData = updateProgress.mock.calls[0][1];
+    expect(saveProgressLocally).toHaveBeenCalledOnce();
+    const formData = saveProgressLocally.mock.calls[0][1];
     expect(formData.get("entry_id")).toBe("7");
     expect(formData.get("num_chapters_read")).toBe("42");
   });
@@ -286,8 +286,8 @@ describe("entry card quick-access menu", () => {
       await screen.findByRole("menuitem", { name: "Mark as completed" }),
     );
 
-    expect(updateProgress).toHaveBeenCalledOnce();
-    const formData = updateProgress.mock.calls[0][1];
+    expect(saveProgressLocally).toHaveBeenCalledOnce();
+    const formData = saveProgressLocally.mock.calls[0][1];
     expect(formData.get("entry_id")).toBe("7");
     expect(formData.get("list_status")).toBe("completed");
   });
@@ -298,7 +298,7 @@ describe("entry card quick-access menu", () => {
       await screen.findByRole("menuitem", { name: "Mark as reading" }),
     );
 
-    expect(updateProgress.mock.calls[0][1].get("list_status")).toBe("reading");
+    expect(saveProgressLocally.mock.calls[0][1].get("list_status")).toBe("reading");
   });
 
   it("shows only one status move, not the full list", async () => {
@@ -312,7 +312,7 @@ describe("entry card quick-access menu", () => {
   });
 
   it("surfaces a failed save as a toast instead of silently dropping it", async () => {
-    updateProgress.mockResolvedValueOnce({
+    saveProgressLocally.mockResolvedValueOnce({
       ok: false,
       error: "MyAnimeList rejected the update",
     } as never);
@@ -335,7 +335,7 @@ describe("entry card quick-access menu", () => {
       await screen.findByRole("menuitem", { name: /Add 1 chapter/ }),
     );
 
-    await vi.waitFor(() => expect(updateProgress).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(saveProgressLocally).toHaveBeenCalledOnce());
     expect(toastError).not.toHaveBeenCalled();
   });
 });
@@ -496,8 +496,8 @@ describe("the actions sheet", () => {
 
     await user.click(await screen.findByRole("button", { name: /Add 1 chapter/ }));
 
-    await vi.waitFor(() => expect(updateProgress).toHaveBeenCalled());
-    const formData = updateProgress.mock.calls[0][1];
+    await vi.waitFor(() => expect(saveProgressLocally).toHaveBeenCalled());
+    const formData = saveProgressLocally.mock.calls[0][1];
     expect(formData.get("num_chapters_read")).toBe("42");
   });
 
@@ -532,7 +532,7 @@ describe("the actions sheet", () => {
 /**
  * The card's quick actions obey the same sync rules as the entry page.
  *
- * Both surfaces submit `updateProgress`, so both have to agree about where an
+ * Both surfaces submit `saveProgressLocally`, so both have to agree about where an
  * edit goes. The menu and the sheet share `useEntryCardActions`, which is why
  * one rule covers all three places a chapter can be added.
  */
@@ -556,7 +556,7 @@ describe("quick actions and sync exclusions", () => {
     ).not.toHaveAttribute("aria-disabled", "true");
   });
 
-  // The one shape updateProgress refuses outright: AniList has the title,
+  // The one shape saveProgressLocally refuses outright: AniList has the title,
   // MyAnimeList does not, and AniList syncing is off. Offering it would be a
   // menu item that can only produce an error toast.
   it("disables it and says why when the edit has nowhere to go", async () => {

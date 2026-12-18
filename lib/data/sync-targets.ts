@@ -1,10 +1,11 @@
 /**
- * Where a progress edit will actually be written.
+ * Where a progress edit will be synced to.
  *
  * Every surface that offers to change progress has to answer the same question
  * before it does — the entry page's editor, the library card's context menu
- * and the sheet behind its ⋯ button all submit the same `updateProgress`
- * action, and all three previously assumed MyAnimeList. Keeping the rule here
+ * and the sheet behind its ⋯ button all submit the same `saveProgressLocally`
+ * action, and Sync then sends the edit to these sites. All three surfaces
+ * previously assumed MyAnimeList. Keeping the rule here
  * means the answer cannot differ between them, and it stays free of
  * `server-only` so client components can call it directly.
  *
@@ -33,13 +34,13 @@ export type SyncTargetFields = {
 };
 
 export type SyncTargets = {
-  /** Service names this edit reaches, in the order the action writes them. */
+  /** Service names Sync sends this edit to, in the order it writes them. */
   targets: string[];
   /**
    * True when the edit has no home at all.
    *
    * Only one shape produces it: a title AniList alone has, with AniList
-   * syncing switched off. `updateProgress` refuses such an edit rather than
+   * syncing switched off. Both progress saves refuse such an edit rather than
    * saving a local-only change no sync would ever carry, so the surfaces
    * offering it should not offer it.
    */

@@ -1,14 +1,16 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { updateProgress } = vi.hoisted(() => ({ updateProgress: vi.fn() }));
-vi.mock("@/app/actions/progress", () => ({ updateProgress }));
+vi.mock("@/app/actions/progress", () => ({
+  saveProgressLocally: vi.fn(),
+  syncProgress: vi.fn(),
+}));
 
 import { ProgressEditor } from "@/app/entry/[id]/components/progress-editor";
 import type { EntryDetail } from "@/lib/data/entries";
 
 /**
- * What the progress editor promises about where a save goes.
+ * What the progress editor promises about where Sync sends an edit.
  *
  * The label used to be derived from `mal_media_id` alone, which ignored both
  * sync flags — so a title excluded from MyAnimeList still offered "Save to
@@ -28,6 +30,8 @@ function entry(over: {
 }): EntryDetail {
   return {
     id: 1,
+    // An edit saved locally and not yet synced: the state that offers Sync.
+    pending_sync_at: "2026-12-18T12:00:00+00:00",
     list_status: "reading",
     num_chapters_read: 3,
     num_volumes_read: 0,
@@ -44,44 +48,43 @@ function entry(over: {
   } as unknown as EntryDetail;
 }
 
-const button = () => screen.getByRole("button", { name: /^Save/ });
+const sync = () => screen.getByRole("button", { name: /^Sync/ });
 
-describe("ProgressEditor names the services a save reaches", () => {
+describe("ProgressEditor names the services Sync reaches", () => {
   it("names both when both are live", () => {
     render(<ProgressEditor entry={entry({})} />);
-    expect(button()).toHaveTextContent("Save to MyAnimeList and AniList");
+    expect(sync()).toHaveTextContent("Sync to MyAnimeList and AniList");
   });
 
   // The live mismatch: on both sites, but excluded from MyAnimeList.
   it("drops a site the title is excluded from", () => {
     render(<ProgressEditor entry={entry({ syncMal: false })} />);
-    expect(button()).toHaveTextContent("Save to AniList");
-    expect(button()).not.toHaveTextContent("MyAnimeList");
+    expect(sync()).toHaveTextContent("Sync to AniList");
+    expect(sync()).not.toHaveTextContent("MyAnimeList");
   });
 
   it("drops a site that does not have the title", () => {
     render(<ProgressEditor entry={entry({ anilist: null })} />);
-    expect(button()).toHaveTextContent("Save to MyAnimeList");
+    expect(sync()).toHaveTextContent("Sync to MyAnimeList");
   });
 
-  it("promises nothing when both sides are paused", () => {
-    // Still saveable — the action keeps the edit locally — so the button works
-    // but must not claim a service.
+  it("offers no Sync when both sides are paused", () => {
+    // Still saveable — the edit stays in the library — but there is nowhere
+    // to sync it, so no Sync and no claim of a service.
     render(
       <ProgressEditor entry={entry({ syncMal: false, syncAniList: false })} />,
     );
-    expect(button()).toHaveTextContent("Save");
-    expect(button()).not.toBeDisabled();
-    expect(screen.getByText(/your library only/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Sync/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /one chapter forward/i })).toBeEnabled();
+    expect(screen.getByText("Changes save to your library.")).toBeInTheDocument();
   });
 
-  it("disables the form when the edit has nowhere to go", () => {
+  it("disables the controls when the edit has nowhere to go", () => {
     // AniList-only and AniList switched off: the action refuses this, so the
-    // form says so rather than letting a chapter number be typed first.
+    // controls say so rather than letting a chapter be counted first.
     render(
       <ProgressEditor entry={entry({ mal: null, syncAniList: false })} />,
     );
-    expect(button()).toBeDisabled();
     expect(screen.getByRole("button", { name: /one chapter forward/i })).toBeDisabled();
     expect(screen.getByText(/nowhere to record progress/i)).toBeInTheDocument();
   });

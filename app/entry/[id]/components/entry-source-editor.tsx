@@ -56,6 +56,7 @@ import {
   sourceColumnsFrom,
   type SourceChange,
 } from "@/lib/sources/optimistic-source";
+import { useEditMode } from "./edit-mode";
 
 type ApplyChange = (change: SourceChange<EntrySource>) => void;
 
@@ -98,9 +99,15 @@ export function EntrySourceEditor({
   /** Owned chapters are Pro-only; a free account sees a teaser instead. */
   isPro: boolean;
 }) {
+  // The add and edit controls show only in the page's edit mode. A form left
+  // open when Done is tapped closes with it rather than lingering in the
+  // reading view.
+  const { editing } = useEditMode();
   const [quickAdding, startQuickAdd] = useTransition();
-  const [adding, setAdding] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [addOpen, setAdding] = useState(false);
+  const [rowOpen, setEditingId] = useState<number | null>(null);
+  const adding = editing && addOpen;
+  const editingId = editing ? rowOpen : null;
   const anilistLinks = useSettled(liveAnilistLinks, storedLinks);
 
   // Every add, edit and removal shows at once and holds until the save's
@@ -139,7 +146,7 @@ export function EntrySourceEditor({
 
       {/* The usual sources, one press each, where not already attached. The
           URL and the rest are filled in from the row's Edit afterwards. */}
-      {!adding && quickAdds.length > 0 ? (
+      {editing && !adding && quickAdds.length > 0 ? (
         <div className="flex flex-wrap gap-2 px-4">
           {quickAdds.map((source) => (
             <Button
@@ -186,7 +193,9 @@ export function EntrySourceEditor({
           <ListItem
             innerChildren={
               <p className="text-[15px] text-muted-foreground">
-                Record where you read this — the app, the site, or a physical copy.
+                {editing
+                  ? "Record where you read this — the app, the site, or a physical copy."
+                  : "Tap Edit to record where you read this."}
               </p>
             }
           />
@@ -251,25 +260,27 @@ export function EntrySourceEditor({
                 </span>
               }
               after={
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button
-                    type="button"
-                    clear
-                    rounded
-                    inline
-                    className="size-9 p-0"
-                    onClick={() => setEditingId(source.id)}
-                    disabled={source.id < 0}
-                    aria-label={`Edit ${source.sources?.name}`}
-                  >
-                    <Pencil aria-hidden className="size-4" />
-                  </Button>
-                  <RemoveButton
-                    entryId={entryId}
-                    sourceRowId={source.id}
-                    onRemove={markRemoving}
-                  />
-                </div>
+                editing ? (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button"
+                      clear
+                      rounded
+                      inline
+                      className="size-9 p-0"
+                      onClick={() => setEditingId(source.id)}
+                      disabled={source.id < 0}
+                      aria-label={`Edit ${source.sources?.name}`}
+                    >
+                      <Pencil aria-hidden className="size-4" />
+                    </Button>
+                    <RemoveButton
+                      entryId={entryId}
+                      sourceRowId={source.id}
+                      onRemove={markRemoving}
+                    />
+                  </div>
+                ) : undefined
               }
               innerChildren={
                 <div className="grid min-w-0 gap-1">
@@ -312,7 +323,7 @@ export function EntrySourceEditor({
             />
           ),
         )}
-        {!adding && available.length > 0 ? (
+        {editing && !adding && available.length > 0 ? (
           <ListButton linkProps={{ type: "button", onClick: () => setAdding(true) }}>
             <Plus aria-hidden className="me-2 size-5" />
             Add source

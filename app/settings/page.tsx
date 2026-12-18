@@ -147,6 +147,7 @@ export default async function SettingsPage({
         />
         <PasswordSection hasPassword={hasPassword} />
         <SyncSection
+          unsynced={library.filter((e) => e.pending_sync_at !== null).length}
           mal={{ linked: malLinked, status: malStatus }}
           anilist={{
             linked: anilistLinked,

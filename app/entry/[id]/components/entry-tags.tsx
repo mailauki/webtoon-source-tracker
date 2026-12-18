@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { Check, Lightbulb, Loader2, Pencil, Tag as TagIcon, X } from "lucide-react";
+import { useActionState, useEffect, useRef } from "react";
+import { Loader2, Tag as TagIcon, X } from "lucide-react";
 import { Button, Chip } from "konsta/react";
 import { toast } from "sonner";
 
 import { suggestTag } from "@/app/actions/suggestions";
 import { tagTitle, untagTitle, type TagState } from "@/app/actions/tags";
 import type { Tag } from "@/lib/data/tag-items";
+import { useEditMode } from "./edit-mode";
 
 /**
  * The title's tags, as chips linking to /discover/tag/<slug>, plus — for an
@@ -20,22 +21,19 @@ import type { Tag } from "@/lib/data/tag-items";
  * this component or in AppShell: the spec calls for one admin check on one
  * page, not a check that runs on every render everywhere AppShell appears.
  *
- * A reader with no tags on this title sees nothing at all — no empty heading,
- * no "No tags" row. Chips are a garnish; an absent garnish is not a gap.
+ * Outside edit mode a title with no tags shows nothing at all — no empty
+ * heading, no "No tags" row. Chips are a garnish; an absent garnish is not a
+ * gap.
  *
- * An admin sees an Edit button, and the editing controls only after pressing
- * it. Two reasons it is a toggle rather than always-on:
+ * The page's Edit (see edit-mode.tsx) brings up the editing controls. Remove
+ * is a one-press destructive action on a page whose job is reading, so it
+ * stays off the path of someone who came to check a chapter number, and the
+ * chips stay links to /discover/tag/<slug> until then.
  *
- *   1. Off is the reader's view, so an admin can see the page as it actually
- *      ships — and can follow a chip through to /discover/tag/<slug>, which
- *      an always-on remove button made impossible.
- *   2. Remove is a one-press destructive action sitting on a page whose job
- *      is reading. A mode you opt into keeps it off the path of someone who
- *      came here to check a chapter number.
- *
- * A reader gets the same toggle as "Suggest" instead: the picker files a
- * suggestion an admin approves on /admin/suggestions, and the reader's
- * pending ones show as dashed chips until then.
+ * In edit mode an admin can remove tags and add them; a reader gets the same
+ * picker as "Suggest a tag", which files a suggestion an admin approves on
+ * /admin/suggestions, and the reader's pending ones show as dashed chips
+ * until then.
  */
 export function EntryTags({
   titleId,
@@ -69,10 +67,7 @@ export function EntryTags({
   suggestedTags?: Tag[];
   isAdmin: boolean;
 }) {
-  // Hooks run before the early return: a component may not call fewer hooks on
-  // one render than another. The reader's "nothing to show" case is decided
-  // after, not by skipping useState.
-  const [editing, setEditing] = useState(false);
+  const { editing } = useEditMode();
 
   // The format (Manhwa, Novel, …) is left out: the header shows it as its own
   // badge, linking to the same tag page, so a chip here would say it twice.
@@ -84,14 +79,7 @@ export function EntryTags({
 
   const pending = isAdmin ? [] : suggestedTags;
 
-  if (
-    shown.length === 0 &&
-    pending.length === 0 &&
-    allTags.length === 0 &&
-    !isAdmin
-  ) {
-    return null;
-  }
+  if (shown.length === 0 && pending.length === 0 && !editing) return null;
 
   const taggedIds = new Set([...tags, ...pending].map((tag) => tag.id));
   const untagged = allTags.filter(
@@ -100,66 +88,40 @@ export function EntryTags({
 
   return (
     <section className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {shown.length > 0 || pending.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {shown.map((tag) => (
-              <li key={tag.id}>
-                {editing && isAdmin && !lockedTagIds?.has(tag.id) ? (
-                  <RemovableTagChip titleId={titleId} tag={tag} />
-                ) : (
-                  // Chip inside the link rather than rendered as one: Konsta
-                  // types Chip's props as a div's, so it takes no href.
-                  <Link
-                    href={`/discover/tag/${tag.slug}`}
-                    className="group rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Chip component="span" outline className="group-hover:bg-muted">
-                      {tag.name}
-                    </Chip>
-                  </Link>
-                )}
-              </li>
-            ))}
-            {pending.map((tag) => (
-              <li key={tag.id}>
-                <Chip
-                  component="span"
-                  outline
-                  title="Suggested — waiting for an admin"
-                  className="border-dashed text-muted-foreground"
+      {shown.length > 0 || pending.length > 0 ? (
+        <ul className="flex flex-wrap gap-2">
+          {shown.map((tag) => (
+            <li key={tag.id}>
+              {editing && isAdmin && !lockedTagIds?.has(tag.id) ? (
+                <RemovableTagChip titleId={titleId} tag={tag} />
+              ) : (
+                // Chip inside the link rather than rendered as one: Konsta
+                // types Chip's props as a div's, so it takes no href.
+                <Link
+                  href={`/discover/tag/${tag.slug}`}
+                  className="group rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {tag.name}
-                </Chip>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {/* aria-pressed rather than a label that says "on": this is a
-            toggle, and that is the attribute a screen reader already knows
-            how to announce. */}
-        <Button
-          type="button"
-          small
-          rounded
-          inline
-          tonal={editing}
-          clear={!editing}
-          aria-pressed={editing}
-          onClick={() => setEditing((on) => !on)}
-          className="gap-1.5"
-        >
-          {editing ? (
-            <Check className="size-3.5" />
-          ) : isAdmin ? (
-            <Pencil className="size-3.5" />
-          ) : (
-            <Lightbulb className="size-3.5" />
-          )}
-          {editing ? "Done" : isAdmin ? "Edit" : "Suggest"}
-        </Button>
-      </div>
+                  <Chip component="span" outline className="group-hover:bg-muted">
+                    {tag.name}
+                  </Chip>
+                </Link>
+              )}
+            </li>
+          ))}
+          {pending.map((tag) => (
+            <li key={tag.id}>
+              <Chip
+                component="span"
+                outline
+                title="Suggested — waiting for an admin"
+                className="border-dashed text-muted-foreground"
+              >
+                {tag.name}
+              </Chip>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {editing ? (
         <AddTagPicker

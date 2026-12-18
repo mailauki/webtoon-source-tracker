@@ -10,6 +10,7 @@ import { ProTeaser } from "@/components/pro-teaser";
 import { cn } from "@/lib/utils";
 import { Section, nextLink } from "@/components/list-section";
 import { SyncButton } from "@/components/sync-button";
+import { SyncChangesButton } from "@/components/sync-changes-button";
 
 export type Site = {
   linked: boolean;
@@ -35,6 +36,7 @@ export function SyncSection({
   lastCopied,
   duplicateCount,
   refresh,
+  unsynced,
 }: {
   mal: Site;
   anilist: Site;
@@ -45,13 +47,18 @@ export function SyncSection({
   duplicateCount: number | null;
   /** The library's size and refresh state; set once either site is linked. */
   refresh: { count: number } & React.ComponentProps<typeof SyncButton> | null;
+  /** Titles with progress saved here and not yet sent to the sites. */
+  unsynced: number;
 }) {
   return (
     <Section
       title="Sync"
       footer={
         <>
-          <p>Syncing sends your status and chapter progress to the linked accounts.</p>
+          <p>
+            Progress you change is saved to your library first. Sync changes
+            sends your status, chapters and score to the linked accounts.
+          </p>
           {!mal.linked ? (
             <p>Searching works without MyAnimeList — connect it to add titles and sync your list.</p>
           ) : null}
@@ -59,6 +66,13 @@ export function SyncSection({
       }
     >
       <List strong inset dividers>
+        {unsynced > 0 ? (
+          <ListItem
+            title="Unsynced changes"
+            footer={`${unsynced} ${unsynced === 1 ? "title" : "titles"}`}
+            after={<SyncChangesButton count={unsynced} />}
+          />
+        ) : null}
         {refresh ? (
           <ListItem
             title="Library"

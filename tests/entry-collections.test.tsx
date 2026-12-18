@@ -1,4 +1,10 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+
+import { renderOnEntryPage } from "./helpers/edit-mode";
+
+/** These tests drive the editing controls, so the page starts in edit mode. */
+const render = (ui: ReactElement) => renderOnEntryPage(ui, { editing: true });
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -122,6 +128,21 @@ describe("collections on the entry page", () => {
       ),
     );
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("shows memberships without Remove or the add select until Edit", async () => {
+    const user = userEvent.setup();
+    renderOnEntryPage(<EntryCollections titleId={TITLE_ID} collections={TARGETS} />);
+
+    expect(screen.getByText("Comfort rereads")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Remove from/ })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /Add to collection/ })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(
+      screen.getByRole("button", { name: "Remove from Comfort rereads" }),
+    ).toBeInTheDocument();
   });
 
   it("links to /discover to manage collections", () => {

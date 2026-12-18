@@ -1,0 +1,201 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * Local-first progress: the entry page saves to the library and marks the row
+ * pending; Sync pushes it. These pin the three rules that keep an unsynced
+ * edit from being lost — the mark, the push sending the local values, and an
+ * immediate save carrying them rather than letting MyAnimeList's echo
+ * overwrite them — plus the guard that leaves a newer edit pending.
+ */
+
+const { updateListStatus, mirrorToAniList } = vi.hoisted(() => ({
+  updateListStatus: vi.fn(),
+  mirrorToAniList: vi.fn(async () => "saved"),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/mal/client", () => ({ MalClient: class {} }));
+vi.mock("@/lib/mal/endpoints", () => ({ updateListStatus }));
+vi.mock("@/lib/anilist/mirror", () => ({
+  mirrorToAniList,
+  describeMirror: () => null,
+}));
+vi.mock("@/lib/entries/removal-rules", () => ({
+  enforceRemovalRules: vi.fn(async () => undefined),
+}));
+
+import {
+  pushAllPending,
+  pushProgress,
+  saveProgress,
+  saveProgressLocal,
+} from "@/lib/progress/save-progress";
+
+type Row = Record<string, unknown>;
+type Write = { fields: Row; filters: [string, string, unknown][] };
+
+/** Just enough of a Supabase client for one user_entries row. */
+function fakeSupabase(row: Row) {
+  const writes: Write[] = [];
+  const client = {
+    from: () => ({
+      select: () => {
+        // The single-row read (maybeSingle), or the pending list (awaited).
+        const q = {
+          eq: () => q,
+          is: () => q,
+          not: () => q,
+          maybeSingle: async () => ({ data: row, error: null }),
+          then: (resolve: (r: { data: Row[]; error: null }) => unknown) =>
+            resolve({ data: row.pending_sync_at ? [{ id: row.id }] : [], error: null }),
+        };
+        return q;
+      },
+      update: (fields: Row) => {
+        const write: Write = { fields, filters: [] };
+        writes.push(write);
+        const q = {
+          eq: (column: string, value: unknown) => (write.filters.push(["eq", column, value]), q),
+          is: (column: string, value: unknown) => (write.filters.push(["is", column, value]), q),
+          then: (resolve: (r: { error: null }) => unknown) => resolve({ error: null }),
+        };
+        return q;
+      },
+    }),
+  };
+  return { supabase: client as never, writes };
+}
+
+const PENDING = "2026-12-18T12:00:00+00:00";
+
+function row(over: Row = {}): Row {
+  return {
+    id: 7,
+    user_id: "user-1",
+    list_status: "on_hold",
+    num_chapters_read: 12,
+    score: 8,
+    pending_sync_at: null,
+    sync_to_mal: true,
+    sync_to_anilist: false,
+    media_titles: { id: 1, mal_media_id: 99, anilist_media_id: null, num_chapters: 100 },
+    ...over,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  updateListStatus.mockImplementation(async (_client, _id, patch) => ({
+    status: patch.status ?? "reading",
+    num_chapters_read: patch.num_chapters_read ?? 0,
+    num_volumes_read: 0,
+    score: patch.score ?? 0,
+    is_rereading: false,
+    updated_at: null,
+  }));
+});
+
+describe("saving locally", () => {
+  it("writes the library only and marks the row pending", async () => {
+    const { supabase, writes } = fakeSupabase(row());
+
+    const result = await saveProgressLocal(supabase, "user-1", { entryId: 7, score: 9 });
+
+    expect(result).toEqual({ ok: true, message: "Saved. Not synced to MyAnimeList yet." });
+    expect(updateListStatus).not.toHaveBeenCalled();
+    expect(writes).toHaveLength(1);
+    expect(writes[0].fields).toMatchObject({ score: 9 });
+    expect(writes[0].fields.pending_sync_at).toEqual(expect.any(String));
+  });
+
+  it("leaves a row with nowhere to sync unmarked", async () => {
+    const { supabase, writes } = fakeSupabase(row({ sync_to_mal: false }));
+
+    await saveProgressLocal(supabase, "user-1", { entryId: 7, score: 9 });
+
+    expect(writes[0].fields.pending_sync_at).toBeNull();
+  });
+
+  it("refuses another user's row", async () => {
+    const { supabase, writes } = fakeSupabase(row({ user_id: "someone-else" }));
+
+    const result = await saveProgressLocal(supabase, "user-1", { entryId: 7, score: 9 });
+
+    expect(result?.ok).toBe(false);
+    expect(writes).toHaveLength(0);
+  });
+});
+
+describe("pushing", () => {
+  it("does nothing for a row with no unsynced edit", async () => {
+    const { supabase } = fakeSupabase(row());
+
+    expect(await pushProgress(supabase, "user-1", 7)).toEqual({
+      ok: true,
+      message: "Already synced.",
+    });
+    expect(updateListStatus).not.toHaveBeenCalled();
+  });
+
+  it("sends the local values and clears the mark only if no newer edit landed", async () => {
+    const { supabase, writes } = fakeSupabase(row({ pending_sync_at: PENDING }));
+
+    const result = await pushProgress(supabase, "user-1", 7);
+
+    expect(result?.ok).toBe(true);
+    expect(updateListStatus).toHaveBeenCalledWith(expect.anything(), 99, {
+      status: "on_hold",
+      num_chapters_read: 12,
+      score: 8,
+    });
+    expect(writes[0].fields.pending_sync_at).toBeNull();
+    expect(writes[0].filters).toContainEqual(["eq", "pending_sync_at", PENDING]);
+  });
+});
+
+describe("an immediate save on a pending row", () => {
+  it("carries the unsynced fields, so MyAnimeList's echo can't overwrite them", async () => {
+    const { supabase } = fakeSupabase(row({ pending_sync_at: PENDING }));
+
+    await saveProgress(supabase, "user-1", { entryId: 7, numChaptersRead: 13 });
+
+    expect(updateListStatus).toHaveBeenCalledWith(expect.anything(), 99, {
+      status: "on_hold",
+      num_chapters_read: 13,
+      score: 8,
+    });
+  });
+
+  it("sends only its own field on a row with nothing pending", async () => {
+    const { supabase, writes } = fakeSupabase(row());
+
+    await saveProgress(supabase, "user-1", { entryId: 7, numChaptersRead: 13 });
+
+    expect(updateListStatus).toHaveBeenCalledWith(expect.anything(), 99, {
+      num_chapters_read: 13,
+    });
+    expect(writes[0].filters).toContainEqual(["is", "pending_sync_at", null]);
+  });
+});
+
+describe("syncing every unsynced title", () => {
+  it("pushes each pending title and says how many", async () => {
+    const { supabase, writes } = fakeSupabase(row({ pending_sync_at: PENDING }));
+
+    expect(await pushAllPending(supabase, "user-1")).toEqual({
+      ok: true,
+      message: "Synced 1 title.",
+    });
+    expect(updateListStatus).toHaveBeenCalledOnce();
+    expect(writes[0].fields.pending_sync_at).toBeNull();
+  });
+
+  it("reports what was left when a push fails", async () => {
+    updateListStatus.mockRejectedValueOnce(new Error("bad request"));
+    const { supabase } = fakeSupabase(row({ pending_sync_at: PENDING }));
+
+    const result = await pushAllPending(supabase, "user-1");
+
+    expect(result?.ok).toBe(false);
+    expect(result).toMatchObject({ error: expect.stringMatching(/^Synced 0 of 1\. /) });
+  });
+});

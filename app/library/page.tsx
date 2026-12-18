@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "./components/empty-state";
 import { LibraryToolbar } from "./components/library-toolbar";
 import NavToolbar from "@/components/nav-toolbar";
+import { SyncChangesButton } from "@/components/sync-changes-button";
 import { AutoRefresh } from "@/components/sync-button";
 import { nextRefreshDue } from "@/lib/sync/staleness";
 
@@ -142,6 +143,8 @@ export default async function LibraryPage() {
     .filter((s) => s.slug !== "other" || s.owner_id !== null)
     .map((s) => ({ value: s.slug ?? `custom-${s.id}`, label: s.name }));
 
+  const unsynced = entries.filter((e) => e.pending_sync_at !== null).length;
+
   return (
     // Wraps the whole shell: the filter menu renders into the header slot and
     // the grid into the body, and a choice in the menu has to move the grid.
@@ -164,6 +167,8 @@ export default async function LibraryPage() {
       <AppShell>
         <NavToolbar
           pageTitle="Library"
+          // Only while progress saved here is waiting to go out to the sites.
+          right={unsynced > 0 ? <SyncChangesButton count={unsynced} /> : undefined}
           subnavbar={<LibraryToolbar statuses={statusChips} sources={sourceChips} />}
         />
         <div className="relative grid gap-4">

@@ -462,7 +462,7 @@ export async function syncMalList(
     });
   }
 
-  // Rows this sync must not write over, for two different reasons.
+  // Rows this sync must not write over, for three different reasons.
   //
   // Archived: the user removed the title. Writing its progress back from
   // MyAnimeList would make the removal look like it had silently failed, with
@@ -474,19 +474,25 @@ export async function syncMalList(
   // such a row from the request rather than from MAL's echo — so overwriting
   // it here would silently undo every edit they make, and MAL's copy is stale
   // or absent in exactly the case that matters.
+  //
+  // pending_sync_at set: the user saved progress on the entry page that has
+  // not been pushed yet. MyAnimeList's copy is the old one, so taking it would
+  // revert the edit before Sync ever sends it.
   const { data: protectedRows, error: protectedError } = await admin
     .from("user_entries")
-    .select("title_id, archived_at, sync_to_mal")
+    .select("title_id, archived_at, sync_to_mal, pending_sync_at")
     .eq("user_id", userId)
-    .or("archived_at.not.is.null,sync_to_mal.eq.false");
+    .or("archived_at.not.is.null,sync_to_mal.eq.false,pending_sync_at.not.is.null");
 
   if (protectedError) {
     throw new Error(`Protected-row lookup failed: ${protectedError.message}`);
   }
 
-  // Archived is tracked separately: it is the only one of the two that also
-  // needs exempting from the removal step below, where sync_to_mal is read
-  // from its own query for the same purpose.
+  // Archived is tracked separately for its own comment in the removal step
+  // below. Every protected row is exempt from that step too: it is held out of
+  // liveRows, which is what the step keeps, so without the exemption a row
+  // with an unsynced edit would be read as "gone from MyAnimeList" and
+  // deleted along with its entry_sources.
   const archived = new Set(
     (protectedRows ?? [])
       .filter((r) => r.archived_at !== null)
@@ -580,6 +586,8 @@ export async function syncMalList(
       // deleting the row would destroy the entry_sources that archiving was
       // chosen to preserve.
       ...archived,
+      // Held out of the upsert above, so not in keepTitleIds either.
+      ...protectedIds,
     ];
     const keep = [...new Set([...keepTitleIds, ...exempt])];
 
