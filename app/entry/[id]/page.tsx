@@ -8,6 +8,7 @@ import { EditDoneButton, EditModeProvider, EditOnly } from "./components/edit-mo
 import { EntryCollections } from "./components/entry-collections";
 import { EntryHeader } from "./components/entry-header";
 import { EntryMalLink } from "./components/entry-mal-link";
+import { EntryMoreInfo } from "./components/entry-more-info";
 import { EntryRemove } from "./components/entry-remove";
 import { EntrySyncStatus } from "./components/entry-sync-status";
 import { EntrySourceEditor } from "./components/entry-source-editor";
@@ -197,17 +198,6 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
               </Suspense>
             </EntryHeader>
 
-            {/* Only for a title only AniList has: how to link it to MyAnimeList.
-                Streams in, since finding the MyAnimeList twin is a live search. */}
-            {title.mal_media_id === null && title.anilist_media_id !== null ? (
-              <Suspense fallback={null}>
-                <EntryMalLink
-                  entryId={entry.id}
-                  title={{ ...title, anilist_media_id: title.anilist_media_id }}
-                />
-              </Suspense>
-            ) : null}
-
             {/* Only for a MAL-backed title: an AniList-only row's num_chapters
                 already came from AniList, so there is nothing to compare. The
                 same goes for the credits. */}
@@ -271,6 +261,12 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
             <EntryAuthorWorks isPro={false} />
           )}
 
+          <EntryMoreInfo
+            releaseStatus={releaseLabel(title.mal_status)}
+            romanized={secondaryTitle(title)}
+            altTitles={title.alt_titles}
+          />
+
           {/* The way out to each catalog, and whether progress still travels
               there. Built from ids rather than a stored URL, so a title only
               AniList has gets no MyAnimeList link pointing at /manga/null. */}
@@ -288,10 +284,18 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
             syncToMal={entry.sync_to_mal}
             syncToAniList={entry.sync_to_anilist}
             archived={entry.archived_at !== null}
-            releaseStatus={releaseLabel(title.mal_status)}
-            romanized={secondaryTitle(title)}
-            altTitles={title.alt_titles}
-          />
+          >
+            {/* Only for a title only AniList has: how to link it to MyAnimeList.
+                Streams in, since finding the MyAnimeList twin is a live search. */}
+            {title.mal_media_id === null && title.anilist_media_id !== null ? (
+              <Suspense fallback={null}>
+                <EntryMalLink
+                  entryId={entry.id}
+                  title={{ ...title, anilist_media_id: title.anilist_media_id }}
+                />
+              </Suspense>
+            ) : null}
+          </EntrySyncStatus>
 
           {/* Last on the page: this is the one action here
               that can reach past the app and change a list on another site. */}

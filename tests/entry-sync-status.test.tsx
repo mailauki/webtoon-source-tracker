@@ -82,18 +82,4 @@ describe("EntrySyncStatus", () => {
     expect(screen.getAllByText("Paused")).toHaveLength(2);
     expect(screen.queryByText("Syncing")).not.toBeInTheDocument();
   });
-
-  it("labels the other names by script", () => {
-    render(
-      <EntrySyncStatus
-        {...props}
-        romanized="Na Honjaman Level Up"
-        altTitles={["나 혼자만 레벨업", "Only I Level Up"]}
-      />,
-    );
-
-    expect(within(rowFor("Na Honjaman Level Up")).getByText("Romanized")).toBeInTheDocument();
-    expect(within(rowFor("나 혼자만 레벨업")).getByText("Native")).toBeInTheDocument();
-    expect(within(rowFor("Only I Level Up")).getByText("Synonym")).toBeInTheDocument();
-  });
 });

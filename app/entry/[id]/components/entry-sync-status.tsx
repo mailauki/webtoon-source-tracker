@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import { List, ListItem } from "konsta/react";
+import { Block, List, ListItem } from "konsta/react";
 
 import { Section } from "@/components/list-section";
 import { cn } from "@/lib/utils";
@@ -34,39 +34,24 @@ function siteLabel(site: SiteState): string {
   return site.syncing ? "Syncing" : "Not syncing";
 }
 
-/**
- * alt_titles stores the native title and the synonyms in one list, so the
- * script tells them apart: no Latin letters at all means native.
- */
-// ponytail: script heuristic, store native separately if a Latin-script original ever matters
-function isNativeScript(name: string): boolean {
-  return !/\p{Script=Latin}/u.test(name);
-}
-
 export function EntrySyncStatus({
   malMediaId,
   anilistMediaId,
   syncToMal,
   syncToAniList,
   archived,
-  releaseStatus,
-  romanized,
-  altTitles = [],
-  action,
+	action,
+  children,
 }: {
   malMediaId: number | null;
   anilistMediaId: number | null;
   syncToMal: boolean;
   syncToAniList: boolean;
   archived: boolean;
-  /** "Ongoing", "Finished", … — MyAnimeList's publishing state, when known. */
-  releaseStatus?: string | null;
-  /** The canonical (usually romanized) name, when the heading shows English. */
-  romanized?: string | null;
-  /** Every other name: native script and synonyms. */
-  altTitles?: string[];
   /** At the end of the title line: the entry page's refresh button. */
   action?: React.ReactNode;
+  /** Under the sync rows: what to do about a site the title isn't linked to. */
+  children?: React.ReactNode;
 }) {
   const sites: SiteState[] = [
     {
@@ -89,25 +74,14 @@ export function EntrySyncStatus({
 
   return (
     <Section
-      title="More info"
-      // action={action}
+      title="Sync"
+      action={action}
       // An archived title syncs nowhere regardless of its flags, so saying
       // "not syncing" twice below without this would read as two settings
       // the user does not remember changing.
       description={archived ? "Removed from your library" : "In your library"}
     >
       <List strong inset dividers>
-        {releaseStatus && (
-          <ListItem title="Release status" after={releaseStatus} />
-        )}
-        {romanized && <ListItem title="Romanized" after={romanized} />}
-        {altTitles.map((alt) => (
-          <ListItem
-            key={alt}
-            title={isNativeScript(alt) ? "Native" : "Synonym"}
-            after={alt}
-          />
-        ))}
         {sites.map((site) => {
           const missing = site.url === null;
           const active = !missing && site.syncing && !archived;
@@ -126,7 +100,10 @@ export function EntrySyncStatus({
                 site.url ? (
                   <span className="inline-flex items-center gap-1.5">
                     {site.name}
-                    <ExternalLink aria-hidden className="size-3.5 text-muted-foreground" />
+                    <ExternalLink
+                      aria-hidden
+                      className="size-3.5 text-muted-foreground"
+                    />
                   </span>
                 ) : (
                   <span className="text-muted-foreground">{site.name}</span>
@@ -136,14 +113,20 @@ export function EntrySyncStatus({
                 <span
                   className={cn(
                     "inline-flex items-center gap-1.5",
-                    active || missing ? "text-muted-foreground" : "text-destructive",
+                    active || missing
+                      ? "text-muted-foreground"
+                      : "text-destructive",
                   )}
                 >
                   <span
                     aria-hidden
                     className={cn(
                       "size-2 rounded-full",
-                      active ? "bg-green-500" : missing ? "bg-muted-foreground/30" : "bg-destructive",
+                      active
+                        ? "bg-green-500"
+                        : missing
+                          ? "bg-muted-foreground/30"
+                          : "bg-destructive",
                     )}
                   />
                   {archived && !missing ? "Paused" : siteLabel(site)}
@@ -153,6 +136,11 @@ export function EntrySyncStatus({
           );
         })}
       </List>
+      {children ? (
+        <Block strong inset>
+          {children}
+        </Block>
+      ) : null}
     </Section>
   );
 }

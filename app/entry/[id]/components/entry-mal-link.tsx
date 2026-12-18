@@ -29,9 +29,9 @@ export async function EntryMalLink({
   const malUrl = found ? `https://myanimelist.net/manga/${found.id}` : null;
 
   return (
-    <section className="grid gap-3 rounded-xl border border-border p-3">
+    <div className="grid gap-3">
       <div>
-        <h2 className="text-sm font-semibold">Not linked to MyAnimeList</h2>
+        <h3 className="text-sm font-semibold">Not linked to MyAnimeList</h3>
         <p className="text-sm text-muted-foreground">
           AniList hasn&rsquo;t recorded a MyAnimeList id for this title, so it
           can&rsquo;t sync to MyAnimeList. Adding the id on AniList links the
@@ -107,6 +107,6 @@ export async function EntryMalLink({
           </div>
         </div>
       ) : null}
-    </section>
+    </div>
   );
 }
