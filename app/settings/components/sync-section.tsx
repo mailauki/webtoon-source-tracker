@@ -8,7 +8,7 @@ import { MalDisconnect } from "./mal-disconnect";
 import { textButtonClass } from "@/components/grouped-list";
 import { ProTeaser } from "@/components/pro-teaser";
 import { cn } from "@/lib/utils";
-import { Section, nextLink } from "./section";
+import { Section, nextLink } from "@/components/list-section";
 import { SyncButton } from "@/components/sync-button";
 
 export type Site = {

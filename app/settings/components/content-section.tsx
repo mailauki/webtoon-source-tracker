@@ -4,7 +4,7 @@ import { List } from "konsta/react";
 
 import { AgeRangeForm } from "./age-range-form";
 import { MatureContent } from "./mature-content";
-import { Section } from "./section";
+import { Section } from "@/components/list-section";
 
 export function ContentSection({
   ageRange,

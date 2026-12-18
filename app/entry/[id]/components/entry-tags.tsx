@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Check, Lightbulb, Loader2, Pencil, Tag as TagIcon, X } from "lucide-react";
+import { Button, Chip } from "konsta/react";
 import { toast } from "sonner";
 
 import { suggestTag } from "@/app/actions/suggestions";
 import { tagTitle, untagTitle, type TagState } from "@/app/actions/tags";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { Tag } from "@/lib/data/tag-items";
 
 /**
@@ -109,23 +108,29 @@ export function EntryTags({
                 {editing && isAdmin && !lockedTagIds?.has(tag.id) ? (
                   <RemovableTagChip titleId={titleId} tag={tag} />
                 ) : (
-                  <Link href={`/discover/tag/${tag.slug}`}>
-                    <Badge variant="outline" className="hover:bg-muted">
+                  // Chip inside the link rather than rendered as one: Konsta
+                  // types Chip's props as a div's, so it takes no href.
+                  <Link
+                    href={`/discover/tag/${tag.slug}`}
+                    className="group rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Chip component="span" outline className="group-hover:bg-muted">
                       {tag.name}
-                    </Badge>
+                    </Chip>
                   </Link>
                 )}
               </li>
             ))}
             {pending.map((tag) => (
               <li key={tag.id}>
-                <Badge
-                  variant="outline"
+                <Chip
+                  component="span"
+                  outline
                   title="Suggested — waiting for an admin"
                   className="border-dashed text-muted-foreground"
                 >
                   {tag.name}
-                </Badge>
+                </Chip>
               </li>
             ))}
           </ul>
@@ -136,11 +141,14 @@ export function EntryTags({
             how to announce. */}
         <Button
           type="button"
-          size="sm"
-          variant={editing ? "secondary" : "ghost"}
+          small
+          rounded
+          inline
+          tonal={editing}
+          clear={!editing}
           aria-pressed={editing}
           onClick={() => setEditing((on) => !on)}
-          className="rounded-pill"
+          className="gap-1.5"
         >
           {editing ? (
             <Check className="size-3.5" />
@@ -207,18 +215,27 @@ function RemovableTagChip({ titleId, tag }: { titleId: number; tag: Tag }) {
     <form action={action} className="contents">
       <input type="hidden" name="tag_id" value={tag.id} />
       <input type="hidden" name="title_id" value={titleId} />
+      {/* A real submit button around the chip, rather than Chip's
+          deleteButton: that is a clickable div with no label and no keyboard
+          support. */}
       <button
         type="submit"
         disabled={pending}
         aria-label={`Remove tag ${tag.name}`}
-        className="inline-flex items-center gap-1 rounded-4xl border border-border px-2 py-0.5 text-xs font-medium transition-colors hover:border-alert hover:text-alert disabled:opacity-60"
+        className="group rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {tag.name}
-        {pending ? (
-          <Loader2 className="size-3 animate-spin" />
-        ) : (
-          <X className="size-3" />
-        )}
+        <Chip
+          component="span"
+          outline
+          className="gap-1 transition-colors group-hover:border-alert group-hover:text-alert group-disabled:opacity-60"
+        >
+          {tag.name}
+          {pending ? (
+            <Loader2 aria-hidden className="size-3.5 animate-spin" />
+          ) : (
+            <X aria-hidden className="size-3.5" />
+          )}
+        </Chip>
       </button>
     </form>
   );
@@ -292,7 +309,7 @@ function AddTagPicker({
         name="tag_id"
         aria-label={label}
         defaultValue=""
-        className="h-8 rounded-md border border-input bg-transparent px-2 text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="h-7 rounded-full border border-black/20 bg-transparent px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/20"
       >
         <option value="" disabled>
           {label}…
@@ -305,10 +322,12 @@ function AddTagPicker({
       </select>
       <Button
         type="submit"
-        size="sm"
-        variant="outline"
+        small
+        rounded
+        inline
+        outline
         disabled={pending}
-        className="rounded-pill"
+        className="gap-1.5"
       >
         {pending ? <Loader2 className="size-3.5 animate-spin" /> : <TagIcon className="size-3.5" />}
         {verb}

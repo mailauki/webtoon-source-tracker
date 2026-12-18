@@ -1,6 +1,9 @@
-import { ExternalLink } from "lucide-react";
+"use client";
 
-import { Group, rowClass, Section } from "@/components/grouped-list";
+import { ExternalLink } from "lucide-react";
+import { List, ListItem } from "konsta/react";
+
+import { Section } from "@/components/list-section";
 import { cn } from "@/lib/utils";
 
 /**
@@ -78,52 +81,55 @@ export function EntrySyncStatus({
       // the user does not remember changing.
       description={archived ? "Removed from your library" : "In your library"}
     >
-      <Group as="ul">
+      <List strong inset dividers>
         {releaseStatus ? (
-          <li className={rowClass}>
-            <span className="flex-1 font-semibold">Release status</span>
-            <span className="text-[15px] text-muted-foreground">{releaseStatus}</span>
-          </li>
+          <ListItem title="Release status" after={releaseStatus} />
         ) : null}
         {sites.map((site) => {
           const missing = site.url === null;
           const active = !missing && site.syncing && !archived;
 
           return (
-            <li key={site.name} className={cn(rowClass, "flex-wrap justify-between gap-y-1")}>
-              {site.url ? (
-                <a
-                  href={site.url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
-                >
-                  {site.name}
-                  <ExternalLink aria-hidden className="size-3.5 text-muted-foreground" />
-                </a>
-              ) : (
-                <span className="font-semibold text-muted-foreground">{site.name}</span>
-              )}
-
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-[15px]",
-                  active || missing ? "text-muted-foreground" : "text-destructive",
-                )}
-              >
+            <ListItem
+              key={site.name}
+              // A row that opens the site, or a plain one when there is no
+              // entry there to open.
+              link={!missing}
+              href={site.url ?? undefined}
+              target={site.url ? "_blank" : undefined}
+              linkProps={site.url ? { rel: "noreferrer noopener" } : undefined}
+              chevron={false}
+              title={
+                site.url ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    {site.name}
+                    <ExternalLink aria-hidden className="size-3.5 text-muted-foreground" />
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">{site.name}</span>
+                )
+              }
+              after={
                 <span
-                  aria-hidden
                   className={cn(
-                    "size-2 rounded-full",
-                    active ? "bg-green-500" : missing ? "bg-muted-foreground/30" : "bg-destructive",
+                    "inline-flex items-center gap-1.5",
+                    active || missing ? "text-muted-foreground" : "text-destructive",
                   )}
-                />
-                {archived && !missing ? "Paused" : siteLabel(site)}
-              </span>
-            </li>
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-2 rounded-full",
+                      active ? "bg-green-500" : missing ? "bg-muted-foreground/30" : "bg-destructive",
+                    )}
+                  />
+                  {archived && !missing ? "Paused" : siteLabel(site)}
+                </span>
+              }
+            />
           );
         })}
-      </Group>
+      </List>
     </Section>
   );
 }

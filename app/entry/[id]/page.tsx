@@ -99,104 +99,106 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
   return (
     <AppShell>
       <NavToolbar
-				pageTitle={displayTitle(entry.media_titles)}
-				back={{ href: "/library", label: "Library" }}
-			/>
-      <div className="relative mx-auto grid w-full max-w-3xl gap-6">
-        <EntryHeader
-          entry={entry}
-          formatTag={formatTagFor(title, tags)}
-          // Both sites' credits, merged, once both have answered. Nothing
-          // until then: a half-list would name one author and then grow a
-          // second, which reads as the first being wrong.
-          authors={
-            <Suspense fallback={null}>
-              <AuthorsLine extras={anilist} malLive={malLive} />
-            </Suspense>
-          }
-          // The stored covers first, then every poster both sites have once
-          // they answer — so the picker opens at once and grows.
-          coverAction={
-            <Suspense
-              fallback={
-                <PosterPicker
+        back={{ href: "/library", label: "Library" }}
+      />
+      {/* Laid out like Settings: the Konsta sections bring their own iOS
+          spacing and insets, and the parts that aren't lists sit in the same
+          gutter as them. */}
+      <div className="relative mx-auto w-full max-w-3xl">
+        <div className="grid gap-4 px-4 mt-4">
+          <EntryHeader
+            entry={entry}
+            formatTag={formatTagFor(title, tags)}
+            // Both sites' credits, merged, once both have answered. Nothing
+            // until then: a half-list would name one author and then grow a
+            // second, which reads as the first being wrong.
+            authors={
+              <Suspense fallback={null}>
+                <AuthorsLine extras={anilist} malLive={malLive} />
+              </Suspense>
+            }
+            // The stored covers first, then every poster both sites have once
+            // they answer — so the picker opens at once and grows.
+            coverAction={
+              <Suspense
+                fallback={
+                  <PosterPicker
+                    entryId={entry.id}
+                    title={displayTitle(title)}
+                    catalog={title.main_picture_url}
+                    current={entry.cover_url}
+                    isPro={isPro}
+                    options={posterOptions({
+                      catalog: title.main_picture_url,
+                      current: entry.cover_url,
+                    })}
+                  />
+                }
+              >
+                <PosterPickerWithLive
                   entryId={entry.id}
                   title={displayTitle(title)}
                   catalog={title.main_picture_url}
                   current={entry.cover_url}
                   isPro={isPro}
-                  options={posterOptions({
-                    catalog: title.main_picture_url,
-                    current: entry.cover_url,
-                  })}
+                  extras={anilist}
+                  malLive={malLive}
+                />
+              </Suspense>
+            }
+          >
+            {/* The saved tags first, then merged with both sites' live genres
+                once they answer — so a genre either site has added since the
+                last sync shows without waiting for one. */}
+            <Suspense
+              fallback={
+                <EntryTags
+                  titleId={title.id}
+                  tags={tags}
+                  lockedTagIds={apiTagIds(tags)}
+                  allTags={allTags}
+                  suggestedTags={suggestedTags}
+                  isAdmin={admin}
                 />
               }
             >
-              <PosterPickerWithLive
-                entryId={entry.id}
-                title={displayTitle(title)}
-                catalog={title.main_picture_url}
-                current={entry.cover_url}
-                isPro={isPro}
+              <EntryTagsWithLiveGenres
+                titleId={title.id}
+                saved={tags}
+                allTags={allTags}
+                suggestedTags={suggestedTags}
+                isAdmin={admin}
                 extras={anilist}
                 malLive={malLive}
               />
             </Suspense>
-          }
-        >
-          {/* The saved tags first, then merged with both sites' live genres
-              once they answer — so a genre either site has added since the
-              last sync shows without waiting for one. */}
-          <Suspense
-            fallback={
-              <EntryTags
-                titleId={title.id}
-                tags={tags}
-                lockedTagIds={apiTagIds(tags)}
-                allTags={allTags}
-                suggestedTags={suggestedTags}
-                isAdmin={admin}
+          </EntryHeader>
+
+          {/* Only for a title only AniList has: how to link it to MyAnimeList.
+              Streams in, since finding the MyAnimeList twin is a live search. */}
+          {title.mal_media_id === null && title.anilist_media_id !== null ? (
+            <Suspense fallback={null}>
+              <EntryMalLink
+                entryId={entry.id}
+                title={{ ...title, anilist_media_id: title.anilist_media_id }}
               />
-            }
-          >
-            <EntryTagsWithLiveGenres
-              titleId={title.id}
-              saved={tags}
-              allTags={allTags}
-              suggestedTags={suggestedTags}
-              isAdmin={admin}
-              extras={anilist}
-              malLive={malLive}
-            />
-          </Suspense>
-        </EntryHeader>
+            </Suspense>
+          ) : null}
 
-        {/* Only for a title only AniList has: how to link it to MyAnimeList.
-            Streams in, since finding the MyAnimeList twin is a live search. */}
-        {title.mal_media_id === null && title.anilist_media_id !== null ? (
-          <Suspense fallback={null}>
-            <EntryMalLink
-              entryId={entry.id}
-              title={{ ...title, anilist_media_id: title.anilist_media_id }}
-            />
-          </Suspense>
-        ) : null}
-
-        {/* Only for a MAL-backed title: an AniList-only row's num_chapters
-            already came from AniList, so there is nothing to compare. */}
-        {title.mal_media_id !== null ? (
-          <Suspense fallback={null}>
-            <ChapterCheck extras={anilist} malChapters={malChapters} />
-          </Suspense>
-        ) : null}
-
-        {/* The same for the credits, and for the same reason only when MAL has
-            the title: with one site there is nothing to compare. */}
-        {title.mal_media_id !== null ? (
-          <Suspense fallback={null}>
-            <AuthorsCheck extras={anilist} malLive={malLive} />
-          </Suspense>
-        ) : null}
+          {/* Only for a MAL-backed title: an AniList-only row's num_chapters
+              already came from AniList, so there is nothing to compare. The
+              same goes for the credits. */}
+          {title.mal_media_id !== null ? (
+            <>
+              <Suspense fallback={null}>
+                <ChapterCheck extras={anilist} malChapters={malChapters} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <AuthorsCheck extras={anilist} malLive={malLive} />
+              </Suspense>
+            </>
+          ) : null}
+        </div>
 
         {/* Both editors render from the database at once and stay mounted:
             the live answers reach them as promises, so the count to count up
@@ -251,7 +253,9 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
           action={
             <RefreshDetailsButton
               entryId={entry.id}
-              label={formatLastSynced(title.live_details_at).replace("Synced", "Updated").replace("synced", "updated")}
+              label={formatLastSynced(title.live_details_at)
+                .replace("Synced", "Updated")
+                .replace("synced", "updated")}
             />
           }
           malMediaId={title.mal_media_id}
@@ -269,6 +273,8 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
           title={displayTitle(title)}
           onMal={title.mal_media_id !== null}
           onAniList={title.anilist_media_id !== null}
+          syncToMal={entry.sync_to_mal}
+          syncToAniList={entry.sync_to_anilist}
           archived={entry.archived_at !== null}
         />
       </div>

@@ -14,10 +14,11 @@ import { ListItem, Toggle } from "konsta/react";
  * you, and it reaches the library, the curated collections, your own
  * collections and the category pages alike.
  *
- * `aria-pressed` rather than a checkbox, the same shape the search page's
- * switch and the entry page's Edit toggle take. The icon swaps with the state
- * because the label cannot carry it: "Adult titles" names the subject in both
- * positions, so the words under it do the work of saying which way it is set.
+ * Konsta's Toggle, which is a checkbox: its `aria-label` sits on the wrapping
+ * <label> and names the checkbox inside, and `checked` carries the state.
+ * The row's title changes with the state because the switch's name cannot
+ * carry it: "Hide adult titles" names what it does in both positions, so the
+ * words beside it do the work of saying which way it is set.
  *
  * Real state seeded from the server value rather than useOptimistic, matching
  * <LibraryFilters> and <SearchFilters>: the save deliberately does not

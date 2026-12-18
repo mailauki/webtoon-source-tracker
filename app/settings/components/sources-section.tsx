@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react";
 
 import { CustomSources } from "./custom-sources";
-import { Section } from "./section";
+import { Section } from "@/components/list-section";
 
 export function SourcesSection(props: ComponentProps<typeof CustomSources>) {
   return (

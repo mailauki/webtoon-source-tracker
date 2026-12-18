@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
-import { Loader2, Trash2 } from "lucide-react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { List, ListButton } from "konsta/react";
 import { toast } from "sonner";
 
 import {
   removeEntry,
   restoreEntry,
+  stopSyncing,
   type RemoveEntryState,
 } from "@/app/actions/remove-entry";
 import {
@@ -18,9 +20,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { actionRowClass, Group, Section } from "@/components/grouped-list";
+import { Section } from "@/components/list-section";
 
 /**
  * Removing a title, from the library and/or from the sites it came from.
@@ -33,18 +34,26 @@ import { actionRowClass, Group, Section } from "@/components/grouped-list";
  *
  * The dialog says which of the two sites actually has this title, since the
  * answer differs per row now that the catalog holds AniList-only entries.
+ *
+ * Beside removing, each site the title is on and still syncing to gets a
+ * "Stop syncing" row: it keeps the title on that list and only stops progress
+ * travelling there. No confirmation, because nothing is deleted anywhere.
  */
 export function EntryRemove({
   entryId,
   title,
   onMal,
   onAniList,
+  syncToMal,
+  syncToAniList,
   archived,
 }: {
   entryId: number;
   title: string;
   onMal: boolean;
   onAniList: boolean;
+  syncToMal: boolean;
+  syncToAniList: boolean;
   archived: boolean;
 }) {
   const [state, action, pending] = useActionState<RemoveEntryState, FormData>(
@@ -55,18 +64,16 @@ export function EntryRemove({
     RemoveEntryState,
     FormData
   >(restoreEntry, null);
-  // Same guard the other action components use: `state` persists, so the
-  // toast must fire once per result rather than on every render.
-  const handled = useRef<RemoveEntryState>(null);
-
-  useEffect(() => {
-    const latest = state ?? restoreState;
-    if (!latest || handled.current === latest) return;
-    handled.current = latest;
-
-    if (latest.ok) toast.success(latest.message);
-    else toast.error(latest.error);
-  }, [state, restoreState]);
+  const [stopState, stopAction, stopping] = useActionState<
+    RemoveEntryState,
+    FormData
+  >(stopSyncing, null);
+  const [confirming, setConfirming] = useState(false);
+  const restoreFormId = useId();
+  const stopFormId = useId();
+  useResultToast(state);
+  useResultToast(restoreState);
+  useResultToast(stopState);
 
   if (archived) {
     return (
@@ -74,32 +81,62 @@ export function EntryRemove({
         title="Removed"
         description="You removed this title. Its sources are still saved."
       >
-        <Group>
-          <form action={restoreAction}>
-            <input type="hidden" name="entry_id" value={entryId} />
-            <button type="submit" disabled={restoring} className={actionRowClass()}>
-              {restoring ? (
-                <Loader2 aria-hidden className="size-4 animate-spin" />
-              ) : null}
-              Put it back
-            </button>
-          </form>
-        </Group>
+        {/* Outside the list, which can only hold rows; the row's button joins
+            it through `form`. */}
+        <form id={restoreFormId} action={restoreAction} hidden>
+          <input type="hidden" name="entry_id" value={entryId} />
+        </form>
+        <List strong inset>
+          <ListButton
+            type="submit"
+            linkProps={{ form: restoreFormId, disabled: restoring }}
+            className={restoring ? "pointer-events-none opacity-40" : undefined}
+          >
+            {restoring ? (
+              <Loader2 aria-hidden className="me-2 size-4 animate-spin" />
+            ) : null}
+            Put it back
+          </ListButton>
+        </List>
       </Section>
     );
   }
 
   return (
-    <AlertDialog>
+    <AlertDialog open={confirming} onOpenChange={setConfirming}>
       <Section title="Remove">
-        <Group>
-          <AlertDialogTrigger asChild>
-            <button type="button" className={actionRowClass(true)}>
-              <Trash2 aria-hidden className="size-5" />
-              Remove…
-            </button>
-          </AlertDialogTrigger>
-        </Group>
+        {/* Outside the list, which can only hold rows. Each stop row submits
+            it with its own `site`, as the submitter's name and value. */}
+        <form id={stopFormId} action={stopAction} hidden>
+          <input type="hidden" name="entry_id" value={entryId} />
+        </form>
+        <List strong inset dividers>
+          <ListButton
+            className={rowClass}
+            colors={{ textIos: "text-destructive" }}
+            linkProps={{ type: "button", onClick: () => setConfirming(true) }}
+          >
+            Remove from library
+          </ListButton>
+          {onMal && syncToMal ? (
+            <ListButton
+              className={rowClass}
+              colors={{ textIos: "text-destructive" }}
+              linkProps={{ form: stopFormId, name: "site", value: "mal", disabled: stopping }}
+            >
+              Stop syncing with MyAnimeList
+            </ListButton>
+          ) : null}
+          {onAniList && syncToAniList ? (
+            <ListButton
+              className={rowClass}
+              colors={{ textIos: "text-destructive" }}
+              linkProps={{ form: stopFormId, name: "site", value: "anilist", disabled: stopping }}
+            >
+              Stop syncing with AniList
+            </ListButton>
+          ) : null}
+        </List>
       </Section>
 
       <AlertDialogContent>
@@ -187,4 +224,23 @@ export function EntryRemove({
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+/** Start-aligned, the way iOS lists its destructive actions. */
+const rowClass = "[&>button]:justify-start";
+
+/**
+ * Toasts each action result once. `useActionState` keeps its result, so the
+ * guard stops it toasting again on every later render.
+ */
+function useResultToast(state: RemoveEntryState) {
+  const handled = useRef<RemoveEntryState>(null);
+
+  useEffect(() => {
+    if (!state || handled.current === state) return;
+    handled.current = state;
+
+    if (state.ok) toast.success(state.message);
+    else toast.error(state.error);
+  }, [state]);
 }

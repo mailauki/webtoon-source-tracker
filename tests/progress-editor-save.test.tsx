@@ -41,7 +41,8 @@ function deferredSave() {
 }
 
 const saveButton = () => screen.getByRole("button", { name: /^Sav/ });
-const exact = () => screen.getByLabelText("Set exactly") as HTMLInputElement;
+// The count is its own input: typing in it and saving sets it exactly.
+const exact = () => screen.getByLabelText("Chapters read") as HTMLInputElement;
 
 describe("saving progress", () => {
   it("shows the save in flight on the button itself", async () => {
@@ -63,11 +64,11 @@ describe("saving progress", () => {
     render(<ProgressEditor entry={entry()} />);
 
     await userEvent.click(screen.getByRole("button", { name: "One chapter forward" }));
-    expect(screen.getByText("4", { selector: "span" })).toBeInTheDocument();
+    expect(exact().value).toBe("4");
 
     // A failed save hands the stored count back.
     await finish({ ok: false, error: "MyAnimeList rejected the update" });
-    expect(screen.getByText("3", { selector: "span" })).toBeInTheDocument();
+    expect(exact().value).toBe("3");
   });
 
   // The discrepancy: the exact-chapters box was a defaultValue, so after a

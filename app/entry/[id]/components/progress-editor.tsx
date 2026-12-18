@@ -3,9 +3,10 @@
 import { useActionState, useId, useOptimistic, useState, useTransition } from "react";
 import { Check, Loader2, Minus, Plus } from "lucide-react";
 
+import { List, ListButton, ListItem, Segmented, SegmentedButton } from "konsta/react";
+
 import { updateProgress, type ProgressState } from "@/app/actions/progress";
-import { actionRowClass, Group, rowClass, Section } from "@/components/grouped-list";
-import { Button } from "@/components/ui/button";
+import { Section } from "@/components/list-section";
 import type { EntryDetail } from "@/lib/data/entries";
 import { syncTargets } from "@/lib/data/sync-targets";
 import { useSettled } from "@/lib/hooks/use-settled";
@@ -100,10 +101,12 @@ export function ProgressEditor({
 
   const optimisticChapters = shown.num_chapters_read;
   const atEnd = total !== null && total > 0 && optimisticChapters >= total;
+  const locked = isPending || nowhereToSave;
+  // The box shows the saved (or optimistic) count until someone types in it,
+  // so a +1 moves it at once and a failed save puts the old number back.
+  const typed = draft.chapters !== String(saved.num_chapters_read);
   const selectClass =
     "min-w-0 appearance-none rounded-md bg-transparent py-1 pl-2 text-right text-[17px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
-  const stepClass =
-    "size-11 shrink-0 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80";
 
   return (
     <Section
@@ -113,155 +116,157 @@ export function ProgressEditor({
           ? "This title is only on AniList, and you've turned AniList syncing off for it — so there's nowhere to record progress."
           : `Changes are saved to ${remote}.`
       }
+      footer={
+        atEnd || state ? (
+          <>
+            {atEnd ? (
+              <p>
+                Finishing the last chapter marks this completed
+                {targets.length > 0 ? ` on ${remote}` : ""}.
+              </p>
+            ) : null}
+            {state?.ok === false ? (
+              <p role="alert" className="text-destructive">
+                {state.error}
+                {state.needsReauth ? (
+                  <>
+                    {" "}
+                    <a href="/api/mal/connect" className="font-medium underline">
+                      Reconnect
+                    </a>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
+            {state?.ok === true && !isPending ? (
+              <p className="flex items-center gap-1">
+                <Check aria-hidden className="size-4" />
+                {state.message}
+              </p>
+            ) : null}
+          </>
+        ) : null
+      }
     >
-      {/* Outside the group, so every row stays a direct child of it and gets
-          its hairline; the fields join it through their `form` attribute. */}
-      <form id={formId} action={action} className="hidden">
+      {/* Outside the list, so every row stays a list item and keeps its
+          hairline; the fields join it through their `form` attribute. */}
+      <form id={formId} action={action} hidden>
         <input type="hidden" name="entry_id" value={entry.id} />
         {total ? <input type="hidden" name="total" value={total} /> : null}
       </form>
 
-      <Group>
-        <div className={rowClass}>
-          <span className="flex-1 font-semibold">Chapters read</span>
-          {isPending ? (
-            <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
-          ) : null}
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              size="icon"
-              className={stepClass}
-              disabled={isPending || nowhereToSave || optimisticChapters <= 0}
-              onClick={() => submitChapters(optimisticChapters - 1)}
-              aria-label="One chapter back"
-            >
-              <Minus className="size-[18px]" />
-            </Button>
-            <span
-              aria-live="polite"
-              className="flex min-w-16 items-baseline justify-center gap-1 tabular-nums"
-            >
-              <span>{optimisticChapters}</span>
-              <span className="text-muted-foreground">
-                / {total && total > 0 ? total : "—"}
+      <List strong inset dividers>
+        <ListItem
+          title="Chapters read"
+          after={
+            <div className="flex items-center gap-3">
+              {isPending ? (
+                <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
+              ) : null}
+              <span className="flex items-baseline gap-1 tabular-nums">
+                {/* Typing a number and pressing Save sets it exactly; the
+                    buttons beside it save one chapter at a time. */}
+                <input
+                  form={formId}
+                  name="num_chapters_read"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={total && total > 0 ? total : undefined}
+                  value={typed ? draft.chapters : String(optimisticChapters)}
+                  onChange={(e) => setDraft((d) => ({ ...d, chapters: e.target.value }))}
+                  disabled={nowhereToSave}
+                  aria-label="Chapters read"
+                  className="w-14 appearance-none rounded-md bg-transparent text-right font-semibold text-foreground outline-none [-moz-appearance:textfield] focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <span className="text-muted-foreground">
+                  / {total && total > 0 ? total : "—"}
+                </span>
               </span>
-            </span>
-            <Button
-              type="button"
-              size="icon"
-              className={stepClass}
-              disabled={isPending || nowhereToSave || atEnd}
-              onClick={() => submitChapters(optimisticChapters + 1)}
-              aria-label="One chapter forward"
+              {/* Segmented buttons rather than Konsta's Stepper: its +/- are
+                  spans that can't be labelled, disabled or pressed from the
+                  keyboard. */}
+              <Segmented raised rounded className="w-auto">
+                <SegmentedButton
+                  type="button"
+                  aria-label="One chapter back"
+                  disabled={locked || optimisticChapters <= 0}
+                  onClick={() => submitChapters(optimisticChapters - 1)}
+                  className="px-3"
+                >
+                  <Minus aria-hidden className="size-[18px]" />
+                </SegmentedButton>
+                <SegmentedButton
+                  type="button"
+                  aria-label="One chapter forward"
+                  disabled={locked || atEnd}
+                  onClick={() => submitChapters(optimisticChapters + 1)}
+                  className="px-3"
+                >
+                  <Plus aria-hidden className="size-[18px]" />
+                </SegmentedButton>
+              </Segmented>
+              <span aria-live="polite" className="sr-only">
+                {optimisticChapters} of {total && total > 0 ? total : "unknown"} chapters
+              </span>
+            </div>
+          }
+        />
+        {/* `label` makes each row a <label>, which names its select. */}
+        <ListItem
+          label
+          title="Status"
+          after={
+            <select
+              form={formId}
+              name="list_status"
+              value={draft.status}
+              onChange={(e) => setDraft((d) => ({ ...d, status: e.target.value }))}
+              className={selectClass}
             >
-              <Plus className="size-[18px]" />
-            </Button>
-          </div>
-        </div>
-
-        <div className={rowClass}>
-          <label htmlFor="chapters-exact" className="flex-1 font-semibold">
-            Set exactly
-          </label>
-          <input
-            id="chapters-exact"
-            form={formId}
-            name="num_chapters_read"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={total && total > 0 ? total : undefined}
-            value={draft.chapters}
-            onChange={(e) => setDraft((d) => ({ ...d, chapters: e.target.value }))}
-            className="w-24 rounded-md bg-secondary px-2 py-1 text-right tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </div>
-
-        <div className={rowClass}>
-          <label htmlFor="list_status" className="flex-1 font-semibold">
-            Status
-          </label>
-          <select
-            id="list_status"
-            form={formId}
-            name="list_status"
-            value={draft.status}
-            onChange={(e) => setDraft((d) => ({ ...d, status: e.target.value }))}
-            className={selectClass}
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className={rowClass}>
-          <label htmlFor="score" className="flex-1 font-semibold">
-            Score
-          </label>
-          <select
-            id="score"
-            form={formId}
-            name="score"
-            value={draft.score}
-            onChange={(e) => setDraft((d) => ({ ...d, score: Number(e.target.value) }))}
-            className={selectClass}
-          >
-            <option value={0}>Not scored</option>
-            {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
-              <option key={n} value={n}>
-                ★ {n}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          }
+        />
+        <ListItem
+          label
+          title="Score"
+          after={
+            <select
+              form={formId}
+              name="score"
+              value={draft.score}
+              onChange={(e) => setDraft((d) => ({ ...d, score: Number(e.target.value) }))}
+              className={selectClass}
+            >
+              <option value={0}>Not scored</option>
+              {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
+                <option key={n} value={n}>
+                  ★ {n}
+                </option>
+              ))}
+            </select>
+          }
+        />
+        {/* Disabled rather than left to fail on submit: the action refuses
+            this case, and letting someone type a chapter number before
+            telling them is the worse of the two. */}
+        <ListButton
           type="submit"
-          form={formId}
-          // Disabled rather than left to fail on submit: the action refuses
-          // this case, and letting someone type a chapter number before
-          // telling them is the worse of the two.
-          disabled={isPending || nowhereToSave}
-          className={cn(actionRowClass(), "font-semibold")}
+          linkProps={{ form: formId, disabled: locked }}
+          className={cn(locked && "pointer-events-none opacity-40")}
         >
-          {isPending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
           {isPending
             ? "Saving…"
             : targets.length > 0
               ? `Save to ${remote}`
               : "Save"}
-        </button>
-      </Group>
-
-      {atEnd ? (
-        <p className="px-1 text-[13px] leading-[18px] text-muted-foreground">
-          Finishing the last chapter marks this completed
-          {targets.length > 0 ? ` on ${remote}` : ""}.
-        </p>
-      ) : null}
-      {state?.ok === false ? (
-        <p role="alert" className="px-1 text-sm text-destructive">
-          {state.error}
-          {state.needsReauth ? (
-            <>
-              {" "}
-              <a href="/api/mal/connect" className="font-medium underline">
-                Reconnect
-              </a>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-      {state?.ok === true && !isPending ? (
-        <p className="flex items-center gap-1 px-1 text-sm text-muted-foreground">
-          <Check className="size-4" />
-          {state.message}
-        </p>
-      ) : null}
+        </ListButton>
+      </List>
     </Section>
   );
 }

@@ -2,7 +2,7 @@
 
 import { List, ListItem } from "konsta/react";
 
-import { Section, nextLink } from "./section";
+import { Section, nextLink } from "@/components/list-section";
 
 export function AboutSection() {
   return (
