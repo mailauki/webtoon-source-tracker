@@ -12,7 +12,7 @@ import {
 } from "@/app/actions/progress";
 import { Section } from "@/components/list-section";
 import type { EntryDetail } from "@/lib/data/entries";
-import { syncTargets } from "@/lib/data/sync-targets";
+import { syncTargets, type LinkedSites } from "@/lib/data/sync-targets";
 import { useSettled } from "@/lib/hooks/use-settled";
 import { cn } from "@/lib/utils";
 import { useEditMode } from "./edit-mode";
@@ -35,6 +35,7 @@ export function ProgressEditor({
   entry,
   total: storedTotal = entry.media_titles.num_chapters,
   liveTotal,
+  linked,
 }: {
   entry: EntryDetail;
   /**
@@ -48,10 +49,12 @@ export function ProgressEditor({
    * Suspense, which remounted it and threw away whatever was being typed.
    */
   liveTotal?: Promise<number | null>;
+  /** Which sites are connected, so Sync names only the ones it can reach. */
+  linked?: LinkedSites;
 }) {
   const { editing } = useEditMode();
   // Where Sync sends the edits — see lib/data/sync-targets.ts.
-  const { targets, nowhereToSave, label: remote } = syncTargets(entry);
+  const { targets, nowhereToSave, label: remote } = syncTargets(entry, linked);
   const total = useSettled(liveTotal, storedTotal) ?? storedTotal;
 
   // What the library holds right now. Every save re-renders the page with it.
@@ -136,10 +139,10 @@ export function ProgressEditor({
           {error ? (
             <p role="alert" className="text-destructive">
               {error.error}
-              {error.needsReauth ? (
+              {error.reconnect ? (
                 <>
                   {" "}
-                  <a href="/api/mal/connect" className="font-medium underline">
+                  <a href={error.reconnect} className="font-medium underline">
                     Reconnect
                   </a>
                 </>

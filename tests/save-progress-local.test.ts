@@ -33,11 +33,26 @@ import {
 type Row = Record<string, unknown>;
 type Write = { fields: Row; filters: [string, string, unknown][] };
 
-/** Just enough of a Supabase client for one user_entries row. */
-function fakeSupabase(row: Row) {
+/** Just enough of a Supabase client for one user_entries row and the connections. */
+function fakeSupabase(
+  row: Row,
+  connections: Record<string, Row | null> = {
+    mal_connections: { status: "active" },
+    anilist_connections: null,
+  },
+) {
   const writes: Write[] = [];
+  const connection = (table: string) => ({
+    select: () => {
+      const q = {
+        eq: () => q,
+        maybeSingle: async () => ({ data: connections[table], error: null }),
+      };
+      return q;
+    },
+  });
   const client = {
-    from: () => ({
+    from: (table: string) => table.endsWith("_connections") ? connection(table) : ({
       select: () => {
         // The single-row read (maybeSingle), or the pending list (awaited).
         const q = {
@@ -105,6 +120,18 @@ describe("saving locally", () => {
     expect(writes).toHaveLength(1);
     expect(writes[0].fields).toMatchObject({ score: 9 });
     expect(writes[0].fields.pending_sync_at).toEqual(expect.any(String));
+  });
+
+  it("leaves a row unmarked when none of its sites is connected", async () => {
+    const { supabase, writes } = fakeSupabase(row(), {
+      mal_connections: { status: "disconnected" },
+      anilist_connections: null,
+    });
+
+    const result = await saveProgressLocal(supabase, "user-1", { entryId: 7, score: 9 });
+
+    expect(result).toEqual({ ok: true, message: "Saved." });
+    expect(writes[0].fields.pending_sync_at).toBeNull();
   });
 
   it("leaves a row with nowhere to sync unmarked", async () => {
@@ -197,5 +224,21 @@ describe("syncing every unsynced title", () => {
 
     expect(result?.ok).toBe(false);
     expect(result).toMatchObject({ error: expect.stringMatching(/^Synced 0 of 1\. /) });
+  });
+});
+
+describe("an expired connection", () => {
+  it("says where to reconnect", async () => {
+    const { MalAuthError } = await import("@/lib/mal/errors");
+    updateListStatus.mockRejectedValueOnce(new MalAuthError("expired"));
+    const { supabase, writes } = fakeSupabase(row({ pending_sync_at: PENDING }));
+
+    expect(await pushProgress(supabase, "user-1", 7)).toMatchObject({
+      ok: false,
+      needsReauth: true,
+      reconnect: "/api/mal/connect",
+    });
+    // Nothing written, so the edit stays waiting for the next Sync.
+    expect(writes).toHaveLength(0);
   });
 });

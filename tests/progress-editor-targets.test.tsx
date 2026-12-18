@@ -68,6 +68,12 @@ describe("ProgressEditor names the services Sync reaches", () => {
     expect(sync()).toHaveTextContent("Sync to MyAnimeList");
   });
 
+  it("drops a site that isn't connected", () => {
+    render(<ProgressEditor entry={entry({})} linked={{ mal: true, anilist: false }} />);
+    expect(sync()).toHaveTextContent("Sync to MyAnimeList");
+    expect(sync()).not.toHaveTextContent("AniList");
+  });
+
   it("offers no Sync when both sides are paused", () => {
     // Still saveable — the edit stays in the library — but there is nowhere
     // to sync it, so no Sync and no claim of a service.

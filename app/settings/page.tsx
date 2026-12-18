@@ -116,9 +116,13 @@ export default async function SettingsPage({
     ...(anilist?.status === "active" ? [anilist.last_synced_at] : []),
   ]);
 
-  const malStatus = malLinked
-    ? `Connected as ${connection.mal_username}`
-    : "Not connected";
+  // Same wording as AniList's below: an expired connection still names the
+  // account, so it is clear which one to reconnect.
+  const malStatus = !malLinked
+    ? "Not connected"
+    : connection.status === "needs_reauth"
+      ? `${connection.mal_username} · connection expired`
+      : `Connected as ${connection.mal_username}`;
   const anilistStatus = !anilistLinked
     ? "Not connected"
     : anilist.status === "needs_reauth"
@@ -148,7 +152,11 @@ export default async function SettingsPage({
         <PasswordSection hasPassword={hasPassword} />
         <SyncSection
           unsynced={library.filter((e) => e.pending_sync_at !== null).length}
-          mal={{ linked: malLinked, status: malStatus }}
+          mal={{
+            linked: malLinked,
+            status: malStatus,
+            expired: connection?.status === "needs_reauth",
+          }}
           anilist={{
             linked: anilistLinked,
             status: anilistStatus,

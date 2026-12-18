@@ -54,7 +54,33 @@ export type SyncTargets = {
   label: string;
 };
 
-export function syncTargets(entry: SyncTargetFields): SyncTargets {
+/** Which sites the user has a connection to, expired or not. */
+export type LinkedSites = { mal: boolean; anilist: boolean };
+
+/**
+ * A site counts as linked unless it was never connected or was disconnected.
+ * An expired one still counts: Sync tries it and asks for the reconnect,
+ * which is the honest answer rather than quietly leaving the site out.
+ */
+export function linkedSites(
+  mal: { status: string } | null | undefined,
+  anilist: { status: string } | null | undefined,
+): LinkedSites {
+  return {
+    mal: !!mal && mal.status !== "disconnected",
+    anilist: !!anilist && anilist.status !== "disconnected",
+  };
+}
+
+export function syncTargets(
+  entry: SyncTargetFields,
+  /**
+   * Which sites are connected. A site with no connection gets nothing from a
+   * sync, so naming it would promise a write that never happens. Omitted
+   * means both, for callers that only read `nowhereToSave`.
+   */
+  linked: LinkedSites = { mal: true, anilist: true },
+): SyncTargets {
   const title = entry.media_titles;
 
   // `?? true` rather than a bare read: see SyncTargetFields.
@@ -62,12 +88,13 @@ export function syncTargets(entry: SyncTargetFields): SyncTargets {
   const toAniList = entry.sync_to_anilist ?? true;
 
   const targets = [
-    title?.mal_media_id != null && toMal ? "MyAnimeList" : null,
-    title?.anilist_media_id != null && toAniList ? "AniList" : null,
+    title?.mal_media_id != null && toMal && linked.mal ? "MyAnimeList" : null,
+    title?.anilist_media_id != null && toAniList && linked.anilist ? "AniList" : null,
   ].filter((name): name is string => name !== null);
 
   // Mirrors the action's own guard exactly: it refuses only when MyAnimeList
-  // has no id for the title AND AniList syncing is off.
+  // has no id for the title AND AniList syncing is off. Connections play no
+  // part: the guard is about the title, and a site can be connected later.
   const nowhereToSave = title?.mal_media_id == null && !toAniList;
 
   const label =

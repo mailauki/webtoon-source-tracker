@@ -131,6 +131,10 @@ export class MalClient {
   private async accessToken(): Promise<string> {
     const tokens = await getTokens(this.userId);
     if (!tokens) {
+      // A connection row with no tokens behind it can't make a request, so
+      // it is as good as expired: flag it, or Settings keeps calling it
+      // connected while every write fails.
+      await this.markNeedsReauth();
       throw new MalAuthError("No MyAnimeList connection for this account");
     }
     return tokens.access_token;
@@ -143,7 +147,10 @@ export class MalClient {
 
     const promise = (async () => {
       const tokens = await getTokens(this.userId);
-      if (!tokens) throw new MalAuthError("No MyAnimeList connection");
+      if (!tokens) {
+        await this.markNeedsReauth();
+        throw new MalAuthError("No MyAnimeList connection");
+      }
 
       let refreshed;
       try {
@@ -171,12 +178,18 @@ export class MalClient {
     }
   }
 
+  /**
+   * Flags a live connection for a reconnect. Only an active one: a user who
+   * disconnected stays disconnected, rather than being asked to reconnect a
+   * site they chose to unlink.
+   */
   private async markNeedsReauth(): Promise<void> {
     const admin = createAdminClient();
     await admin
       .from("mal_connections")
       .update({ status: "needs_reauth" })
-      .eq("user_id", this.userId);
+      .eq("user_id", this.userId)
+      .eq("status", "active");
   }
 
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {

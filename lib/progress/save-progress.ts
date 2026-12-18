@@ -10,7 +10,7 @@ import { MalClient } from "@/lib/mal/client";
 import { updateListStatus } from "@/lib/mal/endpoints";
 import { MalAuthError, MalRateLimitError } from "@/lib/mal/errors";
 import { MAL_LIST_STATUSES } from "@/lib/mal/types";
-import { syncTargets } from "@/lib/data/sync-targets";
+import { linkedSites, syncTargets } from "@/lib/data/sync-targets";
 import type { Database } from "@/lib/supabase/types";
 
 /*
@@ -24,7 +24,14 @@ import type { Database } from "@/lib/supabase/types";
 
 export type ProgressState =
   | { ok: true; message: string }
-  | { ok: false; error: string; needsReauth?: boolean; rateLimited?: boolean }
+  | {
+      ok: false;
+      error: string;
+      needsReauth?: boolean;
+      /** Where to reconnect the expired site, set with needsReauth. */
+      reconnect?: string;
+      rateLimited?: boolean;
+    }
   | null;
 
 export const patchSchema = z.object({
@@ -139,6 +146,7 @@ async function writeProgress(
       return {
         ok: false,
         needsReauth: outcome === "needs_reauth",
+        ...(outcome === "needs_reauth" ? { reconnect: "/api/anilist/connect" } : {}),
         error:
           outcome === "needs_reauth"
             ? "Your AniList connection expired. Please reconnect."
@@ -230,6 +238,7 @@ async function writeProgress(
       return {
         ok: false,
         needsReauth: true,
+        reconnect: "/api/mal/connect",
         error: "Your MyAnimeList connection expired. Please reconnect.",
       };
     }
@@ -303,7 +312,13 @@ export async function saveProgressLocal(
   const entry = await loadEntry(supabase, userId, entryId);
   if (!entry) return { ok: false, error: "That title isn't in your library." };
 
-  const { targets, nowhereToSave, label } = syncTargets(entry);
+  // Marked pending only when a connected site would take the push; a title
+  // whose sites are all unlinked has nothing to sync and nothing to wait on.
+  const [{ data: mal }, { data: anilist }] = await Promise.all([
+    supabase.from("mal_connections").select("status").eq("user_id", userId).maybeSingle(),
+    supabase.from("anilist_connections").select("status").eq("user_id", userId).maybeSingle(),
+  ]);
+  const { targets, nowhereToSave, label } = syncTargets(entry, linkedSites(mal, anilist));
   if (nowhereToSave) {
     return {
       ok: false,

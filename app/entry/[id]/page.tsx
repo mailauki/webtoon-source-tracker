@@ -15,11 +15,17 @@ import { EntryTags } from "./components/entry-tags";
 import { PosterPicker } from "./components/poster-picker";
 import { ProgressEditor } from "./components/progress-editor";
 import { RefreshDetailsButton } from "./components/refresh-details-button";
-import { isAdmin, verifySession } from "@/lib/auth/dal";
+import {
+  getAniListConnection,
+  getMalConnection,
+  isAdmin,
+  verifySession,
+} from "@/lib/auth/dal";
 import { catalogLinks, higherChapterCount } from "@/lib/data/anilist-links";
 import { chapterTotal } from "@/lib/data/chapter-totals";
 import { getCollectionTargets } from "@/lib/data/collections";
 import { displayTitle } from "@/lib/data/display-title";
+import { linkedSites } from "@/lib/data/sync-targets";
 import { getEntry } from "@/lib/data/entries";
 import { posterOptions } from "@/lib/data/entry-cover";
 import { readLiveDetails } from "@/lib/data/live-details";
@@ -57,7 +63,16 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
   // isAdmin() is called here and only here: the spec deliberately avoids an
   // admin check on every page render (AppShell included), so this is the one
   // place — the reader's own entry page — that asks.
-  const [entry, catalog, collections, admin, isPro, topSources] = await Promise.all([
+  const [
+    entry,
+    catalog,
+    collections,
+    admin,
+    isPro,
+    topSources,
+    malConnection,
+    anilistConnection,
+  ] = await Promise.all([
     getEntry(entryId),
     getSources(),
     // withItemIds: this page can take a title back out of a collection, and
@@ -66,6 +81,8 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
     isAdmin(),
     getIsPro(),
     getTopSources(),
+    getMalConnection(),
+    getAniListConnection(),
   ]);
 
   // RLS makes "does not exist" and "belongs to someone else" indistinguishable
@@ -212,6 +229,8 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
               editor someone is typing into. */}
           <ProgressEditor
             entry={entry}
+            // So Sync names only the sites it can actually reach.
+            linked={linkedSites(malConnection, anilistConnection)}
             liveTotal={Promise.all([anilist, malChapters]).then(([media, mal]) =>
               higherChapterCount(title.num_chapters, mal, media?.chapters),
             )}

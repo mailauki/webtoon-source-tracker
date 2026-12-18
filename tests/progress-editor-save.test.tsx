@@ -150,4 +150,24 @@ describe("syncing to the sites", () => {
     await vi.waitFor(() => expect(syncProgress).toHaveBeenCalledOnce());
     expect(syncProgress.mock.calls[0][1].get("entry_id")).toBe("1");
   });
+
+  it("links to the expired site's reconnect when Sync fails on it", async () => {
+    syncProgress.mockResolvedValueOnce({
+      ok: false,
+      error: "Your AniList connection expired. Please reconnect.",
+      needsReauth: true,
+      reconnect: "/api/anilist/connect",
+    } as State);
+    const user = userEvent.setup();
+    renderOnEntryPage(
+      <ProgressEditor entry={entry({ pending: "2026-12-18T12:00:00+00:00" })} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Sync to MyAnimeList" }));
+
+    expect(await screen.findByRole("link", { name: "Reconnect" })).toHaveAttribute(
+      "href",
+      "/api/anilist/connect",
+    );
+  });
 });

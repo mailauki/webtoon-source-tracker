@@ -88,7 +88,9 @@ export function SyncSection({
         ) : null}
         <ListItem
           title="MyAnimeList"
-          footer={mal.status}
+          footer={
+            <span className={cn(mal.expired && "text-destructive")}>{mal.status}</span>
+          }
           after={
             <div className="flex items-center gap-3">
               <ConnectLink

@@ -32,7 +32,16 @@ export function SyncChangesButton({ count }: { count: number }) {
         startTransition(async () => {
           const result = await syncAllProgress();
           if (result?.ok) toast.success(result.message);
-          else if (result) toast.error(result.error);
+          else if (result) {
+            // An expired site gets its way back on the toast itself, as the
+            // entry page's error carries a Reconnect link.
+            const reconnect = result.reconnect;
+            toast.error(result.error, {
+              action: reconnect
+                ? { label: "Reconnect", onClick: () => window.location.assign(reconnect) }
+                : undefined,
+            });
+          }
           router.refresh();
         })
       }

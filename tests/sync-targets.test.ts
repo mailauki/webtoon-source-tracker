@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { syncTargets, type SyncTargetFields } from "@/lib/data/sync-targets";
+import { linkedSites, syncTargets, type SyncTargetFields } from "@/lib/data/sync-targets";
 
 /**
  * The one rule three surfaces have to agree on.
@@ -85,5 +85,31 @@ describe("syncTargets", () => {
     });
     expect(targets).toEqual([]);
     expect(label).toBe("your library only");
+  });
+});
+
+describe("syncTargets with connections", () => {
+  it("leaves out a site the user has no connection to", () => {
+    // The title is on both, but AniList isn't connected: Sync can't reach
+    // it, so naming it would promise a write that never happens.
+    const { targets, label } = syncTargets(entry({}), { mal: true, anilist: false });
+    expect(targets).toEqual(["MyAnimeList"]);
+    expect(label).toBe("MyAnimeList");
+  });
+
+  it("keeps the homeless rule about the title, not the connections", () => {
+    expect(
+      syncTargets(entry({}), { mal: false, anilist: false }).nowhereToSave,
+    ).toBe(false);
+  });
+});
+
+describe("linkedSites", () => {
+  it("counts an expired connection as linked and a disconnected one as not", () => {
+    expect(linkedSites({ status: "needs_reauth" }, { status: "disconnected" })).toEqual({
+      mal: true,
+      anilist: false,
+    });
+    expect(linkedSites(null, { status: "active" })).toEqual({ mal: false, anilist: true });
   });
 });
