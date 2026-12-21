@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Check, Loader2, Plus } from "lucide-react";
+import { Block, BlockHeader, Button, ListItem } from "konsta/react";
 
 import {
   addAniListEntry,
@@ -12,7 +13,7 @@ import {
 import { addEntry, type AddEntryState } from "@/app/actions/add-entry";
 import { CoverImage } from "@/components/cover-image";
 import { useSearchFilters } from "./search-filters";
-import { Button } from "@/components/ui/button";
+import { Section } from "@/components/list-section";
 import type { MergedResult } from "@/lib/data/cross-search";
 import { MIN_QUERY_LENGTH, type MediaKind } from "@/lib/data/search";
 import { displayTitle } from "@/lib/data/display-title";
@@ -80,17 +81,13 @@ export function CatalogResults({
   if (query === "") return null;
 
   return (
-    <section className="grid gap-3 pt-2">
-      <h2 className="px-1 text-xl font-semibold leading-[25px]">
-        Add from MyAnimeList or AniList
-      </h2>
-
+    <Section title="Add from MyAnimeList or AniList">
       {query.length < MIN_QUERY_LENGTH ? (
         // Not an error: MyAnimeList's own minimum is three characters, and
         // anything shorter comes back as noise from either site.
-        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
+        <BlockHeader>
           Keep typing — searching needs at least {MIN_QUERY_LENGTH} characters.
-        </p>
+        </BlockHeader>
       ) : (
         <CatalogPanel
           query={settled}
@@ -102,7 +99,7 @@ export function CatalogResults({
           catchingUp={settled !== query}
         />
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -186,29 +183,29 @@ function CatalogPanel({
   const busy = loading || catchingUp;
 
   return (
-    <div className="grid gap-3">
+    <>
       {busy ? (
-        <p className="flex items-center gap-2 px-1 text-[15px] text-muted-foreground">
+        <BlockHeader className="flex items-center gap-2">
           <Loader2 aria-hidden className="size-4 animate-spin" />
           Searching MyAnimeList and AniList…
-        </p>
+        </BlockHeader>
       ) : null}
 
       {error ? (
-        <p role="alert" className="rounded-2xl bg-card px-4 py-3 text-[15px] text-destructive">
+        <Block strong inset role="alert" className="text-destructive">
           {error}
-        </p>
+        </Block>
       ) : null}
 
       {/* One catalog down is still a usable search, but the results are
           narrower than they look. Saying which half is missing is what keeps a
           partial answer from reading as a complete one. */}
       {!busy && !error && unavailable.length > 0 ? (
-        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
+        <BlockHeader>
           {unavailable.includes("mal") ? "MyAnimeList" : "AniList"} could
           not be reached, so these results are from{" "}
           {unavailable.includes("mal") ? "AniList" : "MyAnimeList"} only.
-        </p>
+        </BlockHeader>
       ) : null}
 
       {/* The route drops titles already in the library and the half of the
@@ -216,14 +213,17 @@ function CatalogPanel({
           readings. The copy names the switch rather than claiming the catalogs
           came up empty, because that is the one the user can act on. */}
       {!busy && !error && results.length === 0 ? (
-        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
+        <BlockHeader>
           No {mediaKind === "novels" ? "novels" : "webtoons, manga or manhwa"}{" "}
           match “{query}” that you don&rsquo;t already have.
-        </p>
+        </BlockHeader>
       ) : null}
 
       {results.length > 0 ? (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
+        <Block
+          component="ul"
+          className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5"
+        >
           {results.map((result) => (
             <CatalogResultCard
               key={result.key}
@@ -236,9 +236,9 @@ function CatalogPanel({
               onAdded={setAdded}
             />
           ))}
-        </ul>
+        </Block>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -333,8 +333,8 @@ function CatalogResultCard({
   const hasMismatch = result.mismatches.length > 0;
 
   return (
-    <li className="grid content-start gap-2 rounded-2xl bg-card p-2 sm:p-3">
-      <div className="relative aspect-[3/4] overflow-hidden rounded-[10px] bg-muted">
+    <li className="flex flex-col overflow-hidden rounded-md bg-card">
+      <div className="relative aspect-3/4 shrink-0 overflow-hidden bg-muted">
         <CoverImage
           src={result.main_picture_url}
           title={displayTitle(result)}
@@ -362,124 +362,124 @@ function CatalogResultCard({
 
       </div>
 
-      <div className="grid gap-0.5 px-0.5">
-          <h3 className="line-clamp-2 text-[15px] font-semibold leading-5 sm:text-[17px] sm:leading-[22px]">
-            {displayTitle(result)}
-          </h3>
-          {/* MAL's own value, underscores and all ("light_novel"), or
-              AniList's where the row came from there. Worth the line here in a
-              way it is not on the library card: this page searches one side of
-              the switch at a time, and the kind is how you tell a light novel
-              from the manga adaptation with the same name. */}
-          {result.media_kind ? (
-            <p className="text-[13px] leading-[18px] capitalize text-muted-foreground">
+      <ListItem
+        component="div"
+        titleWrapClassName="[&>*:first-child]:line-clamp-2"
+        title={<h3>{displayTitle(result)}</h3>}
+        // MAL's own value, underscores and all ("light_novel"), or AniList's
+        // where the row came from there. Worth the line here in a way it is
+        // not on the library card: this page searches one side of the switch
+        // at a time, and the kind is how you tell a light novel from the
+        // manga adaptation with the same name.
+        footer={
+          result.media_kind ? (
+            <span className="capitalize">
               {result.media_kind.replace("_", " ").toLowerCase()}
-            </p>
-          ) : null}
-      </div>
+            </span>
+          ) : undefined
+        }
+      />
 
-      {/* The point of searching both at once: where the two catalogs describe
-          the same title differently, say so and show both values. Rendered as
-          text rather than an icon — "552 vs 551 chapters" is the whole content
-          of the warning, and an icon would only prompt a hover to find it. */}
-      {hasMismatch ? (
-        <ul className="grid gap-0.5">
-          {result.mismatches.map((mismatch) => (
-            <li
-              key={mismatch.field}
-              className="px-0.5 text-[13px] leading-[18px] text-muted-foreground"
-            >
-              <span className="font-semibold text-destructive">
-                {FIELD_LABELS[mismatch.field]}
-              </span>{" "}
-              differs — MAL {mismatch.mal}, AniList {mismatch.anilist}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {/* Everything below the text, padded like the list item above it. */}
+      <div className="mt-auto grid gap-2 px-4 pb-3">
+        {/* The point of searching both at once: where the two catalogs describe
+            the same title differently, say so and show both values. Rendered as
+            text rather than an icon — "552 vs 551 chapters" is the whole content
+            of the warning, and an icon would only prompt a hover to find it. */}
+        {hasMismatch ? (
+          <ul className="grid gap-0.5">
+            {result.mismatches.map((mismatch) => (
+              <li
+                key={mismatch.field}
+                className="text-[13px] leading-[18px] text-muted-foreground"
+              >
+                <span className="font-semibold text-destructive">
+                  {FIELD_LABELS[mismatch.field]}
+                </span>{" "}
+                differs — MAL {mismatch.mal}, AniList {mismatch.anilist}
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
-      {/* A name match is the app's inference: AniList itself does not link
-          this title to MyAnimeList, which is why every lookup by MAL id
-          misses it. The fix belongs on AniList, and only a person can make
-          it — AniList's API cannot edit its catalog, and changes go through
-          moderated submissions — so this hands over the one number the edit
-          needs and a way to the form. */}
-      {result.matched_on === "title" &&
-      result.anilist_media_id !== null &&
-      result.mal_media_id !== null ? (
-        <a
-          href={anilistEditUrl(result.anilist_media_id)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-0.5 text-[13px] leading-[18px] text-primary hover:underline"
-        >
-          AniList has no MAL link — suggest ID {result.mal_media_id}
-        </a>
-      ) : null}
-
-      {/* Results arrive already filtered to titles the user lacks, so the only
-          "in library" state reachable here is one they just added. */}
-      {added ? (
-        <p className="flex min-h-9 items-center justify-center gap-1 text-[15px] text-muted-foreground">
-          <Check aria-hidden className="size-4" />
-          Added
-        </p>
-      ) : anilistOnly && !anilistConnected ? (
-        // Adding this title writes to AniList, since MyAnimeList does not have
-        // it. Unlike searching, that needs a connected account — so the card
-        // says what is missing rather than offering a button that would fail.
-        <Link
-          href="/api/anilist/connect"
-          className="flex min-h-9 items-center justify-center text-[15px] text-primary hover:underline"
-        >
-          Connect AniList to add
-        </Link>
-      ) : (
-        <form action={action}>
-          {anilistOnly ? (
-            <input
-              type="hidden"
-              name="anilist_media_id"
-              value={result.anilist_media_id ?? ""}
-            />
-          ) : (
-            <input type="hidden" name="mal_media_id" value={malId ?? ""} />
-          )}
-          {/* The search already matched this title across both catalogs, so
-              the AniList id is known here and the mirror need not look it up
-              again. Empty when only MyAnimeList had the title; the action
-              reads that as "no id", not as "clear the one on file". */}
-          {anilistOnly ? null : (
-            <input
-              type="hidden"
-              name="anilist_media_id"
-              value={result.anilist_media_id ?? ""}
-            />
-          )}
-          {/* Plan to read is the safe default: it claims no progress the user
-              hasn't made. They can change it on the entry page. */}
-          <input type="hidden" name="list_status" value="plan_to_read" />
-          <Button
-            type="submit"
-            variant="secondary"
-            disabled={pending}
-            className="h-9 w-full rounded-[10px] text-[15px] font-semibold text-primary"
+        {/* A name match is the app's inference: AniList itself does not link
+            this title to MyAnimeList, which is why every lookup by MAL id
+            misses it. The fix belongs on AniList, and only a person can make
+            it — AniList's API cannot edit its catalog, and changes go through
+            moderated submissions — so this hands over the one number the edit
+            needs and a way to the form. */}
+        {result.matched_on === "title" &&
+        result.anilist_media_id !== null &&
+        result.mal_media_id !== null ? (
+          <a
+            href={anilistEditUrl(result.anilist_media_id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13px] leading-[18px] text-primary hover:underline"
           >
-            {pending ? (
-              <Loader2 aria-hidden className="size-4 animate-spin" />
-            ) : (
-              <Plus aria-hidden className="size-4" />
-            )}
-            {pending ? "Adding…" : "Add"}
-          </Button>
-        </form>
-      )}
+            AniList has no MAL link — suggest ID {result.mal_media_id}
+          </a>
+        ) : null}
 
-      {state?.ok === false ? (
-        <p role="alert" className="px-0.5 text-[13px] text-destructive">
-          {state.error}
-        </p>
-      ) : null}
+        {/* Results arrive already filtered to titles the user lacks, so the only
+            "in library" state reachable here is one they just added. */}
+        {added ? (
+          <p className="flex min-h-9 items-center justify-center gap-1 text-[15px] text-muted-foreground">
+            <Check aria-hidden className="size-4" />
+            Added
+          </p>
+        ) : anilistOnly && !anilistConnected ? (
+          // Adding this title writes to AniList, since MyAnimeList does not have
+          // it. Unlike searching, that needs a connected account — so the card
+          // says what is missing rather than offering a button that would fail.
+          <Link
+            href="/api/anilist/connect"
+            className="flex min-h-9 items-center justify-center text-[15px] text-primary hover:underline"
+          >
+            Connect AniList to add
+          </Link>
+        ) : (
+          <form action={action}>
+            {anilistOnly ? (
+              <input
+                type="hidden"
+                name="anilist_media_id"
+                value={result.anilist_media_id ?? ""}
+              />
+            ) : (
+              <input type="hidden" name="mal_media_id" value={malId ?? ""} />
+            )}
+            {/* The search already matched this title across both catalogs, so
+                the AniList id is known here and the mirror need not look it up
+                again. Empty when only MyAnimeList had the title; the action
+                reads that as "no id", not as "clear the one on file". */}
+            {anilistOnly ? null : (
+              <input
+                type="hidden"
+                name="anilist_media_id"
+                value={result.anilist_media_id ?? ""}
+              />
+            )}
+            {/* Plan to read is the safe default: it claims no progress the user
+                hasn't made. They can change it on the entry page. */}
+            <input type="hidden" name="list_status" value="plan_to_read" />
+            <Button type="submit" tonal rounded disabled={pending} className="gap-1">
+              {pending ? (
+                <Loader2 aria-hidden className="size-4 animate-spin" />
+              ) : (
+                <Plus aria-hidden className="size-4" />
+              )}
+              {pending ? "Adding…" : "Add"}
+            </Button>
+          </form>
+        )}
+
+        {state?.ok === false ? (
+          <p role="alert" className="text-[13px] text-destructive">
+            {state.error}
+          </p>
+        ) : null}
+      </div>
     </li>
   );
 }

@@ -3,10 +3,17 @@
 import Link from "next/link";
 import { Dices, ExternalLink, Sparkles } from "lucide-react";
 import { useState } from "react";
+import {
+  Actions,
+  ActionsButton,
+  ActionsGroup,
+  ActionsLabel,
+  ListItem,
+} from "konsta/react";
 
 import { CoverImage } from "@/components/cover-image";
 import { SourceBadge } from "@/components/source-badge";
-import { actionRowClass, Group, Section } from "@/components/grouped-list";
+import { nextLink } from "@/components/list-section";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,7 +39,7 @@ const DIALOG_BUTTON = "h-11 rounded-[10px] px-5 text-[17px] font-normal";
 const MODES: { mode: PickMode; label: string; drawnFrom: string }[] = [
   {
     mode: "surprise",
-    label: "Surprise me",
+    label: "Anything on my shelf",
     drawnFrom: "Drawn from your whole library.",
   },
   {
@@ -48,7 +55,12 @@ const MODES: { mode: PickMode; label: string; drawnFrom: string }[] = [
 ];
 
 /**
- * "Not sure what to read?" — a banner on Discover, as in the iOS app.
+ * "Surprise me" — a row in Discover's browse list, as in the iOS app. A tap
+ * opens an action sheet of the three draws; picking one reveals the title.
+ *
+ * A list item, so it must render inside a Konsta <List>. The sheet sits in
+ * the row's <li>, beside its link rather than in it, so a tap in the sheet
+ * does not bubble back to the row and reopen it.
  *
  * It used to sit in the library's control row and roll over the shelf as the
  * filters had left it. Discover is where "what should I read next" is asked,
@@ -56,8 +68,8 @@ const MODES: { mode: PickMode; label: string; drawnFrom: string }[] = [
  * has ruled out for good: adult titles (already screened by getLibrary), and
  * the hiatus and owned-only toggles, which say a title is not worth offering.
  *
- * For Pro. Without it each button leads to /pro, so the feature is still
- * there to find.
+ * For Pro. Without it the row leads to /pro, so the feature is still there
+ * to find.
  */
 export function RandomPick({
   isPro,
@@ -70,6 +82,7 @@ export function RandomPick({
   hideHiatus?: boolean;
   ownedOnly?: boolean;
 }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [picked, setPicked] = useState<LibraryRow | null>(null);
   // Which mode produced the title on screen — the reveal names it, and
   // "Roll again" has to draw from the same pool the first press did.
@@ -112,47 +125,84 @@ export function RandomPick({
   // when nothing attached to the pick carries a URL.
   const readAt = picked ? readingLink(picked.entry_sources) : null;
 
+  const row = {
+    title: "Surprise me",
+    text: isPro ? "A random pick from your shelf" : PRO_MESSAGES.pick,
+    media: <Dices aria-hidden className="size-5" />,
+  };
+
+  if (!isPro) {
+    return (
+      <ListItem
+        {...row}
+        link
+        href="/pro"
+        linkComponent={nextLink}
+        after={<Sparkles aria-hidden className="size-5 text-primary" />}
+      />
+    );
+  }
+
   return (
-    <Section
-      title="Not sure what to read?"
-      action={
-        isPro ? null : (
-          <Sparkles aria-hidden className="mb-1 size-5 text-primary" />
-        )
-      }
+    <ListItem
+      {...row}
+      link
+      // Konsta's link is an <a>; with no href it needs a button's role, focus
+      // and keys to be one.
+      linkProps={{
+        role: "button",
+        tabIndex: 0,
+        "aria-haspopup": "dialog",
+        onClick: () => setSheetOpen(true),
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setSheetOpen(true);
+          }
+        },
+      }}
     >
-      <Group className="sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        {pools.map(({ mode: m, label, candidates }) => {
-          // One candidate can only ever return itself, so a mode with fewer
-          // than two says so rather than performing a choice it lacks.
-          const tooFew = candidates.length < 2;
-          const body = (
-            <>
-              <Dices aria-hidden className="size-5 shrink-0" />
-              <span className="flex-1 font-semibold">{label}</span>
-              <span className="text-[15px] text-muted-foreground tabular-nums">
-                {tooFew ? "Too few" : `${candidates.length} titles`}
-              </span>
-            </>
-          );
-          return isPro ? (
-            <button
-              key={m}
-              type="button"
-              className={actionRowClass()}
-              disabled={tooFew}
-              onClick={() => roll(m)}
-            >
-              {body}
-            </button>
-          ) : (
-            <Link key={m} href="/pro" title={PRO_MESSAGES.pick} className={actionRowClass()}>
-              {body}
-              <span className="sr-only">: {PRO_MESSAGES.pick} Get Pro</span>
-            </Link>
-          );
-        })}
-      </Group>
+      <Actions
+        opened={sheetOpen}
+        onBackdropClick={() => setSheetOpen(false)}
+        // Konsta keeps a closed sheet mounted off-screen; inert keeps its
+        // buttons out of the tab order and the accessibility tree.
+        inert={!sheetOpen}
+        role="dialog"
+        aria-modal
+        aria-label="Not sure what to read?"
+        className="overscroll-contain"
+      >
+        <ActionsGroup>
+          <ActionsLabel>Not sure what to read?</ActionsLabel>
+          {pools.map(({ mode: m, label, candidates }) => {
+            // One candidate can only ever return itself, so a mode with fewer
+            // than two says so rather than performing a choice it lacks.
+            const tooFew = candidates.length < 2;
+            return (
+              <ActionsButton
+                key={m}
+                disabled={tooFew}
+                className={cn("justify-between gap-3", tooFew && "opacity-40")}
+                onClick={() => {
+                  setSheetOpen(false);
+                  roll(m);
+                }}
+              >
+                <span>{label}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {tooFew ? "Too few" : `${candidates.length} titles`}
+                </span>
+              </ActionsButton>
+            );
+          })}
+        </ActionsGroup>
+        <ActionsGroup>
+          <ActionsButton bold onClick={() => setSheetOpen(false)}>
+            Cancel
+          </ActionsButton>
+        </ActionsGroup>
+      </Actions>
 
       <Dialog
         open={picked !== null}
@@ -201,7 +251,7 @@ export function RandomPick({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Section>
+    </ListItem>
   );
 }
 

@@ -28,8 +28,7 @@ export default function Main({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <Page component="main" onScroll={handleScroll} className="
-		pb-20">
+    <Page component="main" onScroll={handleScroll} className="pb-20">
       <Header hideToolbar={hideToolbar} />
       {children}
     </Page>

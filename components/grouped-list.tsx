@@ -151,28 +151,3 @@ export function Row({
     </div>
   );
 }
-
-/**
- * The page's large title, with an optional line under it. `as` lets a page
- * whose title is not its top heading keep the outline right.
- */
-export function LargeTitle({
-  title,
-  subtitle,
-  children,
-}: {
-  title: React.ReactNode;
-  subtitle?: React.ReactNode;
-  /** Extra lines under the subtitle, such as a count. */
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="grid gap-1 px-1">
-      <h1 className="text-[34px] font-bold leading-[41px] text-balance">{title}</h1>
-      {subtitle ? (
-        <p className="text-[15px] leading-5 text-muted-foreground">{subtitle}</p>
-      ) : null}
-      {children}
-    </div>
-  );
-}

@@ -28,9 +28,9 @@ vi.mock("@/components/entry-card", () => ({
 
 import {
   LibraryFilters,
-  LibraryGrid,
+  LibraryEntries,
   SelectToggle,
-} from "@/app/library/components/library-grid";
+} from "@/app/library/components/library-entries";
 import { DEFAULT_SORT } from "@/lib/data/library-prefs";
 import type { LibraryRow } from "@/lib/data/entries";
 import type { Source } from "@/lib/data/rank-sources";
@@ -64,7 +64,7 @@ function renderShelf() {
   render(
     <LibraryFilters initial={{ sort: DEFAULT_SORT, status: "", source: "" }}>
       <SelectToggle />
-      <LibraryGrid
+      <LibraryEntries
         entries={ROWS}
         catalog={[{ id: 7, name: "Webtoon" } as Source]}
         emptyFiltered={null}
@@ -109,7 +109,7 @@ it("applies one status to the picks and keeps the failures picked", async () => 
   render(
     <LibraryFilters initial={{ sort: DEFAULT_SORT, status: "", source: "" }}>
       <SelectToggle />
-      <LibraryGrid
+      <LibraryEntries
         entries={ROWS}
         emptyFiltered={null}
         emptyUnfiltered={null}

@@ -51,7 +51,7 @@ describe("EntryAuthorWorks", () => {
     expect(screen.getByRole("heading", { name: "More from Writer" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Title 2/ })).toHaveAttribute("href", "/entry/7");
     expect(screen.queryByRole("link", { name: /Title 3/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Add .* to library$/ })).toBeInTheDocument();
     expect(screen.getByText(/1 in your library/)).toBeInTheDocument();
   });
 
@@ -65,7 +65,7 @@ describe("EntryAuthorWorks", () => {
     );
 
     rerender(<EntryAuthorWorks isPro authors={[writer]} works={[work(3, null, null)]} anilistConnected />);
-    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Add .* to library$/ })).toBeInTheDocument();
   });
 
   it("says so when the author made nothing else", () => {

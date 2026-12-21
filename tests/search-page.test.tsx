@@ -115,12 +115,12 @@ function setup({
   );
 }
 
-const field = () => screen.getByRole("searchbox", { name: "Search titles" });
+const field = () => screen.getByRole("textbox", { name: "Search titles" });
 const visibleIds = () =>
   screen.queryAllByTestId("entry").map((n) => Number(n.textContent));
-const nsfwToggle = () => screen.getByRole("button", { name: /include nsfw/i });
+const nsfwToggle = () => screen.getByRole("checkbox", { name: /include nsfw/i });
 const queryNsfwToggle = () =>
-  screen.queryByRole("button", { name: /include nsfw/i });
+  screen.queryByRole("checkbox", { name: /include nsfw/i });
 const kindChip = (name: RegExp) =>
   screen.getByRole("button", { name });
 
@@ -393,7 +393,7 @@ describe("the NSFW switch", () => {
     await userEvent.type(field(), "solo");
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(nsfwToggle()).toHaveAttribute("aria-pressed", "false");
+    expect(nsfwToggle()).not.toBeChecked();
     // Absent rather than "0": the route reads anything but "1" as off, and
     // sending the parameter only when asked keeps that unambiguous.
     expect(lastRequest(fetchMock).has("nsfw")).toBe(false);
@@ -407,12 +407,12 @@ describe("the NSFW switch", () => {
 
     await userEvent.click(nsfwToggle());
     await waitFor(() => expect(lastRequest(fetchMock).get("nsfw")).toBe("1"));
-    expect(nsfwToggle()).toHaveAttribute("aria-pressed", "true");
+    expect(nsfwToggle()).toBeChecked();
   });
 
   it("starts pressed when the stored preference says so", () => {
     setup({ initial: { includeNsfw: true } });
-    expect(nsfwToggle()).toHaveAttribute("aria-pressed", "true");
+    expect(nsfwToggle()).toBeChecked();
   });
 
   it("persists the choice as a boolean, not a sentinel", async () => {

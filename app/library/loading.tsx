@@ -11,13 +11,14 @@ export default function LibraryLoading() {
         // The filter menu, the view switch and Select, as LibraryToolbar lays them.
         subnavbar={
           <div className="flex w-full items-center gap-2">
-            <Skeleton className="h-10 grow rounded-full" />
-            <Skeleton className="h-10 w-20 rounded-full" />
-            <Skeleton className="h-10 w-20 rounded-full" />
+            <Skeleton className="h-9 grow rounded-full" />
+            <Skeleton className="h-9 w-24 rounded-full" />
+            <Skeleton className="h-9 w-20 rounded-full" />
           </div>
         }
       />
-      <CardGridSkeleton />
+      {/* Inset like the Konsta Block the shelf renders in. */}
+      <CardGridSkeleton className="my-8 px-4 sm:gap-5" />
     </ShellSkeleton>
   );
 }

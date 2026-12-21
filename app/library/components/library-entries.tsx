@@ -1,5 +1,6 @@
 "use client";
 
+import { Block, List } from "konsta/react";
 import {
   createContext,
   useContext,
@@ -26,7 +27,6 @@ import {
 import type { LibraryRow } from "@/lib/data/entries";
 import type { CollectionTarget } from "@/lib/data/collection-items";
 import type { Source } from "@/lib/data/rank-sources";
-import { Block, List } from "konsta/react";
 
 /**
  * Status and source filtering, client-side.
@@ -298,14 +298,15 @@ export function LibraryFilters({
 }
 
 /**
- * Narrows the server's rows by the active chips.
+ * The shelf: the server's rows, narrowed by the active chips and drawn in the
+ * chosen layout — a grid of cover cards, or an inset list of rows.
  *
  * The empty states arrive as rendered nodes rather than a render function
  * taking `filtered`: this is a Client Component, and functions cannot cross
  * the server/client boundary. Only the *choice* between them depends on
  * client state, so the page supplies both and this picks.
  */
-export function LibraryGrid({
+export function LibraryEntries({
   entries,
   catalog = [],
   collections,

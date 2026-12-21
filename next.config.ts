@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
         hostname: "cdn.myanimelist.net",
         pathname: "/images/**",
       },
+      {
+        protocol: "https",
+        hostname: "s4.anilist.co",
+        pathname: "/file/anilistcdn/media/manga/**",
+      },
     ],
   },
   // Your own collections moved onto /discover, beside the curated ones. Kept

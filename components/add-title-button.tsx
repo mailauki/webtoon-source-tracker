@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Loader2, Plus } from "lucide-react";
+import { Link2, Loader2, Plus } from "lucide-react";
 
 import {
   addAniListEntry,
   type AddAniListEntryState,
 } from "@/app/actions/add-anilist-entry";
 import { addEntry, type AddEntryState } from "@/app/actions/add-entry";
-import { Button } from "@/components/ui/button";
+import { GlassButton } from "@/components/entry-card-parts";
 
 /**
  * "Add to library", for a catalog title the viewer does not track.
@@ -20,9 +19,8 @@ import { Button } from "@/components/ui/button";
  * here means the card itself does not import a server action for a branch most
  * of its renders never take.
  *
- * `compact` is the icon-only form for the row layout, where the button sits in
- * the same trailing slot the read-through link occupies on a tracked row and
- * has no width for a label.
+ * Icon-only, on glass: it sits in the slot the read-through link and ⋯ take
+ * on a tracked card — the cover's corner, or a row's trailing edge.
  *
  * A title MyAnimeList does not have (`malMediaId` null) is added through
  * AniList instead — a different action with a different source of truth, see
@@ -35,7 +33,6 @@ export function AddTitleButton({
   anilistMediaId = null,
   anilistConnected = false,
   name,
-  compact = false,
 }: {
   malMediaId: number | null;
   /**
@@ -48,7 +45,6 @@ export function AddTitleButton({
   anilistConnected?: boolean;
   /** For the accessible name — an icon-only button has nothing else to say. */
   name: string;
-  compact?: boolean;
 }) {
   const router = useRouter();
 
@@ -94,12 +90,16 @@ export function AddTitleButton({
   if (anilistOnly && (anilistMediaId === null || !anilistConnected)) {
     if (anilistMediaId === null) return null;
     return (
-      <Link
+      <GlassButton
+        component="a"
         href="/api/anilist/connect"
-        className="block text-center text-[10px] leading-tight text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        // See CardControls: role overrides Konsta's role="button".
+        {...{ role: "link" }}
+        aria-label="Connect AniList to add"
+        title="Connect AniList to add"
       >
-        Connect AniList to add
-      </Link>
+        <Link2 className="size-5" />
+      </GlassButton>
     );
   }
 
@@ -115,29 +115,22 @@ export function AddTitleButton({
         <input type="hidden" name="anilist_media_id" value={anilistMediaId ?? ""} />
         {/* Discovery adds a title to read later, never one in progress. */}
         <input type="hidden" name="list_status" value="plan_to_read" />
-        <Button
+        <GlassButton
           type="submit"
-          size={compact ? "icon" : "sm"}
-          variant="outline"
           disabled={pending}
-          aria-label={compact ? `Add ${name} to library` : undefined}
-          className={
-            compact
-              ? "size-8 rounded-full pointer-coarse:size-10"
-              : "w-full rounded-pill text-xs"
-          }
+          aria-label={`Add ${name} to library`}
+          title="Add to library"
         >
           {pending ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <Loader2 className="size-5 animate-spin" />
           ) : (
-            <Plus className="size-3.5" />
+            <Plus className="size-5" />
           )}
-          {compact ? null : "Add"}
-        </Button>
+        </GlassButton>
       </form>
 
       {state && !state.ok ? (
-        <p role="alert" className="px-0.5 text-xs text-alert">
+        <p role="alert" className="max-w-32 rounded-md bg-background/90 px-1.5 py-1 text-xs text-alert">
           {state.error}
         </p>
       ) : null}

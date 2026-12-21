@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Block, Button } from "konsta/react";
 
 import { EntryCard } from "@/components/entry-card";
-import { Button } from "@/components/ui/button";
+import { Section } from "@/components/list-section";
 import { useSearchFilters } from "./search-filters";
 import type { Source } from "@/lib/data/rank-sources";
 import { matchesMediaKind, titleMatchScore } from "@/lib/data/search";
@@ -77,26 +78,29 @@ export function LibraryResults({
   if (term === "") return null;
 
   return (
-    <section className="grid gap-3">
-      <div className="flex items-baseline gap-2 px-1">
-        <h2 className="text-xl font-semibold leading-[25px]">In your library</h2>
-        {matches.length > 0 ? (
-          <span className="text-[15px] text-muted-foreground tabular-nums">
-            {matches.length}
-          </span>
-        ) : null}
-      </div>
-
-      {matches.length === 0 ? (
-        // Deliberately small and unalarming: on this page a miss here is the
-        // normal case on the way to the catalog below, not a dead end.
-        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
-          Nothing you track matches “{deferredQuery.trim()}”.
-        </p>
-      ) : (
+    <Section
+      title={
+        <>
+          In your library
+          {matches.length > 0 ? (
+            <span className="ml-2 font-normal text-muted-foreground tabular-nums">
+              {matches.length}
+            </span>
+          ) : null}
+        </>
+      }
+      // Deliberately small and unalarming: on this page a miss here is the
+      // normal case on the way to the catalog below, not a dead end.
+      description={
+        matches.length === 0
+          ? `Nothing you track matches “${term}”.`
+          : undefined
+      }
+    >
+      {matches.length > 0 ? (
         // The same columns the library grid uses, so a card is the size the
         // user already knows it at.
-        <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
+        <Block className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
           {shown.map((entry) => (
             <EntryCard
               key={entry.id}
@@ -105,20 +109,17 @@ export function LibraryResults({
               isPro={isPro}
             />
           ))}
-        </div>
-      )}
+        </Block>
+      ) : null}
 
       {shown.length < matches.length ? (
-        <Button
-          type="button"
-          variant="secondary"
-          className="h-11 justify-self-center rounded-[10px] px-5 text-[17px] font-normal"
-          onClick={() => setExpanded(term)}
-        >
-          Show all {matches.length}
-        </Button>
+        <Block className="flex justify-center">
+          <Button tonal rounded inline onClick={() => setExpanded(term)}>
+            Show all {matches.length}
+          </Button>
+        </Block>
       ) : null}
-    </section>
+    </Section>
   );
 }
 

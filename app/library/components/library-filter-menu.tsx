@@ -4,7 +4,7 @@ import { LayoutGrid, List, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 
 import { Switch, textButtonClass } from "@/components/grouped-list";
-import { useLibraryFilters } from "./library-grid";
+import { useLibraryFilters } from "./library-entries";
 import {
   Dialog,
   DialogContent,

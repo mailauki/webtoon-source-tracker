@@ -2,18 +2,17 @@
 
 import Link from "next/link";
 import { Fragment } from "react";
-import { Ellipsis, ExternalLink } from "lucide-react";
-import { Button } from "konsta/react";
+import { Check, Ellipsis, ExternalLink } from "lucide-react";
+import { Button, Glass } from "konsta/react";
 
 import {
   HiatusBadge,
   MatureBadge,
-  NoSourceBadge,
   OwnedBadge,
   sourceTitle,
   TrackedBadge,
 } from "@/components/source-badge";
-import type { EntryView } from "@/lib/data/entry-view";
+import type { EntryView, TrackedView } from "@/lib/data/entry-view";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,6 +23,37 @@ import { cn } from "@/lib/utils";
 /* ------------------------------------------------------------------------ */
 /* The corner / trailing controls, shared by both layouts                   */
 /* ------------------------------------------------------------------------ */
+
+/**
+ * A round tonal button on a liquid-glass disc: every control a card floats
+ * over its cover (or trails its row with) is one of these.
+ */
+export function GlassButton({
+  className,
+  ...props
+}: React.ComponentProps<typeof Button>) {
+  return (
+    <Glass className="rounded-full">
+      <Button tonal rounded className={cn("size-11 px-0", className)} {...props} />
+    </Glass>
+  );
+}
+
+/**
+ * The grid card's "In library" corner, where an untracked card has its Add
+ * button. Not a button: the card itself already links to the entry.
+ */
+export function InLibraryMark() {
+  return (
+    <Glass
+      className="flex size-11 items-center justify-center rounded-full"
+      title="Already in your library"
+    >
+      <Check className="size-5" aria-hidden />
+      <span className="sr-only">In library</span>
+    </Glass>
+  );
+}
 
 /**
  * The read-through link and the ⋯ button, as one cluster.
@@ -64,7 +94,7 @@ export function CardControls({
       Only the primary source gets a button. The rest are in the menu, which
       is the surface built for the full list. */}
       {readAt && (
-        <Button
+        <GlassButton
           component="a"
           href={readAt.url!}
           // Konsta types Button's props as a <button>'s, but passes the rest
@@ -74,22 +104,18 @@ export function CardControls({
           {...{ target: "_blank", rel: "noopener noreferrer", role: "link" }}
           title={`Read on ${readAt.sources!.name}`}
           aria-label={`Read ${view.name} on ${readAt.sources!.name}`}
-          rounded
-          className="px-2 bg-black/40 backdrop-blur"
         >
-          <ExternalLink className="size-4" />
-        </Button>
+          <ExternalLink className="size-5" />
+        </GlassButton>
       )}
 
-      <Button
+      <GlassButton
         type="button"
         onClick={onOpenSheet}
         aria-label={`Actions for ${view.name}`}
-        rounded
-        className="px-2 bg-black/40 backdrop-blur"
       >
-        <Ellipsis className="size-4" />
-      </Button>
+        <Ellipsis className="size-5" />
+      </GlassButton>
     </>
   );
 }
@@ -155,7 +181,7 @@ export function MetaLine({
   return (
     <p
       className={cn(
-        "truncate text-[13px] leading-[18px] text-muted-foreground",
+        "truncate text-[13px] leading-[18px] text-muted-foreground mr-3",
         className,
       )}
     >
@@ -173,12 +199,19 @@ export function MetaLine({
   );
 }
 
+/** The primary source line, or a red "No source" when nothing is recorded. */
+export function SourceLine({ entry }: { entry: TrackedView }) {
+  if (entry.sources.length === 0) {
+    return <span className="text-destructive">No source</span>;
+  }
+  return <MetaLine parts={sourceParts(entry)} />;
+}
+
 /**
  * The title's primary source, with its flags as a tooltip, plus a count of
- * the other places it is read. Null when nothing is recorded — the
- * NoSourceBadge says that instead.
+ * the other places it is read. Empty when nothing is recorded.
  */
-export function sourceParts(entry: NonNullable<EntryView["entry"]>): MetaPart[] {
+function sourceParts(entry: NonNullable<EntryView["entry"]>): MetaPart[] {
   // Primary first — see entryView.
   const shown = entry.sources[0];
   if (!shown?.sources) return [];
@@ -200,15 +233,17 @@ export function sourceParts(entry: NonNullable<EntryView["entry"]>): MetaPart[] 
   ];
 }
 
-/** The state badges, in the order the old card settled on. */
+/**
+ * The state badges, in the order the old card settled on. "No source" is the
+ * SourceLine's job, and on a grid card "In library" is the InLibraryMark's.
+ */
 export function StateBadges({ view, overlay }: { view: EntryView; overlay: boolean }) {
   const entry = view.entry;
   return (
     <>
-      {entry && entry.sources.length === 0 ? <NoSourceBadge overlay={overlay} /> : null}
       {entry?.onHiatus ? <HiatusBadge overlay={overlay} /> : null}
       {entry?.ownedOutright ? <OwnedBadge overlay={overlay} /> : null}
-      {!entry && view.entryHref ? <TrackedBadge overlay={overlay} /> : null}
+      {!entry && view.entryHref && !overlay ? <TrackedBadge /> : null}
       {view.mature ? <MatureBadge overlay={overlay} /> : null}
     </>
   );

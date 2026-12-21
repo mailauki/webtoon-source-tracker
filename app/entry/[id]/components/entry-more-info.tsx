@@ -43,27 +43,25 @@ export function EntryMoreInfo({
         {releaseStatus && (
           <ListItem title="Release status" after={releaseStatus} />
         )}
-				<ListGroup>
-			<ListItem
-				title="Authors"
-				groupTitle
-			/>
-        {authors}
-				</ListGroup>
-				<ListGroup>
-			<ListItem
-				title="Alternative Titles"
-				groupTitle
-			/>
-        {romanized && <ListItem title="Romanized" after={romanized} />}
-        {altTitles.map((alt) => (
-          <ListItem
-            key={alt}
-            title={isNativeScript(alt) ? "Native" : "Synonym"}
-            after={alt}
-          />
-        ))}
-				</ListGroup>
+        {authors && (
+          <ListGroup>
+            <ListItem title="Authors" groupTitle />
+            {authors}
+          </ListGroup>
+        )}
+        {(romanized || altTitles.length > 0) && (
+          <ListGroup>
+            <ListItem title="Alternative Titles" groupTitle />
+            {romanized && <ListItem title="Romanized" after={romanized} />}
+            {altTitles.map((alt) => (
+              <ListItem
+                key={alt}
+                title={isNativeScript(alt) ? "Native" : "Synonym"}
+                after={<span className="w-sm text-right text-balance max-sm:w-xs">{alt}</span>}
+              />
+            ))}
+          </ListGroup>
+        )}
       </List>
     </Section>
   );

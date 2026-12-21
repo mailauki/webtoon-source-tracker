@@ -21,6 +21,7 @@ import { ownsEveryChapter } from "@/lib/data/chapter-ranges";
 import { chapterTotal } from "@/lib/data/chapter-totals";
 import { displayTitle } from "@/lib/data/display-title";
 import { entryCover } from "@/lib/data/entry-cover";
+import type { RelatedWork } from "@/lib/data/author-works";
 import type { CollectionItem } from "@/lib/data/collection-items";
 import type { LibraryRow } from "@/lib/data/entries";
 import { isMature } from "@/lib/data/nsfw";
@@ -63,6 +64,8 @@ export type EntryView = {
    * missing id.
    */
   malMediaId: number | null;
+  /** AniList's id, which adds a title MyAnimeList does not have. */
+  anilistMediaId: number | null;
   /** MAL's chapter count, which the source dialog's "own all" divides by. */
   malTotal: ReturnType<typeof chapterTotal>;
   /** The raw catalog count the progress bar divides by. May be 0 or null. */
@@ -110,6 +113,7 @@ export function entryView(row: LibraryRow): EntryView {
     // The reader's own poster, when they picked one — see entry-cover.ts.
     coverUrl: entryCover(row),
     malMediaId: title.mal_media_id,
+    anilistMediaId: title.anilist_media_id,
     malTotal,
     total,
     mature: isMature(title),
@@ -151,11 +155,35 @@ export function collectionView(item: CollectionItem): EntryView {
     name: displayTitle(title),
     coverUrl: title.main_picture_url,
     malMediaId: title.mal_media_id,
+    anilistMediaId: null,
     malTotal: chapterTotal(title),
     total: title.num_chapters,
     mature: isMature(title),
     entryHref: item.entryId !== null ? `/entry/${item.entryId}` : null,
     note: item.note,
+    entry: null,
+  };
+}
+
+/**
+ * One of an author's other works, for the entry page's "More from" shelf.
+ *
+ * Like a collection item it carries no tracked furniture: a tracked work links
+ * to its entry, anything else offers to be added — through AniList when
+ * MyAnimeList does not have it.
+ */
+export function workView(work: RelatedWork): EntryView {
+  return {
+    titleId: work.anilistId ?? work.malId ?? 0,
+    name: work.title,
+    coverUrl: work.cover,
+    malMediaId: work.malId,
+    anilistMediaId: work.anilistId,
+    malTotal: null,
+    total: null,
+    mature: work.isAdult === true,
+    entryHref: work.entryId !== null ? `/entry/${work.entryId}` : null,
+    note: null,
     entry: null,
   };
 }

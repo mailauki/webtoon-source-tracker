@@ -1,5 +1,4 @@
 import { AppShell } from "@/components/app-shell";
-import NavToolbar from "@/components/nav-toolbar";
 import { RandomPick } from "./components/random-pick";
 import { getLibraryPrefs, verifySession } from "@/lib/auth/dal";
 import { getCuratedShelves, getMyShelves } from "@/lib/data/collections";
@@ -8,11 +7,12 @@ import { getIsPro } from "@/lib/data/pro";
 import { CategoryBanner } from "./components/category-banner";
 import { CuratedCollectionsSection } from "./components/curated-collections-section";
 import { YourCollectionsSection } from "./components/your-collections-section";
+import { DiscoverTabs } from "./components/discover-tabs";
 
 export const metadata = { title: "Discover" };
 
 /**
- * Collections, as stacked shelves: the viewer's own, then the curated ones.
+ * Collections, as two tabs of shelves: the viewer's own, and the curated ones.
  *
  * The two used to be separate pages — /collections for yours, /discover for
  * the editorial ones — but they are the same thing to a reader: a named group
@@ -27,7 +27,8 @@ export const metadata = { title: "Discover" };
  * different set of rows — titles you may not track at all. Putting these
  * shelves above the grid would have crowded both.
  *
- * Browsing by category is one banner from here, not a panel on the page. The
+ * Browsing by category is one row from here, beside "Surprise me", not a
+ * panel on the page. The
  * categories briefly sat above the shelves, and even capped to eight pills a
  * kind they ran to four rows before the first collection — which inverted
  * what this page is for. They live at /discover/categories now, and the
@@ -50,26 +51,25 @@ export default async function DiscoverPage() {
 
   return (
     <AppShell>
-      <NavToolbar pageTitle="Discover" />
-      <div className="relative mx-auto grid w-full max-w-5xl gap-6">
-        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
+      <DiscoverTabs
+        yours={<YourCollectionsSection collections={mine} isPro={isPro} />}
+        curated={<CuratedCollectionsSection collections={shelves} isPro={isPro} />}
+      >
+        <p className="k-block px-4 text-[15px] leading-5 text-muted-foreground">
           Your own collections alongside curated picks — add any of them straight to your library.
         </p>
 
-        <CategoryBanner />
-
-        {library.length > 0 ? (
-          <RandomPick
-            isPro={isPro}
-            entries={library}
-            hideHiatus={prefs?.hide_hiatus ?? false}
-            ownedOnly={prefs?.owned_only ?? false}
-          />
-        ) : null}
-
-        <YourCollectionsSection collections={mine} isPro={isPro} />
-        <CuratedCollectionsSection collections={shelves} isPro={isPro} />
-      </div>
+        <CategoryBanner>
+          {library.length > 0 ? (
+            <RandomPick
+              isPro={isPro}
+              entries={library}
+              hideHiatus={prefs?.hide_hiatus ?? false}
+              ownedOnly={prefs?.owned_only ?? false}
+            />
+          ) : null}
+        </CategoryBanner>
+      </DiscoverTabs>
     </AppShell>
   );
 }

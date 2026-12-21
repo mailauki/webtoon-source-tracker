@@ -179,7 +179,7 @@ page needs it too — that is where someone lands once they have decided.
 
 ### `TODO(bulk-edit)` — multi-select on the shelf
 
-**Where:** `app/library/components/library-grid.tsx` (selection belongs beside the
+**Where:** `app/library/components/library-entries.tsx` (selection belongs beside the
 filters), `components/entry-card.tsx`, `app/actions/progress.ts`
 
 Every action in the app is per title. Marking a finished series read, filing

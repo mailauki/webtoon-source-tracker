@@ -21,7 +21,7 @@ vi.mock("@/components/entry-card", () => ({
   ),
 }));
 
-import { LibraryFilters, LibraryGrid } from "@/app/library/components/library-grid";
+import { LibraryFilters, LibraryEntries } from "@/app/library/components/library-entries";
 import { LibraryFilterMenu } from "@/app/library/components/library-filter-menu";
 import { DEFAULT_SORT, type Sort } from "@/lib/data/library-prefs";
 import type { LibraryRow } from "@/lib/data/entries";
@@ -47,7 +47,7 @@ function setup(sort: Sort = DEFAULT_SORT) {
   return render(
     <LibraryFilters initial={{ status: "", source: "", sort }}>
       <LibraryFilterMenu statuses={[]} sources={[]} />
-      <LibraryGrid
+      <LibraryEntries
         entries={ROWS}
         emptyFiltered={<p>No titles match</p>}
         emptyUnfiltered={<p>Nothing synced yet</p>}

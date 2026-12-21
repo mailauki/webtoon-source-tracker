@@ -11,7 +11,7 @@ export default function CollectionLoading() {
       <NavToolbar back={{ href: "/discover", label: "Discover" }} />
       <div className="grid gap-6">
         <HeadingSkeleton title="w-56" />
-        <CardGridSkeleton />
+        <CardGridSkeleton tracked={false} />
       </div>
     </ShellSkeleton>
   );

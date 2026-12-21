@@ -1,4 +1,3 @@
-import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
 import NavToolbar from "@/components/nav-toolbar";
@@ -8,6 +7,7 @@ import { SearchField } from "./components/search-field";
 import { SearchFilters } from "./components/search-filters";
 import { SearchPrompt } from "./components/search-prompt";
 import { SearchSwitches } from "./components/search-switches";
+import { ReconnectNotice } from "./components/reconnect-notice";
 import {
   getAniListConnection,
   getLibraryPrefs,
@@ -88,39 +88,20 @@ export default async function SearchPage() {
     >
       <AppShell>
         <NavToolbar
-				pageTitle="Search"
-				subnavbar={
-					<div className="flex flex-col w-full gap-2 mt-12">
-						<SearchField />
-						<SearchSwitches />
-					</div>
-				}
-				/>
-        <div className="relative grid gap-4 mt-12">
-
-          {/* Sticky, as the library's toolbar is: the field follows the reader
-              down a long result list. The switches sit under it rather than
-              beside it — on a phone the field needs the full width, and they
-              change what a search means rather than how it is typed. */}
-          {/* <div className="sticky top-15 z-30 -mx-4 grid gap-2 bg-background/85 px-4 py-2 backdrop-blur">
-            <SearchField />
-            <SearchSwitches />
-          </div> */}
-
-          {/* Searching no longer depends on this — the catalog half falls back
-              to the app's own client id — so the banner says what an expired
-              connection actually costs now: adding a title still writes to
-              MyAnimeList, and that needs a live token. */}
-          {connection?.status === "needs_reauth" ? (
-            <p className="rounded-2xl bg-card px-4 py-3 text-[15px] leading-5 text-destructive">
-              Your MyAnimeList connection expired. Search still works, but you
-              cannot add titles until you{" "}
-              <Link href="/api/mal/connect" className="font-semibold text-primary">
-                reconnect
-              </Link>
-              .
-            </p>
-          ) : null}
+          pageTitle="Search"
+          // In the navbar, so the field follows the reader down a long result
+          // list. The switches sit under it rather than beside it — on a phone
+          // the field needs the full width, and they change what a search
+          // means rather than how it is typed.
+          subnavbar={
+            <div className="mt-12 flex w-full flex-col gap-2">
+              <SearchField />
+              <SearchSwitches />
+            </div>
+          }
+        />
+        <div className="relative mt-12">
+          {connection?.status === "needs_reauth" ? <ReconnectNotice /> : null}
 
           <SearchPrompt />
           <LibraryResults catalog={sources} isPro={isPro} />
