@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import {
   BlockFooter,
   BlockTitle,
+  Button,
   Checkbox,
   List,
   ListButton,
@@ -18,9 +19,7 @@ import {
   deleteRemovalRule,
   type RemovalRuleState,
 } from "@/app/actions/removal-rules";
-import { Button } from "@/components/ui/button";
 import { STATUS_LABELS } from "@/lib/data/entry-labels";
-import { textButtonClass } from "@/components/grouped-list";
 
 type Rule = {
   id: number;
@@ -122,7 +121,7 @@ export function RemovalRules({
   return (
     <>
       {/* One delete form; each rule's trash button submits its id into it. */}
-      <form id="delete-rule" className="k-block" action={deleteAction} hidden />
+      <form id="delete-rule" action={deleteAction} hidden />
       <List strong inset dividers>
         {rules.length ? (
           rules.map((rule) => {
@@ -138,11 +137,13 @@ export function RemovalRules({
                     form="delete-rule"
                     name="id"
                     value={rule.id}
-                    variant="ghost"
-                    size="icon"
+                    clear
+                    inline
+                    rounded
+                    className="text-destructive"
                     aria-label={`Delete rule ${title}`}
                   >
-                    <Trash2 />
+                    <Trash2 className="size-5" />
                   </Button>
                 }
               />
@@ -184,19 +185,17 @@ export function RemovalRules({
       >
         <div className="max-h-[85vh] overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between px-4 pt-4">
-            <button
-              type="button"
-              className={textButtonClass}
-              onClick={() => setAdding(false)}
-            >
+            <Button type="button" clear inline rounded onClick={() => setAdding(false)}>
               Cancel
-            </button>
+            </Button>
             <h3 id="new-rule-title" className="text-[17px] font-semibold">
               New rule
             </h3>
             {/* Balances Cancel so the title stays centred. */}
-            <span aria-hidden className="invisible px-1 text-[17px]">
-              Cancel
+            <span aria-hidden className="invisible">
+              <Button component="span" clear inline rounded>
+                Cancel
+              </Button>
             </span>
           </div>
 

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "konsta/react";
 
 import {
   disconnectMal,
@@ -19,7 +20,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { textButtonClass } from "@/components/grouped-list";
 
 /**
  * The Disconnect button beside MyAnimeList on /settings.
@@ -49,10 +49,10 @@ export function MalDisconnect() {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <button type="button" disabled={pending} className={textButtonClass}>
+        <Button type="button" clear inline small rounded disabled={pending} className="gap-1">
           {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
           Disconnect
-        </button>
+        </Button>
       </AlertDialogTrigger>
 
       <AlertDialogContent>

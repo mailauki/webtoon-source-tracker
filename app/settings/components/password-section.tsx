@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import { PasswordReset } from "./password-reset";
 import { Section } from "@/components/list-section";

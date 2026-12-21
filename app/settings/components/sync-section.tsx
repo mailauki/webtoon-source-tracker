@@ -1,11 +1,9 @@
-'use client'
+"use client";
 
-import NextLink from "next/link";
-import { List, ListItem } from "konsta/react";
+import { Button, List, ListItem } from "konsta/react";
 
 import { AniListDisconnect } from "./anilist-disconnect";
 import { MalDisconnect } from "./mal-disconnect";
-import { textButtonClass } from "@/components/grouped-list";
 import { ProTeaser } from "@/components/pro-teaser";
 import { cn } from "@/lib/utils";
 import { Section, nextLink } from "@/components/list-section";
@@ -23,9 +21,9 @@ export type Site = {
 function ConnectLink({ href, linked, gated }: { href: string; linked: boolean; gated: boolean }) {
   if (gated) return <ProTeaser feature="sync" />;
   return (
-    <NextLink href={href} className={textButtonClass}>
+    <Button clear inline small rounded component={nextLink} href={href}>
       {linked ? "Reconnect" : "Connect"}
-    </NextLink>
+    </Button>
   );
 }
 
@@ -92,7 +90,7 @@ export function SyncSection({
             <span className={cn(mal.expired && "text-destructive")}>{mal.status}</span>
           }
           after={
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
               <ConnectLink
                 href="/api/mal/connect"
                 linked={mal.linked}
@@ -110,7 +108,7 @@ export function SyncSection({
             </span>
           }
           after={
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
               <ConnectLink
                 href="/api/anilist/connect"
                 linked={anilist.linked}

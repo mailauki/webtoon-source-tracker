@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/app-shell";
 import NavToolbar from "@/components/nav-toolbar";
-import { Group, Row, Section } from "@/components/grouped-list";
+import { List, ListItem } from "@/components/konsta";
+import { Section } from "@/components/list-section";
 import { verifySession } from "@/lib/auth/dal";
 import { getLibrary } from "@/lib/data/entries";
 import { countTitlesBySource, getSources } from "@/lib/data/sources";
@@ -25,27 +26,24 @@ export default async function MainSourcesPage() {
   return (
     <AppShell>
       <NavToolbar pageTitle="Main sources" back={{ href: "/settings", label: "Settings" }} />
-      <div className="mx-auto grid w-full max-w-3xl gap-6">
-        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
-          The sites in the shared catalog, most used first.
-        </p>
-
+      <div className="mx-auto w-full max-w-3xl">
         <Section
           title="Catalog"
+          description="The sites in the shared catalog, most used first."
           footer="Your own sources are private to you, and grouped under “Other” anywhere sources are aggregated. Add or rename them in Settings."
         >
-          <Group>
+          <List strong inset dividers>
             {others.map((source) => {
               const count = counts[source.id] ?? 0;
               return (
-                <Row
+                <ListItem
                   key={source.id}
                   title={source.name}
-                  trailing={`${count} ${count === 1 ? "title" : "titles"}`}
+                  after={`${count} ${count === 1 ? "title" : "titles"}`}
                 />
               );
             })}
-          </Group>
+          </List>
         </Section>
       </div>
     </AppShell>

@@ -134,15 +134,13 @@ export default async function SettingsPage({
       <NavToolbar pageTitle="Settings" />
       <div className="relative mx-auto w-full max-w-3xl">
         <ErrorBanner error={error} />
-        <div className="grid gap-2 px-4">
-          <LibraryNotices
-            malExpired={connection?.status === "needs_reauth"}
-            anilistActive={anilist?.status === "active"}
-            // Refresh only pulls, so titles never matched to AniList stay off
-            // it until they are copied there; this says so.
-            unpushedToAniList={anilistLinked ? countUnmatchedToAniList(library) : 0}
-          />
-        </div>
+        <LibraryNotices
+          malExpired={connection?.status === "needs_reauth"}
+          anilistActive={anilist?.status === "active"}
+          // Refresh only pulls, so titles never matched to AniList stay off
+          // it until they are copied there; this says so.
+          unpushedToAniList={anilistLinked ? countUnmatchedToAniList(library) : 0}
+        />
         <AccountSection
           displayName={profile?.display_name ?? null}
           identities={identities}

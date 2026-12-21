@@ -8,12 +8,13 @@ import {
   ActionsGroup,
   ActionsLabel,
   BlockFooter,
+  Button,
   List,
   ListButton,
   ListInput,
   ListItem,
 } from "konsta/react";
-import { Plus, X } from "lucide-react";
+import { Loader2, Plus, X } from "lucide-react";
 
 import {
   createCustomSource,
@@ -21,9 +22,6 @@ import {
   renameCustomSource,
   type CustomSourceState,
 } from "@/app/actions/custom-sources";
-import { SubmitButton } from "@/components/auth/submit-button";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import type { Source } from "@/lib/data/sources";
 
 export function CustomSources({
@@ -192,7 +190,7 @@ function RenameForm({
   source: Source;
   onDone: () => void;
 }) {
-  const [state, action] = useActionState<CustomSourceState, FormData>(
+  const [state, action, pending] = useActionState<CustomSourceState, FormData>(
     async (prev, formData) => {
       const result = await renameCustomSource(prev, formData);
       if (result?.message) onDone();
@@ -200,29 +198,35 @@ function RenameForm({
     },
     null,
   );
+  const inputId = `rename-source-${source.id}`;
 
+  // A bare field in the row, as a Konsta list input draws one, with the
+  // row's Save and Cancel trailing it.
   return (
-    <form
-      action={action}
-      className="grid gap-2 p-4"
-    >
+    <form action={action} className="grid gap-1 px-4 py-2">
       <input type="hidden" name="id" value={source.id} />
       <div className="flex items-center gap-2">
-        <Input name="name" defaultValue={source.name} required autoFocus />
-        <SubmitButton className="rounded-pill px-4">Save</SubmitButton>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="rounded-pill"
-          onClick={onDone}
-          aria-label="Cancel"
-        >
+        <label htmlFor={inputId} className="sr-only">
+          Name
+        </label>
+        <input
+          id={inputId}
+          name="name"
+          defaultValue={source.name}
+          required
+          autoFocus
+          className="min-w-0 flex-1 bg-transparent py-2 text-[17px] outline-none"
+        />
+        <Button type="submit" tonal inline small rounded disabled={pending} className="gap-1">
+          {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+          Save
+        </Button>
+        <Button type="button" clear inline rounded onClick={onDone} aria-label="Cancel">
           <X className="size-4" />
         </Button>
       </div>
       {state?.error ? (
-        <p role="alert" className="text-sm text-alert">
+        <p role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       ) : null}

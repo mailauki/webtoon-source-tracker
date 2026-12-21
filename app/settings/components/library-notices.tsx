@@ -1,8 +1,6 @@
 import Link from "next/link";
 
-import { cn } from "@/lib/utils";
-
-const NOTICE_CLASS = "rounded-2xl bg-card px-4 py-3 text-[15px] leading-5";
+import { Block } from "@/components/konsta";
 
 /**
  * An expired MyAnimeList connection and titles not on AniList yet. An expired
@@ -20,19 +18,19 @@ export function LibraryNotices({
   return (
     <>
       {malExpired ? (
-        <p className={cn(NOTICE_CLASS, "text-destructive")}>
+        <Block strong inset className="text-destructive">
           Your MyAnimeList connection expired.{" "}
           <Link href="/api/mal/connect" className="font-semibold text-primary">
             Reconnect
           </Link>
-        </p>
+        </Block>
       ) : null}
 
       {/* Only when there is something to do about it, and only when
           AniList is actually connected — otherwise the AniList row below is
           the thing to point at, not the copy. */}
       {unpushedToAniList > 0 && anilistActive ? (
-        <p className={cn(NOTICE_CLASS, "text-muted-foreground")}>
+        <Block strong inset className="text-muted-foreground">
           {unpushedToAniList}{" "}
           {unpushedToAniList === 1 ? "title isn't" : "titles aren't"} on
           AniList yet. Refreshing only brings titles in —{" "}
@@ -40,7 +38,7 @@ export function LibraryNotices({
             copy them to AniList
           </Link>
           .
-        </p>
+        </Block>
       ) : null}
     </>
   );

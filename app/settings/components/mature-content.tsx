@@ -74,12 +74,12 @@ export function MatureContent({
             : "Everything MyAnimeList rates as adult appears wherever it normally would."
       }
       after={
-				<Toggle
-						aria-label="Hide adult titles"
-						checked={effectivelyHidden}
-						disabled={locked || pending}
-						onChange={toggle}
-				/>
+        <Toggle
+          aria-label="Hide adult titles"
+          checked={effectivelyHidden}
+          disabled={locked || pending}
+          onChange={toggle}
+        />
       }
     />
   );

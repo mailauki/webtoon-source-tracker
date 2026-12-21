@@ -3,12 +3,12 @@
 import { useActionState, useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "konsta/react";
 
 import {
   disconnectAniList,
   type AniListConnectionState,
 } from "@/app/actions/anilist-connection";
-import { textButtonClass } from "@/components/grouped-list";
 
 /**
  * The Disconnect button beside AniList on /settings.
@@ -35,10 +35,10 @@ export function AniListDisconnect() {
 
   return (
     <form action={action}>
-      <button type="submit" disabled={pending} className={textButtonClass}>
+      <Button type="submit" clear inline small rounded disabled={pending} className="gap-1">
         {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
         Disconnect
-      </button>
+      </Button>
     </form>
   );
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import NextLink from "next/link";
 import { BlockFooter, BlockHeader, BlockTitle } from "konsta/react";
@@ -11,8 +13,8 @@ export const nextLink = NextLink as unknown as "a";
 /**
  * A titled inset group with its grey footnote, in Konsta's iOS spacing.
  *
- * Konsta reads React context, so this only renders inside client components:
- * Settings and the entry page both build their sections as client components.
+ * A client module because Konsta reads React context; server pages can still
+ * place it and pass it rendered children.
  */
 export function Section({
   title,

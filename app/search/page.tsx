@@ -1,5 +1,8 @@
 
+import Link from "next/link";
+
 import { AppShell } from "@/components/app-shell";
+import { Block } from "@/components/konsta";
 import NavToolbar from "@/components/nav-toolbar";
 import { CatalogResults } from "./components/catalog-results";
 import { LibraryResults } from "./components/library-results";
@@ -7,7 +10,6 @@ import { SearchField } from "./components/search-field";
 import { SearchFilters } from "./components/search-filters";
 import { SearchPrompt } from "./components/search-prompt";
 import { SearchSwitches } from "./components/search-switches";
-import { ReconnectNotice } from "./components/reconnect-notice";
 import {
   getAniListConnection,
   getLibraryPrefs,
@@ -101,7 +103,20 @@ export default async function SearchPage() {
           }
         />
         <div className="relative mt-12">
-          {connection?.status === "needs_reauth" ? <ReconnectNotice /> : null}
+          {/* Searching no longer depends on this — the catalog half falls back
+              to the app's own client id — so it says what an expired
+              connection actually costs now: adding a title still writes to
+              MyAnimeList, and that needs a live token. */}
+          {connection?.status === "needs_reauth" ? (
+            <Block strong inset className="text-destructive">
+              Your MyAnimeList connection expired. Search still works, but you
+              cannot add titles until you{" "}
+              <Link href="/api/mal/connect" className="font-semibold text-primary">
+                reconnect
+              </Link>
+              .
+            </Block>
+          ) : null}
 
           <SearchPrompt />
           <LibraryResults catalog={sources} isPro={isPro} />

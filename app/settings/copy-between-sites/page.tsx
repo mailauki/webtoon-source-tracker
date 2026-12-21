@@ -2,7 +2,8 @@ import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
 import NavToolbar from "@/components/nav-toolbar";
-import { Section } from "@/components/grouped-list";
+import { Block } from "@/components/konsta";
+import { Section } from "@/components/list-section";
 import { AccountSync } from "./components/account-sync";
 import { getAniListConnection, getMalConnection, verifySession } from "@/lib/auth/dal";
 import { formatLastSynced } from "@/lib/sync/staleness";
@@ -24,14 +25,11 @@ export default async function CopyBetweenSitesPage() {
   return (
     <AppShell>
       <NavToolbar pageTitle="Copy between sites" back={{ href: "/settings", label: "Settings" }} />
-      <div className="mx-auto grid w-full max-w-3xl gap-6">
-        <p className="px-1 text-[15px] leading-5 text-muted-foreground">
-          Bring your MyAnimeList and AniList lists into agreement.
-        </p>
-
+      <div className="mx-auto w-full max-w-3xl">
         {ready ? (
           <Section
             title="Copy"
+            description="Bring your MyAnimeList and AniList lists into agreement."
             footer={
               <>
                 <p>
@@ -51,25 +49,23 @@ export default async function CopyBetweenSitesPage() {
               </>
             }
           >
-            <div className="rounded-2xl bg-card p-4">
-              <AccountSync
-                lastSyncedLabel={
-                  anilist.last_synced_at
-                    ? formatLastSynced(anilist.last_synced_at)
-                    : "Never synced"
-                }
-                unmatchedTitles={parseUnmatchedTitles(anilist.unmatched_titles)}
-              />
-            </div>
+            <AccountSync
+              lastSyncedLabel={
+                anilist.last_synced_at
+                  ? formatLastSynced(anilist.last_synced_at)
+                  : "Never synced"
+              }
+              unmatchedTitles={parseUnmatchedTitles(anilist.unmatched_titles)}
+            />
           </Section>
         ) : (
-          <p className="rounded-2xl bg-card px-4 py-3 text-[15px] text-muted-foreground">
+          <Block strong inset className="text-muted-foreground">
             Copying needs both MyAnimeList and AniList connected.{" "}
             <Link href="/settings" className="font-semibold text-primary">
               Connect them in Settings
             </Link>
             .
-          </p>
+          </Block>
         )}
       </div>
     </AppShell>
