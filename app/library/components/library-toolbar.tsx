@@ -1,5 +1,5 @@
 import { LayoutToggle, LibraryFilterMenu } from "./library-filter-menu";
-import { SelectToggle } from "./library-grid";
+import { SelectToggle } from "./library-entries";
 
 /**
  * The shelf's controls, for the navbar's subnavbar: the filter sheet, the

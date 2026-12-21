@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
-import { LibraryFilters, LibraryGrid } from "./components/library-grid";
+import { LibraryEntries, LibraryFilters } from "./components/library-entries";
 import { Button } from "@/components/ui/button";
 import {
   getLibraryPrefs,
@@ -173,7 +173,7 @@ export default async function LibraryPage() {
         />
         <div className="relative grid gap-4">
           <AutoRefresh dueAt={refreshDueAt} />
-          <LibraryGrid
+          <LibraryEntries
             entries={entries}
             catalog={sources}
             collections={collections}

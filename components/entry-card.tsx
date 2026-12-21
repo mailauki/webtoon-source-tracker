@@ -2,7 +2,7 @@
 
 import { forwardRef, memo, useOptimistic, useState } from "react";
 import { Check } from "lucide-react";
-import { Card } from "konsta/react";
+import { ListItem } from "konsta/react";
 
 import { CoverImage } from "@/components/cover-image";
 import { AddTitleButton } from "@/components/add-title-button";
@@ -10,8 +10,9 @@ import { RemoveFromCollectionButton } from "@/components/remove-from-collection-
 import {
   CardControls,
   CardLink,
+  InLibraryMark,
   MetaLine,
-  sourceParts,
+  SourceLine,
   StateBadges,
 } from "@/components/entry-card-parts";
 import {
@@ -37,7 +38,6 @@ import { cn } from "@/lib/utils";
  * edge, the text in the middle, the controls trailing.
  */
 export type EntryLayout = "grid" | "row";
-export type EntrySize = "small" | "medium" | "large";
 
 /**
  * One title, from either side of the app, in either layout.
@@ -73,11 +73,11 @@ export const EntryCard = memo(function EntryCard({
   entry,
   view: given,
   layout = "grid",
-  size = "large",
   catalog = [],
   removable,
   selection,
   isPro,
+  anilistConnected,
 }: {
   /**
    * A library row, for the shelf and the search page. Normalised here rather
@@ -92,7 +92,6 @@ export const EntryCard = memo(function EntryCard({
    */
   view?: EntryView;
   layout?: EntryLayout;
-  size?: EntrySize;
   catalog?: Source[];
   /**
    * Turns the card into an editable one, for a collection the viewer owns.
@@ -114,6 +113,8 @@ export const EntryCard = memo(function EntryCard({
    * passes it, so none can render the dialog without deciding.
    */
   isPro: boolean;
+  /** Whether an AniList-only title can be added, rather than only connected. */
+  anilistConnected?: boolean;
 }) {
   // Both live outside <ContextMenuContent> — Radix unmounts menu content on
   // close and would take them with it.
@@ -140,13 +141,14 @@ export const EntryCard = memo(function EntryCard({
       <EntryListItem
         view={view}
         removable={removable}
+        anilistConnected={anilistConnected}
         onOpenSheet={() => setSheetOpen(true)}
       />
     ) : (
       <EntryGridBody
         view={view}
-        size={size}
         removable={removable}
+        anilistConnected={anilistConnected}
         onOpenSheet={() => setSheetOpen(true)}
       />
     );
@@ -165,7 +167,7 @@ export const EntryCard = memo(function EntryCard({
           onClick={selection.onToggle}
           className={cn(
             "absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-            layout === "row" ? "" : "rounded-2xl",
+            layout === "row" ? "" : "rounded-md",
             selection.checked && "ring-2 ring-inset ring-primary bg-primary/10",
           )}
         >
@@ -230,135 +232,96 @@ export const EntryCard = memo(function EntryCard({
 /* ------------------------------------------------------------------------ */
 
 /**
- * The design's CoverCard: a card surface with the cover inset at the top and
- * the title and subtitle beneath it, rather than lettered over the art.
+ * The cover card: the cover edge to edge, a Konsta list item for the text
+ * beneath it, and the card's controls floating on glass in the top corner.
  *
- * Compact (tighter padding, smaller title) below `sm`, as the mobile mockup
- * draws it, and always for the `small` size.
+ * The corner holds whatever this title offers: the read-through link and ⋯
+ * for a tracked title, Add for one not on the shelf, a check for a curated
+ * title that already is — the "works card" the discover shelves and the
+ * entry page's "More from" row show.
  */
 const EntryGridBody = forwardRef<
   HTMLDivElement,
   {
     view: EntryView;
-    size?: EntrySize;
     removable?: { collectionId: number; itemId: number };
+    anilistConnected?: boolean;
     onOpenSheet: () => void;
   } & React.ComponentPropsWithoutRef<"div">
->(function EntryGridBody({ view, size, removable, onOpenSheet, ...trigger }, ref) {
+>(function EntryGridBody(
+  { view, removable, anilistConnected, onOpenSheet, ...trigger },
+  ref,
+) {
   const { name, entry, total } = view;
-  const compact = size === "small";
-  // The corner controls sit over the cover, which is inset by the card's
-  // padding — so their offset tracks it.
-  const corner = compact ? "right-3.5 top-3.5" : "right-3.5 top-3.5 sm:right-4.5 sm:top-4.5";
 
   return (
     /* The corner controls cannot live inside the card link: the parser hoists
     a nested anchor out of its parent, so the server markup and the client tree
     disagree and hydration fails. They sit beside it under this wrapper, which
     is also what <ContextMenuTrigger asChild> injects its handlers into. */
-    <div className="group/card h-full" ref={ref} {...trigger}>
-      <Card
-        className="relative flex h-full w-full flex-col my-0 ml-0"
+    <div
+      ref={ref}
+      {...trigger}
+      className="group/card relative h-full overflow-hidden rounded-md bg-card"
+    >
+      <CardLink
+        href={view.entryHref}
+        name={name}
+        className="flex h-full flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <CardLink
-          href={view.entryHref}
-          name={name}
-          className={cn(
-            "flex flex-col rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
-            compact ? "gap-2" : "gap-2 sm:gap-3",
-          )}
-        >
-          <div className="relative aspect-[3/4] overflow-hidden rounded-[10px] bg-muted">
-            <CoverImage
-              src={view.coverUrl}
-              title={name}
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
-              className="transition-[transform,opacity] duration-200 group-hover/card:scale-105"
-            />
-
-            <div className="absolute inset-x-0 top-0 flex flex-wrap gap-1 p-1.5 pr-12">
-              <StateBadges view={view} overlay />
-            </div>
+        <div className="relative aspect-3/4 shrink-0 overflow-hidden bg-muted">
+          <CoverImage
+            src={view.coverUrl}
+            title={name}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
+            className="transition-[transform,opacity] duration-200"
+          />
+          <div className="absolute inset-x-0 top-0 flex flex-wrap gap-1 p-2 pr-15">
+            <StateBadges view={view} overlay />
           </div>
-
-          <div className="flex h-fit min-w-0 flex-col gap-0.5 px-0.5">
-            <h3
-              className={cn(
-                "line-clamp-2 font-semibold text-foreground",
-                compact
-                  ? "text-[15px] leading-5"
-                  : "text-[15px] leading-5 sm:text-[17px] sm:leading-[22px]",
-              )}
-            >
-              {name}
-            </h3>
-            {entry ? (
-              <>
-                <MetaLine
-                  parts={[...sourceParts(entry), statusLabel(entry.listStatus)]}
-                />
-                <MetaLine
-                  parts={[
-                    progressLabel(entry.chaptersRead, total),
-                    entry.score ? `★ ${entry.score}` : null,
-                  ]}
-                />
-              </>
-            ) : null}
-          </div>
-        </CardLink>
-
-        <div className={cn("absolute flex flex-col-reverse items-center gap-1", corner)}>
-          <CardControls view={view} onOpenSheet={onOpenSheet} />
         </div>
 
-        {removable ? (
-          <div className={cn("absolute", corner)}>
-            <RemoveFromCollectionButton
-              itemId={removable.itemId}
-              collectionId={removable.collectionId}
-              name={name}
-            />
-          </div>
-        ) : null}
+        <ListItem
+          component="div"
+          titleWrapClassName="[&>*:first-child]:line-clamp-1"
+          header={entry ? statusLabel(entry.listStatus) : undefined}
+          // A heading, so a screen reader can jump between titles.
+          title={<h3>{name}</h3>}
+          subtitle={entry ? <SourceLine entry={entry} /> : undefined}
+          footer={
+            entry ? (
+              <MetaLine
+                parts={[
+                  progressLabel(entry.chaptersRead, total),
+                ]}
+              />
+            ) : (
+              view.note
+            )
+          }
+        />
+      </CardLink>
 
-        <CardFooter view={view} />
-      </Card>
+      <div className="absolute right-2 top-2 flex flex-col-reverse items-end gap-1">
+        <CardControls view={view} onOpenSheet={onOpenSheet} />
+        {entry ? null : view.entryHref ? (
+          <InLibraryMark />
+        ) : (
+          <AddTitleButton
+            malMediaId={view.malMediaId}
+            anilistMediaId={view.anilistMediaId}
+            anilistConnected={anilistConnected}
+            name={name}
+          />
+        )}
+        {removable ? (
+          <RemoveFromCollectionButton
+            itemId={removable.itemId}
+            collectionId={removable.collectionId}
+            name={name}
+          />
+        ) : null}
+      </div>
     </div>
   );
 });
-
-
-/* ------------------------------------------------------------------------ */
-/* Footer — the untracked card's Add button and its editorial line           */
-/* ------------------------------------------------------------------------ */
-
-/**
- * What hangs below a grid card that is not on the shelf yet.
- *
- * Only the untracked case has anything here: a tracked card says everything it
- * has to say over the artwork, and a footer under it would break the grid's
- * even rows for no gain.
- */
-function CardFooter({ view }: { view: EntryView }) {
-  // A library card says everything over its artwork. Only the collection
-  // shapes — which carry a note, or nowhere to link — have a footer.
-  if (view.entry) return null;
-  if (!view.note && view.entryHref) return null;
-
-  return (
-    <div className="grid gap-1.5 pt-1.5">
-      {/* The editorial line, when there is one. It is what makes a curated
-      shelf curated rather than a filtered list, so it sits under every card
-      that has one. */}
-      {view.note ? (
-        <p className="line-clamp-2 px-0.5 text-xs text-muted-foreground">
-          {view.note}
-        </p>
-      ) : null}
-      {view.entryHref || view.malMediaId === null ? null : (
-        <AddTitleButton malMediaId={view.malMediaId} name={view.name} />
-      )}
-    </div>
-  );
-}

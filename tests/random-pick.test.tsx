@@ -9,12 +9,15 @@ vi.mock("next/image", () => ({
 }));
 
 // The dialog links to the entry page; next/link needs no more than an anchor
-// for what these tests assert.
+// for what these tests assert. Konsta hands its rows' links the aria and class
+// props too, so they pass through.
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>{children}</a>
   ),
 }));
+
+import { List } from "konsta/react";
 
 import { RandomPick } from "@/app/discover/components/random-pick";
 import type { LibraryRow } from "@/lib/data/entries";
@@ -71,16 +74,22 @@ function setup({
   isPro = true,
 } = {}) {
   return render(
-    <RandomPick isPro={isPro} entries={entries} hideHiatus={hideHiatus} />,
+    <List>
+      <RandomPick isPro={isPro} entries={entries} hideHiatus={hideHiatus} />
+    </List>,
   );
 }
 
-/** One of the banner's three buttons. */
+/**
+ * One of the sheet's three draws. The "Surprise me" row opens the sheet; the
+ * sheet stays mounted (inert) while closed, so the draw is there to find.
+ */
 async function mode(name: RegExp) {
+  await userEvent.click(screen.getByRole("button", { name: /surprise me/i }));
   return screen.getByRole("button", { name });
 }
 
-const roll = () => mode(/surprise me/i);
+const roll = () => mode(/anything on my shelf/i);
 const neglected = () => mode(/haven't read in a while/i);
 const planPick = () => mode(/from plan to read/i);
 const dialogTitle = () =>

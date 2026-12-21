@@ -4,21 +4,23 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * The page opens on an empty field, so there is nothing to stand in for
- * results here — only the title, the field and the switches under it.
+ * results here — only the title, and the field and switches in its subnavbar.
  */
 export default function SearchLoading() {
   return (
     <ShellSkeleton>
-      <NavToolbar pageTitle="Search" />
-      <div className="grid gap-4">
-        <div className="grid gap-2 py-2">
-          <Skeleton className="h-11 w-full rounded-[10px]" />
-          <div className="flex items-center justify-between gap-4">
-            <Skeleton className="h-11 w-52 rounded-[10px]" />
-            <Skeleton className="h-[31px] w-36 rounded-full" />
+      <NavToolbar
+        pageTitle="Search"
+        subnavbar={
+          <div className="mt-12 flex w-full flex-col gap-2">
+            <Skeleton className="h-9 w-full rounded-full" />
+            <div className="flex items-center justify-between gap-4">
+              <Skeleton className="h-8 w-full max-w-xs rounded-full" />
+              <Skeleton className="h-8 w-36 rounded-full" />
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
     </ShellSkeleton>
   );
 }

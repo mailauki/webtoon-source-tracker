@@ -4,10 +4,10 @@ import { useActionState, useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button, ListItem } from "konsta/react";
+
 import { declareAgeRange, type AgeState } from "@/app/actions/age";
-import { Button } from "@/components/ui/button";
 import { AGE_RANGES, ageRangeLabel } from "@/lib/data/age";
-import { ListItem } from "konsta/react";
 
 /**
  * The age-bracket form on /settings.
@@ -48,51 +48,45 @@ export function AgeRangeForm({ current }: { current: string | null }) {
   const label = ageRangeLabel(current);
 
   return (
-		<ListItem
-			title="Age range"
-			subtitle={label ? (
-				`You told us you are ${label}.`
-			) : (
-				"You have not told us your age yet."
-			)}
-			footer="This is what you tell us, not something we check. It decides whether adult titles can be shown to you at all."
-			after={<form action={action} className="flex flex-wrap items-center gap-2">
-        <label htmlFor="age_range" className="sr-only">
-          Your age range
-        </label>
-        <select
-          id="age_range"
-          name="age_range"
-          // Keyed on the stored value so the select resets to it after a save,
-          // rather than an uncontrolled DOM select holding the old choice.
-          key={current ?? "none"}
-          defaultValue={current ?? ""}
-          className="h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        >
-          <option value="" disabled>
-            Choose an age range…
-          </option>
-          {AGE_RANGES.map((range) => (
-            <option key={range.value} value={range.value}>
-              {range.label}
+    <ListItem
+      title="Age range"
+      subtitle={
+        label
+          ? `You told us you are ${label}.`
+          : "You have not told us your age yet."
+      }
+      footer="This is what you tell us, not something we check. It decides whether adult titles can be shown to you at all."
+      after={
+        <form action={action} className="flex flex-wrap items-center gap-2">
+          <label htmlFor="age_range" className="sr-only">
+            Your age range
+          </label>
+          <select
+            id="age_range"
+            name="age_range"
+            // Keyed on the stored value so the select resets to it after a
+            // save, rather than an uncontrolled DOM select holding the old
+            // choice.
+            key={current ?? "none"}
+            defaultValue={current ?? ""}
+            className="h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <option value="" disabled>
+              Choose an age range…
             </option>
-          ))}
-        </select>
+            {AGE_RANGES.map((range) => (
+              <option key={range.value} value={range.value}>
+                {range.label}
+              </option>
+            ))}
+          </select>
 
-        <Button
-          type="submit"
-          size="sm"
-          variant="outline"
-          disabled={pending}
-          className="rounded-full"
-        >
-          {pending ? (
-            <Loader2 aria-hidden data-icon="inline-start" className="animate-spin" />
-          ) : null}
-          {label ? "Update" : "Confirm"}
-        </Button>
-      </form>}
-		>
-			</ListItem>
+          <Button type="submit" tonal inline small rounded disabled={pending} className="gap-1">
+            {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+            {label ? "Update" : "Confirm"}
+          </Button>
+        </form>
+      }
+    />
   );
 }

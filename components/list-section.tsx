@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import NextLink from "next/link";
 import { BlockFooter, BlockHeader, BlockTitle } from "konsta/react";
@@ -11,8 +13,8 @@ export const nextLink = NextLink as unknown as "a";
 /**
  * A titled inset group with its grey footnote, in Konsta's iOS spacing.
  *
- * Konsta reads React context, so this only renders inside client components:
- * Settings and the entry page both build their sections as client components.
+ * A client module because Konsta reads React context; server pages can still
+ * place it and pass it rendered children.
  */
 export function Section({
   title,
@@ -32,8 +34,9 @@ export function Section({
 }) {
   return (
     // Relative so the action is placed against this section, not whatever
-    // positioned ancestor the page happens to have.
-    <section id={id} className={cn("relative", id && "scroll-mt-24")}>
+    // positioned ancestor the page happens to have; z-0 so the action's
+    // stacking stays inside the section rather than over a sticky navbar.
+    <section id={id} className={cn("relative z-0", id && "scroll-mt-24")}>
       <BlockTitle component="h2">{title}</BlockTitle>
       {action ? (
         <div className="k-block-header absolute right-10 shrink-0">{action}</div>

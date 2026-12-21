@@ -2,10 +2,10 @@
 
 import { BookText, Images } from "lucide-react";
 
+import { Segmented, SegmentedButton, Toggle } from "konsta/react";
+
 import { useSearchFilters } from "./search-filters";
-import { Switch } from "@/components/grouped-list";
 import { MEDIA_KINDS, type MediaKind } from "@/lib/data/search";
-import { cn } from "@/lib/utils";
 
 /**
  * The two switches under the search field.
@@ -51,36 +51,25 @@ function MediaKindSwitch() {
   const { mediaKind, setMediaKind, pending } = useSearchFilters();
 
   return (
-    <div
-      role="group"
-      aria-label="Search for"
-      className={cn(
-        "inline-flex gap-0.5 rounded-[10px] bg-secondary p-0.5",
-        pending && "opacity-60",
-      )}
-    >
+    <Segmented strong rounded aria-label="Search for" className="max-w-xs">
       {MEDIA_KINDS.map((kind) => {
         const active = kind === mediaKind;
         const { label, Icon } = KIND_OPTIONS[kind];
         return (
-          <button
+          <SegmentedButton
             key={kind}
             type="button"
             onClick={() => setMediaKind(kind)}
             aria-pressed={active}
-            className={cn(
-              "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 text-[15px] leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              active
-                ? "bg-card font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.2)]"
-                : "text-foreground",
-            )}
+            active={active}
+            disabled={pending}
           >
-            <Icon aria-hidden className="size-4" />
+            <Icon aria-hidden className="mr-1 size-4" />
             {label}
-          </button>
+          </SegmentedButton>
         );
       })}
-    </div>
+    </Segmented>
   );
 }
 
@@ -112,17 +101,17 @@ function NsfwToggle() {
   if (matureLocked) return null;
 
   return (
-    <div className="flex items-center gap-3">
-      <span aria-hidden className="text-[15px]">
-        Include NSFW
-      </span>
-      <Switch
-        on={includeNsfw}
-        label="Include NSFW"
-        onClick={() => setIncludeNsfw(!includeNsfw)}
+    // The label wraps the toggle's checkbox, which names it.
+    <label className="flex items-center gap-3">
+      <span className="text-[15px]">Include NSFW</span>
+      <Toggle
+        component="span"
+        className="-my-1"
+        checked={includeNsfw}
         disabled={pending}
+        onChange={() => setIncludeNsfw(!includeNsfw)}
       />
-    </div>
+    </label>
   );
 }
 

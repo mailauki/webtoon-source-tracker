@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
+import { Button, Glass } from "konsta/react";
 
 import {
   createCollection,
   type CollectionState,
 } from "@/app/actions/collections";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { textButtonClass } from "@/components/grouped-list";
 import {
   Dialog,
   DialogContent,
@@ -50,10 +50,12 @@ export function NewCollection() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={textButtonClass}>
-        <Plus aria-hidden className="size-5" />
-        New collection
-      </button>
+      <Glass className="rounded-full">
+        <Button type="button" onClick={() => setOpen(true)} tonal rounded className="w-fit pr-3">
+          <Plus aria-hidden className="mr-1 size-5" />
+          New collection
+        </Button>
+      </Glass>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

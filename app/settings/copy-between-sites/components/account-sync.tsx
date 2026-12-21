@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Block, BlockFooter, List, ListButton, ListInput } from "konsta/react";
 
 import {
   AlertDialog,
@@ -15,7 +16,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { UnmatchedTitles } from "./unmatched-titles";
 import { SyncProgressBar } from "@/components/sync-progress";
 import { readSyncEvents } from "@/lib/sync/read-sync-events";
@@ -146,52 +146,54 @@ export function AccountSync({
   }
 
   return (
-    <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="sync_direction" className="sr-only">
-          Sync direction
-        </label>
-        <select
-          id="sync_direction"
+    <>
+      <List strong inset dividers>
+        <ListInput
+          label={<label htmlFor="sync_direction">Sync direction</label>}
+          inputId="sync_direction"
+          type="select"
+          dropdown
           name="direction"
           value={direction}
-          onChange={(event) => setDirection(event.target.value as SyncDirection)}
+          onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+            setDirection(event.target.value as SyncDirection)
+          }
           disabled={pending}
-          className="h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           {DIRECTIONS.map((d) => (
             <option key={d.value} value={d.value}>
               {d.label}
             </option>
           ))}
-        </select>
-
-        <Button
+        </ListInput>
+        <ListButton
           type="button"
-          size="sm"
-          variant="outline"
-          disabled={pending}
-          onClick={() => setConfirming(true)}
-          className="rounded-pill"
+          linkProps={{ disabled: pending, onClick: () => setConfirming(true) }}
         >
           {pending ? (
-            <Loader2 aria-hidden data-icon="inline-start" className="animate-spin" />
+            <Loader2 aria-hidden className="mr-1.5 size-4 animate-spin" />
           ) : (
-            <ArrowLeftRight aria-hidden data-icon="inline-start" />
+            <ArrowLeftRight aria-hidden className="mr-1.5 size-4" />
           )}
           {pending ? "Copying…" : "Copy between sites"}
-        </Button>
-      </div>
+        </ListButton>
+      </List>
 
       {progress ? (
-        <SyncProgressBar label="Copy progress" progress={progress} />
+        <Block>
+          <SyncProgressBar label="Copy progress" progress={progress} />
+        </Block>
       ) : (
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          {summary ?? lastSyncedLabel}
-        </p>
+        <BlockFooter inset>
+          <span aria-live="polite">{summary ?? lastSyncedLabel}</span>
+        </BlockFooter>
       )}
 
-      <UnmatchedTitles titles={unmatched} />
+      {unmatched.length > 0 ? (
+        <Block inset>
+          <UnmatchedTitles titles={unmatched} />
+        </Block>
+      ) : null}
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
@@ -214,6 +216,6 @@ export function AccountSync({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

@@ -1,16 +1,9 @@
 "use client";
 
-import { useId, useRef } from "react";
-import { Search, X } from "lucide-react";
+import { useEffect, useId } from "react";
+import { Searchbar } from "konsta/react";
 
 import { useSearchQuery } from "./search-filters";
-import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 
 /**
  * The search page's field, in the header's sticky row.
@@ -21,9 +14,10 @@ import {
  * the page body so the term is still editable after scrolling into the results
  * — the same reason the library's source chips stick.
  *
- * `autoFocus` because arriving here IS the request to search. It is deliberate
+ * Focused on arrival because arriving here IS the request to search. It is deliberate
  * on a page whose only job is this field, and wrong on every other page, which
- * is why it lives here and not in the shared header.
+ * is why it lives here and not in the shared header. Konsta's Searchbar takes
+ * no autoFocus or ref, so the input is reached by its id.
  *
  * A keystroke only sets state — no navigation, no `?q=`, no remount. That is
  * the regression this app has been bitten by: the field used to carry
@@ -33,51 +27,35 @@ import {
 export function SearchField() {
   const { query, setQuery } = useSearchQuery();
   const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const focusField = () => document.getElementById(inputId)?.focus();
+
+  useEffect(focusField, [inputId]);
 
   return (
-    <Field>
-      <FieldLabel htmlFor={inputId} className="sr-only">
+    <>
+      <label htmlFor={inputId} className="sr-only">
         Search titles
-      </FieldLabel>
-      <InputGroup className="h-11 rounded-[10px] border-0 bg-secondary shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring dark:bg-secondary">
-        <InputGroupInput
-          id={inputId}
-          ref={inputRef}
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            // Escape clears rather than navigating away: the page is the
-            // search, so there is nothing to back out to.
-            if (e.key === "Escape") setQuery("");
-          }}
-          placeholder="Search MyAnimeList and your library"
-          className="text-[17px] placeholder:text-muted-foreground"
-          autoFocus
-        />
-        <InputGroupAddon>
-          <Search />
-        </InputGroupAddon>
-        {query ? (
-          <InputGroupAddon align="inline-end">
-            <Button
-              variant="ghost"
-              className="rounded-full"
-              aria-label="Clear search"
-              // Keeps the field focused through the click, so clearing does
-              // not drop the keyboard on a phone.
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                setQuery("");
-                inputRef.current?.focus();
-              }}
-            >
-              <X />
-            </Button>
-          </InputGroupAddon>
-        ) : null}
-      </InputGroup>
-    </Field>
+      </label>
+      <Searchbar
+        inputId={inputId}
+        value={query}
+        placeholder="Search MyAnimeList and your library"
+        onInput={(e) => setQuery(e.target.value)}
+        // Escape clears rather than navigating away: the page is the search,
+        // so there is nothing to back out to.
+        onKeyDown={(e: React.KeyboardEvent) => {
+          if (e.key === "Escape") setQuery("");
+        }}
+        clearButtonLabel="Clear search"
+        // Keeps the keyboard up on a phone: clearing is not leaving.
+        onClear={() => {
+          setQuery("");
+          focusField();
+        }}
+        disableButton
+        disableButtonLabel="Cancel"
+        onDisable={() => setQuery("")}
+      />
+    </>
   );
 }

@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import type { UserIdentity } from "@supabase/supabase-js";
 import { List, ListItem } from "konsta/react";

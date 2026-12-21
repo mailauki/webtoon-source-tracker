@@ -23,7 +23,7 @@ vi.mock("@/components/entry-card", () => ({
 }));
 
 import { LibraryFilterMenu } from "@/app/library/components/library-filter-menu";
-import { LibraryFilters, LibraryGrid } from "@/app/library/components/library-grid";
+import { LibraryFilters, LibraryEntries } from "@/app/library/components/library-entries";
 import { DEFAULT_SORT } from "@/lib/data/library-prefs";
 import type { LibraryRow } from "@/lib/data/entries";
 
@@ -72,7 +72,7 @@ function setup(initial = { status: "", source: "" }) {
   return render(
     <LibraryFilters initial={{ sort: DEFAULT_SORT, ...initial }}>
       <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-      <LibraryGrid
+      <LibraryEntries
         entries={ROWS}
         emptyFiltered={<p>No titles match</p>}
         emptyUnfiltered={<p>Nothing synced yet</p>}
@@ -198,7 +198,7 @@ describe("empty states", () => {
         initial={{ status: "", source: "", sort: DEFAULT_SORT }}
       >
         <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-        <LibraryGrid
+        <LibraryEntries
           entries={[]}
           emptyFiltered={<p>No titles match</p>}
           emptyUnfiltered={<p>Nothing synced yet</p>}
@@ -283,7 +283,7 @@ describe("hide hiatus toggle", () => {
     return render(
       <LibraryFilters initial={{ sort: DEFAULT_SORT, ...initial }}>
         <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-        <LibraryGrid
+        <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
           emptyUnfiltered={<p>Nothing synced yet</p>}
@@ -333,7 +333,7 @@ describe("hide hiatus toggle", () => {
         initial={{ status: "", source: "", hideHiatus: true, sort: DEFAULT_SORT }}
       >
         <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-        <LibraryGrid
+        <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
           emptyUnfiltered={<p>Nothing synced yet</p>}
@@ -357,7 +357,7 @@ describe("hide hiatus toggle", () => {
     render(
       <LibraryFilters initial={{ status: "", source: "", sort: DEFAULT_SORT }}>
         <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-        <LibraryGrid
+        <LibraryEntries
           entries={[row(9, "reading", ["webtoon"], "Title 9", null, [true])]}
           emptyFiltered={<p>No titles match</p>}
           emptyUnfiltered={<p>Nothing synced yet</p>}
@@ -388,7 +388,7 @@ describe("owned only toggle", () => {
     return render(
       <LibraryFilters initial={{ sort: DEFAULT_SORT, ...initial }}>
         <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-        <LibraryGrid
+        <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
           emptyUnfiltered={<p>Nothing synced yet</p>}
@@ -439,7 +439,7 @@ describe("owned only toggle", () => {
         initial={{ status: "", source: "", ownedOnly: true, sort: DEFAULT_SORT }}
       >
         <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-        <LibraryGrid
+        <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
           emptyUnfiltered={<p>Nothing synced yet</p>}
@@ -463,7 +463,7 @@ describe("owned only toggle", () => {
     render(
       <LibraryFilters initial={{ status: "", source: "", sort: DEFAULT_SORT }}>
         <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-        <LibraryGrid
+        <LibraryEntries
           entries={[row(1, "reading", ["webtoon"])]}
           emptyFiltered={<p>No titles match</p>}
           emptyUnfiltered={<p>Nothing synced yet</p>}
@@ -492,7 +492,7 @@ describe("the hide-adult-titles toggle", () => {
         initial={{ status: "", source: "", sort: DEFAULT_SORT }}
       >
         <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-        <LibraryGrid
+        <LibraryEntries
           entries={ROWS}
           emptyFiltered={<p>No titles match</p>}
           emptyUnfiltered={<p>Nothing synced yet</p>}
@@ -557,7 +557,7 @@ describe("series filter", () => {
         initial={{ sort: DEFAULT_SORT, status: "", source: "", publication }}
       >
         <LibraryFilterMenu statuses={STATUSES} sources={SOURCES} />
-        <LibraryGrid
+        <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
           emptyUnfiltered={<p>Nothing synced yet</p>}
