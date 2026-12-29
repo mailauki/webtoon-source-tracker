@@ -122,4 +122,20 @@ describe("the merge migration", () => {
       /grant execute on function public\.link_anilist_ids\(jsonb, uuid\)\s+to service_role;/,
     );
   });
+
+  it("lets AniList's idMal replace a guessed link, still server-only", async () => {
+    const sql = await readFile(
+      "supabase/migrations/20261228130000_anilist_links_follow_idmal.sql",
+      "utf8",
+    );
+
+    // Not fill-only any more: a current id that is not a claimant is replaced.
+    expect(sql).toMatch(/t\.anilist_media_id is null\s+or not exists/);
+    expect(sql).toMatch(
+      /revoke all on function public\.link_anilist_ids\(jsonb, uuid\)\s+from public, anon, authenticated;/,
+    );
+    expect(sql).toMatch(
+      /grant execute on function public\.link_anilist_ids\(jsonb, uuid\)\s+to service_role;/,
+    );
+  });
 });

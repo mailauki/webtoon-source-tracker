@@ -195,7 +195,9 @@ const ANILIST_BY_MAL_QUERY = /* GraphQL */ `
  * Anonymous, like searchManga: both are public catalog data, so the MAL sync
  * can ask for them whether or not the user has connected AniList. Ids AniList
  * has no entry for are absent from the result; where AniList has two entries
- * claiming one MAL id, the first wins, as in findMediaByMalIds.
+ * claiming one MAL id, the first's genres are used, as in findMediaByMalIds,
+ * and `claimants` lists them all — so link_anilist_ids can keep whichever of
+ * them the catalog already holds rather than flipping between them.
  *
  * The id is what lets the MAL sync recognise a title it already holds as an
  * AniList-only row — see link_anilist_ids in
@@ -203,8 +205,8 @@ const ANILIST_BY_MAL_QUERY = /* GraphQL */ `
  */
 export async function findAniListByMalIds(
   malIds: number[],
-): Promise<Map<number, { anilistId: number; genres: string[] }>> {
-  const found = new Map<number, { anilistId: number; genres: string[] }>();
+): Promise<Map<number, { anilistId: number; genres: string[]; claimants: number[] }>> {
+  const found = new Map<number, { anilistId: number; genres: string[]; claimants: number[] }>();
   const unique = [...new Set(malIds)];
 
   for (let i = 0; i < unique.length; i += 50) {
@@ -218,10 +220,14 @@ export async function findAniListByMalIds(
       const parsed = anilistGenresByMalPageSchema.parse(raw).Page;
 
       for (const media of parsed.media) {
-        if (media.idMal !== null && !found.has(media.idMal)) {
+        if (media.idMal === null) continue;
+        const known = found.get(media.idMal);
+        if (known) known.claimants.push(media.id);
+        else {
           found.set(media.idMal, {
             anilistId: media.id,
             genres: media.genres ?? [],
+            claimants: [media.id],
           });
         }
       }

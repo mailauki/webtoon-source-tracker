@@ -204,8 +204,11 @@ export function kindsCompatible(mal: string | null, anilist: string | null): boo
  *   manhwa;
  * - the name identifies exactly one eligible MAL hit. Two MAL rows sharing a
  *   name is ambiguity, and ambiguity stays as separate rows;
- * - that MAL hit is not already taken, by an idMal link or an earlier
- *   AniList hit. AniList's relevance order decides between two claimants.
+ * - that MAL hit is not already taken by an idMal link, and no other AniList
+ *   hit claims it by name. Two AniList entries sharing a MAL title's name is
+ *   most often two different series with one English title ("Too Close for
+ *   Comfort" is two manhwa there), and relevance order is no way to pick
+ *   between them, so neither is linked.
  *
  * A hit whose `idMal` points somewhere else is left alone: AniList said which
  * title it is, and second-guessing it by name is how a spin-off fuses with
@@ -246,6 +249,7 @@ export function mergeResults(
     }
   }
 
+  const nameClaims = new Map<number, AniListHit[]>();
   for (const hit of anilistHits) {
     if (hit.mal_media_id !== null) continue;
 
@@ -265,7 +269,11 @@ export function mergeResults(
     const [match] = candidates;
     if (links.has(match.mal_media_id)) continue;
 
-    links.set(match.mal_media_id, { hit, on: "title" });
+    nameClaims.set(match.mal_media_id, [...(nameClaims.get(match.mal_media_id) ?? []), hit]);
+  }
+
+  for (const [malMediaId, claimants] of nameClaims) {
+    if (claimants.length === 1) links.set(malMediaId, { hit: claimants[0], on: "title" });
   }
 
   const matched = new Set<number>();

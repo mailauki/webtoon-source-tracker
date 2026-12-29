@@ -465,7 +465,7 @@ export async function syncMalList(
   // Separate from the MAL half so either failing leaves the other's tags in
   // place; an AniList outage or rate limit costs these links until the next
   // sync, and nothing else.
-  let anilist = new Map<number, { anilistId: number; genres: string[] }>();
+  let anilist: Awaited<ReturnType<typeof findAniListByMalIds>> = new Map();
   try {
     anilist = await findAniListByMalIds([...idMap.keys()]);
     await syncGenres(
@@ -491,10 +491,9 @@ export async function syncMalList(
   try {
     await linkAniListIds(
       admin,
-      [...anilist].map(([malMediaId, match]) => ({
-        malMediaId,
-        anilistMediaId: match.anilistId,
-      })),
+      [...anilist].flatMap(([malMediaId, match]) =>
+        match.claimants.map((anilistMediaId) => ({ malMediaId, anilistMediaId })),
+      ),
       userId,
     );
   } catch (error) {
