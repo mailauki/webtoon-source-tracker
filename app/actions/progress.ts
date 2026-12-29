@@ -29,7 +29,10 @@ export async function updateProgress(
   return saveProgress(await createClient(), userId, parsed.data);
 }
 
-/** The entry page's save: to the library only, for Sync to send on later. */
+/**
+ * Every web progress edit: saved to the library at once, then pushed to the
+ * sites in the background (see saveProgressLocal).
+ */
 export async function saveProgressLocally(
   _prev: ProgressState,
   formData: FormData,
@@ -41,7 +44,7 @@ export async function saveProgressLocally(
   return saveProgressLocal(await createClient(), userId, parsed.data);
 }
 
-/** The entry page's Sync: sends the library's unsynced progress to the sites. */
+/** Sends one title's unsynced progress to the sites now. */
 export async function syncProgress(
   _prev: ProgressState,
   formData: FormData,
@@ -55,7 +58,7 @@ export async function syncProgress(
   return pushProgress(await createClient(), userId, entryId);
 }
 
-/** The library's and Settings' "Sync changes": every title with unsynced progress. */
+/** "Retry sync": every title whose background push has not gone through. */
 export async function syncAllProgress(): Promise<ProgressState> {
   const { userId } = await verifySession();
   return pushAllPending(await createClient(), userId);
@@ -68,5 +71,6 @@ function parse(formData: FormData) {
     listStatus: formData.get("list_status") || undefined,
     score: formData.get("score") ?? "",
     total: formData.get("total") ?? "",
+    increment: formData.get("increment") ?? "",
   });
 }

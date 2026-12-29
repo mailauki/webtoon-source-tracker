@@ -13,6 +13,8 @@ const { updateListStatus, mirrorToAniList } = vi.hoisted(() => ({
   mirrorToAniList: vi.fn(async () => "saved"),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const { after } = vi.hoisted(() => ({ after: vi.fn() }));
+vi.mock("next/server", () => ({ after }));
 vi.mock("@/lib/mal/client", () => ({ MalClient: class {} }));
 vi.mock("@/lib/mal/endpoints", () => ({ updateListStatus }));
 vi.mock("@/lib/anilist/mirror", () => ({
@@ -24,6 +26,7 @@ vi.mock("@/lib/entries/removal-rules", () => ({
 }));
 
 import {
+  buildPatch,
   pushAllPending,
   pushProgress,
   saveProgress,
@@ -59,6 +62,7 @@ function fakeSupabase(
           eq: () => q,
           is: () => q,
           not: () => q,
+          or: () => q,
           maybeSingle: async () => ({ data: row, error: null }),
           then: (resolve: (r: { data: Row[]; error: null }) => unknown) =>
             resolve({ data: row.pending_sync_at ? [{ id: row.id }] : [], error: null }),
@@ -115,8 +119,10 @@ describe("saving locally", () => {
 
     const result = await saveProgressLocal(supabase, "user-1", { entryId: 7, score: 9 });
 
-    expect(result).toEqual({ ok: true, message: "Saved. Not synced to MyAnimeList yet." });
+    expect(result).toEqual({ ok: true, message: "Saved." });
+    // Pushed once the reply has gone, not before it.
     expect(updateListStatus).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledOnce();
     expect(writes).toHaveLength(1);
     expect(writes[0].fields).toMatchObject({ score: 9 });
     expect(writes[0].fields.pending_sync_at).toEqual(expect.any(String));
@@ -132,6 +138,7 @@ describe("saving locally", () => {
 
     expect(result).toEqual({ ok: true, message: "Saved." });
     expect(writes[0].fields.pending_sync_at).toBeNull();
+    expect(after).not.toHaveBeenCalled();
   });
 
   it("leaves a row with nowhere to sync unmarked", async () => {
@@ -240,5 +247,61 @@ describe("an expired connection", () => {
     });
     // Nothing written, so the edit stays waiting for the next Sync.
     expect(writes).toHaveLength(0);
+  });
+});
+
+describe("a relative chapter edit", () => {
+  const title = { num_chapters_read: 12, media_titles: { num_chapters: 14 } };
+
+  it("adds to the stored count, not the sender's", () => {
+    expect(buildPatch(title, { increment: 1 })).toEqual({ num_chapters_read: 13 });
+  });
+
+  it("stops at the last chapter, and completes the title there", () => {
+    expect(buildPatch(title, { increment: 5 })).toEqual({
+      num_chapters_read: 14,
+      status: "completed",
+    });
+  });
+
+  it("never goes below zero", () => {
+    expect(buildPatch(title, { increment: -50 })).toEqual({ num_chapters_read: 0 });
+  });
+
+  it("gives way to a typed number", () => {
+    expect(buildPatch(title, { numChaptersRead: 3, increment: 1 })).toEqual({
+      num_chapters_read: 3,
+    });
+  });
+
+  it("is uncapped on an ongoing series", () => {
+    expect(
+      buildPatch({ num_chapters_read: 12, media_titles: { num_chapters: null } }, { increment: 1 }),
+    ).toEqual({ num_chapters_read: 13 });
+  });
+});
+
+describe("an AniList mirror that fails", () => {
+  it("is remembered on the row after a MyAnimeList save", async () => {
+    mirrorToAniList.mockResolvedValueOnce("failed");
+    const { supabase, writes } = fakeSupabase(row({ pending_sync_at: PENDING, sync_to_anilist: true }));
+
+    await pushProgress(supabase, "user-1", 7);
+
+    expect(writes.at(-1)?.fields.anilist_pending_at).toEqual(expect.any(String));
+  });
+
+  it("is retried alone, with no MyAnimeList call", async () => {
+    const { supabase, writes } = fakeSupabase(
+      row({ anilist_pending_at: PENDING, sync_to_anilist: true }),
+    );
+
+    expect(await pushProgress(supabase, "user-1", 7)).toEqual({
+      ok: true,
+      message: "Already synced.",
+    });
+    expect(updateListStatus).not.toHaveBeenCalled();
+    expect(mirrorToAniList).toHaveBeenCalledOnce();
+    expect(writes.at(-1)?.fields).toEqual({ anilist_pending_at: null });
   });
 });

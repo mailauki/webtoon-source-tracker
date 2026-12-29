@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { describe, expect, it } from "vitest";
 
-import { pullActionFor } from "@/lib/sync/sync-anilist";
+import { anilistWins, pullActionFor } from "@/lib/sync/sync-anilist";
 
 /**
  * What the AniList pull is allowed to touch.
@@ -88,5 +88,54 @@ describe("AniList writes set the sort timestamp", () => {
     for (const source of [sync, add, progress]) {
       expect(source).toContain("mal_updated_at");
     }
+  });
+});
+
+describe("anilistWins", () => {
+  const MAL_AT = "2026-12-01T10:00:00.000Z";
+  const row = {
+    archived_at: null,
+    sync_to_anilist: true,
+    pending_sync_at: null,
+    mal_updated_at: MAL_AT,
+    list_status: "reading",
+    num_chapters_read: 10,
+    score: 7,
+  };
+  const later = { list_status: "reading", num_chapters_read: 12, score: 7, updatedAt: "2026-12-02T10:00:00.000Z" };
+
+  it("takes a newer, different edit made on AniList", () => {
+    expect(anilistWins(row, later)).toBe(true);
+  });
+
+  // The mirror writes AniList just after MAL, so AniList always looks a
+  // little newer; matching values are what keep the syncs from fighting.
+  it("ignores AniList's copy of the same values", () => {
+    expect(anilistWins(row, { ...later, num_chapters_read: 10 })).toBe(false);
+  });
+
+  it("ignores an older edit", () => {
+    expect(anilistWins(row, { ...later, updatedAt: "2026-11-30T10:00:00.000Z" })).toBe(false);
+  });
+
+  it("loses to an edit here that has not been pushed yet", () => {
+    expect(
+      anilistWins({ ...row, pending_sync_at: "2026-12-03T10:00:00.000Z" }, later),
+    ).toBe(false);
+  });
+
+  it("beats an older unpushed edit", () => {
+    expect(
+      anilistWins({ ...row, pending_sync_at: "2026-12-01T12:00:00.000Z" }, later),
+    ).toBe(true);
+  });
+
+  it("leaves removed and AniList-excluded titles alone", () => {
+    expect(anilistWins({ ...row, archived_at: MAL_AT }, later)).toBe(false);
+    expect(anilistWins({ ...row, sync_to_anilist: false }, later)).toBe(false);
+  });
+
+  it("can't call a change newer without a time", () => {
+    expect(anilistWins(row, { ...later, updatedAt: null })).toBe(false);
   });
 });

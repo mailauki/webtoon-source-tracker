@@ -21,13 +21,18 @@ import { countUnmatchedToAniList } from "@/lib/data/cross-search";
 import { findDuplicates } from "@/lib/data/duplicates";
 import { getDismissedDuplicates, getLibrary } from "@/lib/data/entries";
 import { getIsPro } from "@/lib/data/pro";
-import { formatLastSynced, isStale, nextRefreshDue } from "@/lib/sync/staleness";
+import {
+  countUnsynced,
+  formatLastSynced,
+  nextRefreshDue,
+  syncSummary,
+} from "@/lib/sync/staleness";
 import { AboutSection } from "./components/about-section";
 import { AccountSection } from "./components/account-section";
 import { AppearanceSection } from "./components/appearance-section";
 import { ContentSection } from "./components/content-section";
 import { ErrorBanner } from "./components/error-banner";
-import { LibraryNotices } from "./components/library-notices";
+import { LibraryNotices } from "@/components/library-notices";
 import { ExclusionRulesSection } from "./components/exclusion-rules-section";
 import { PasswordSection } from "./components/password-section";
 import { SourcesSection } from "./components/sources-section";
@@ -105,10 +110,6 @@ export default async function SettingsPage({
     ...(malLinked ? [connection.last_synced_at] : []),
     ...(anilistLinked ? [anilist.last_synced_at] : []),
   ];
-  // Nulls first: a site that has never synced is the oldest thing there is.
-  const oldestSyncedAt = syncedAts.includes(null)
-    ? null
-    : (syncedAts.sort()[0] ?? null);
   // Only the sites a pull can reach count: one waiting on a reconnect would
   // otherwise keep the library "due" forever.
   const refreshDueAt = nextRefreshDue([
@@ -149,7 +150,7 @@ export default async function SettingsPage({
         />
         <PasswordSection hasPassword={hasPassword} />
         <SyncSection
-          unsynced={library.filter((e) => e.pending_sync_at !== null).length}
+          unsynced={countUnsynced(library)}
           mal={{
             linked: malLinked,
             status: malStatus,
@@ -173,8 +174,7 @@ export default async function SettingsPage({
             malLinked || anilistLinked
               ? {
                   count: library.length,
-                  lastSyncedLabel: formatLastSynced(oldestSyncedAt),
-                  stale: syncedAts.some((at) => isStale(at)),
+                  ...syncSummary(syncedAts),
                   dueAt: refreshDueAt,
                 }
               : null

@@ -3,17 +3,24 @@ import Link from "next/link";
 import { Block } from "@/components/konsta";
 
 /**
- * An expired MyAnimeList connection and titles not on AniList yet. An expired
- * AniList connection and possible duplicates have their own rows under Sync.
+ * An expired connection and titles not on AniList yet.
+ *
+ * On the library as well as Settings: edits push themselves in the
+ * background, so an expired connection fails where nobody is looking, and
+ * the shelf is where the reader will notice their progress is not reaching
+ * the site. Settings leaves `anilistExpired` off, since its AniList row
+ * already says so.
  */
 export function LibraryNotices({
   malExpired,
-  anilistActive,
-  unpushedToAniList,
+  anilistExpired = false,
+  anilistActive = false,
+  unpushedToAniList = 0,
 }: {
   malExpired: boolean;
-  anilistActive: boolean;
-  unpushedToAniList: number;
+  anilistExpired?: boolean;
+  anilistActive?: boolean;
+  unpushedToAniList?: number;
 }) {
   return (
     <>
@@ -21,6 +28,15 @@ export function LibraryNotices({
         <Block strong inset className="text-destructive">
           Your MyAnimeList connection expired.{" "}
           <Link href="/api/mal/connect" className="font-semibold text-primary">
+            Reconnect
+          </Link>
+        </Block>
+      ) : null}
+
+      {anilistExpired ? (
+        <Block strong inset className="text-destructive">
+          Your AniList connection expired.{" "}
+          <Link href="/api/anilist/connect" className="font-semibold text-primary">
             Reconnect
           </Link>
         </Block>

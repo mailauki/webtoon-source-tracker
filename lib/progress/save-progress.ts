@@ -1,6 +1,7 @@
 import "server-only";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
@@ -8,9 +9,9 @@ import { describeMirror, mirrorToAniList } from "@/lib/anilist/mirror";
 import { enforceRemovalRules } from "@/lib/entries/removal-rules";
 import { MalClient } from "@/lib/mal/client";
 import { updateListStatus } from "@/lib/mal/endpoints";
-import { MalAuthError, MalRateLimitError } from "@/lib/mal/errors";
 import { MAL_LIST_STATUSES } from "@/lib/mal/types";
 import { linkedSites, syncTargets } from "@/lib/data/sync-targets";
+import { describeSyncError } from "@/lib/sync/errors";
 import type { Database } from "@/lib/supabase/types";
 
 /*
@@ -42,6 +43,16 @@ export const patchSchema = z.object({
   listStatus: z.enum(MAL_LIST_STATUSES).optional(),
   score: z
     .union([z.literal(""), z.coerce.number().int().min(0).max(10)])
+    .optional(),
+  /**
+   * Chapters to add to (or, negative, take from) the stored count, for the
+   * one-tap +1 and the stepper. Relative on purpose: the page that sent it may
+   * be a stale copy (the service worker's, offline), and an absolute "read + 1"
+   * from that copy would overwrite newer progress. Ignored when
+   * numChaptersRead is also sent, since a typed number is what the user meant.
+   */
+  increment: z
+    .union([z.literal(""), z.coerce.number().int().min(-50).max(50)])
     .optional(),
   /**
    * The chapter count the editor was counting up to — higher than the stored
@@ -79,13 +90,13 @@ export async function saveProgress(
 async function writeProgress(
   supabase: SupabaseClient<Database>,
   userId: string,
-  { entryId, numChaptersRead, listStatus, score, total }: ProgressInput,
+  { entryId, ...fields }: ProgressInput,
 ): Promise<ProgressState> {
   const entry = await loadEntry(supabase, userId, entryId);
   if (!entry) return { ok: false, error: "That title isn't in your library." };
 
   const malMediaId = entry.media_titles.mal_media_id;
-  const patch = buildPatch(entry, { numChaptersRead, listStatus, score, total });
+  const patch = buildPatch(entry, fields);
 
   // A row with edits saved locally but not yet pushed (see saveProgressLocal)
   // sends all of them, not only this request's field. Otherwise a +1 from a
@@ -143,15 +154,17 @@ async function writeProgress(
     });
 
     if (outcome !== "saved") {
-      return {
-        ok: false,
-        needsReauth: outcome === "needs_reauth",
-        ...(outcome === "needs_reauth" ? { reconnect: "/api/anilist/connect" } : {}),
-        error:
-          outcome === "needs_reauth"
-            ? "Your AniList connection expired. Please reconnect."
-            : "AniList wouldn't accept that change. Try again.",
-      };
+      return outcome === "needs_reauth"
+        ? {
+            ok: false,
+            needsReauth: true,
+            reconnect: "/api/anilist/connect",
+            error: "Your AniList connection expired. Please reconnect.",
+          }
+        : {
+            ok: false,
+            error: "AniList didn't take that change. It's saved here and will sync later.",
+          };
     }
 
     const { error: anilistWriteError } = await update({
@@ -212,8 +225,10 @@ async function writeProgress(
           is_rereading: false,
         })
       : null;
+    // A failed mirror leaves the row pending: AniList is the only site this
+    // edit goes to, so a push is how it gets there.
     if (outcome !== "needs_reauth" && outcome !== "failed") {
-      await update({ pending_sync_at: null });
+      await update({ pending_sync_at: null, anilist_pending_at: null });
     }
     const mirrored = outcome ? describeMirror(outcome) : null;
 
@@ -233,27 +248,11 @@ async function writeProgress(
     const client = new MalClient(userId);
     echoed = await updateListStatus(client, malMediaId, patch);
   } catch (cause) {
-    if (cause instanceof MalAuthError) {
-      revalidatePath("/library");
-      return {
-        ok: false,
-        needsReauth: true,
-        reconnect: "/api/mal/connect",
-        error: "Your MyAnimeList connection expired. Please reconnect.",
-      };
-    }
-    if (cause instanceof MalRateLimitError) {
-      return {
-        ok: false,
-        rateLimited: true,
-        error: "MyAnimeList is rate limiting us. Try again shortly.",
-      };
-    }
-    // Nothing written locally — the cache stays behind MAL, never ahead.
-    return {
-      ok: false,
-      error: `MyAnimeList rejected the update: ${(cause as Error).message}`,
-    };
+    // Nothing written from MAL — the row keeps the edit, and stays pending
+    // if it was, for the next push.
+    const failure = describeSyncError(cause, "MyAnimeList");
+    if (failure.needsReauth) revalidatePath("/library");
+    return { ok: false, ...failure };
   }
 
   // --- then mirror MAL's response -----------------------------------------
@@ -280,9 +279,14 @@ async function writeProgress(
   // Only after MAL and the local copy both hold the edit. It never fails the
   // save: see mirrorToAniList for why. Skipped entirely when the user has
   // excluded this title from AniList.
-  const mirrored = entry.sync_to_anilist
-    ? describeMirror(await mirrorToAniList(userId, entry.media_titles, echoed))
+  //
+  // A failure is remembered on the row (anilist_pending_at), so the next sync
+  // retries it rather than leaving AniList quietly behind.
+  const outcome = entry.sync_to_anilist
+    ? await mirrorToAniList(userId, entry.media_titles, echoed)
     : null;
+  await markAniListMirror(supabase, entryId, outcome);
+  const mirrored = outcome ? describeMirror(outcome) : null;
 
   revalidatePath(`/entry/${entryId}`);
   revalidatePath("/library");
@@ -291,6 +295,23 @@ async function writeProgress(
     ok: true,
     message: mirrored ? `Saved to MyAnimeList. ${mirrored}` : "Saved to MyAnimeList.",
   };
+}
+
+/**
+ * Records whether AniList took a mirrored edit: set on a failure, cleared on
+ * anything that means there is nothing left to send. Not guarded on
+ * pending_sync_at like the writes above: it is about AniList only.
+ */
+async function markAniListMirror(
+  supabase: SupabaseClient<Database>,
+  entryId: number,
+  outcome: Awaited<ReturnType<typeof mirrorToAniList>> | null,
+) {
+  const failed = outcome === "failed" || outcome === "needs_reauth";
+  await supabase
+    .from("user_entries")
+    .update({ anilist_pending_at: failed ? new Date().toISOString() : null })
+    .eq("id", entryId);
 }
 
 /**
@@ -307,7 +328,7 @@ async function writeProgress(
 export async function saveProgressLocal(
   supabase: SupabaseClient<Database>,
   userId: string,
-  { entryId, numChaptersRead, listStatus, score, total }: ProgressInput,
+  { entryId, ...fields }: ProgressInput,
 ): Promise<ProgressState> {
   const entry = await loadEntry(supabase, userId, entryId);
   if (!entry) return { ok: false, error: "That title isn't in your library." };
@@ -327,7 +348,7 @@ export async function saveProgressLocal(
     };
   }
 
-  const patch = buildPatch(entry, { numChaptersRead, listStatus, score, total });
+  const patch = buildPatch(entry, fields);
   if (Object.keys(patch).length === 0) {
     return { ok: false, error: "Nothing to update." };
   }
@@ -348,12 +369,22 @@ export async function saveProgressLocal(
     await enforceRemovalRules(supabase, userId, [entryId]).catch(() => null);
   }
 
+  // Then on to the sites, once the reply has gone: the save is already
+  // safe here, so the reader is not kept waiting on MyAnimeList. A push that
+  // fails leaves the row pending for the next sync (or Retry sync) to send.
+  // ponytail: no debounce — three quick +1s are three pushes, each sending
+  // the latest row; batch them if MyAnimeList's rate limit starts to bite.
+  if (targets.length > 0) {
+    after(() =>
+      pushProgress(supabase, userId, entryId).catch((cause) =>
+        console.error(`[progress] background push to ${label} failed:`, cause),
+      ),
+    );
+  }
+
   revalidatePath(`/entry/${entryId}`);
   revalidatePath("/library");
-  return {
-    ok: true,
-    message: targets.length > 0 ? `Saved. Not synced to ${label} yet.` : "Saved.",
-  };
+  return { ok: true, message: "Saved." };
 }
 
 /** Sends a row's unsynced local progress to the sites: writeProgress, empty. */
@@ -364,9 +395,32 @@ export async function pushProgress(
 ): Promise<ProgressState> {
   const entry = await loadEntry(supabase, userId, entryId);
   if (!entry) return { ok: false, error: "That title isn't in your library." };
-  if (!entry.pending_sync_at) return { ok: true, message: "Already synced." };
+  if (entry.pending_sync_at) return writeProgress(supabase, userId, { entryId });
 
-  return writeProgress(supabase, userId, { entryId });
+  // MyAnimeList has it; only an earlier AniList mirror failed. Retry that
+  // alone, from the row as it stands, with no MyAnimeList call.
+  if (entry.anilist_pending_at && entry.sync_to_anilist) {
+    const outcome = await mirrorToAniList(userId, entry.media_titles, {
+      status: entry.list_status as (typeof MAL_LIST_STATUSES)[number],
+      num_chapters_read: entry.num_chapters_read,
+      num_volumes_read: entry.num_volumes_read,
+      score: entry.score,
+      is_rereading: entry.is_rereading,
+    });
+    await markAniListMirror(supabase, entryId, outcome);
+    if (outcome === "needs_reauth") {
+      return {
+        ok: false,
+        needsReauth: true,
+        reconnect: "/api/anilist/connect",
+        error: "Your AniList connection expired. Please reconnect.",
+      };
+    }
+    if (outcome === "failed") {
+      return { ok: false, error: "AniList didn't take that change. It will sync later." };
+    }
+  }
+  return { ok: true, message: "Already synced." };
 }
 
 /**
@@ -384,7 +438,7 @@ export async function pushAllPending(
     .select("id")
     .eq("user_id", userId)
     .is("archived_at", null)
-    .not("pending_sync_at", "is", null);
+    .or("pending_sync_at.not.is.null,anilist_pending_at.not.is.null");
 
   if (error) return { ok: false, error: "Your changes couldn't be synced." };
 
@@ -428,7 +482,7 @@ async function loadEntry(
   const { data: entry, error } = await supabase
     .from("user_entries")
     .select(
-      "id, user_id, list_status, num_chapters_read, score, pending_sync_at, sync_to_mal, sync_to_anilist, media_titles!inner (id, mal_media_id, anilist_media_id, num_chapters)",
+      "id, user_id, list_status, num_chapters_read, num_volumes_read, score, is_rereading, pending_sync_at, anilist_pending_at, sync_to_mal, sync_to_anilist, media_titles!inner (id, mal_media_id, anilist_media_id, num_chapters)",
     )
     .eq("id", entryId)
     .maybeSingle();
@@ -444,15 +498,20 @@ type Patch = {
 };
 
 /** The fields a request sets, plus "completed" when it reaches the last chapter. */
-function buildPatch(
-  entry: { media_titles: { num_chapters: number | null } },
-  { numChaptersRead, listStatus, score, total }: Omit<ProgressInput, "entryId">,
+export function buildPatch(
+  entry: { num_chapters_read: number; media_titles: { num_chapters: number | null } },
+  { numChaptersRead, listStatus, score, total, increment }: Omit<ProgressInput, "entryId">,
 ): Patch {
   const totalChapters = Math.max(entry.media_titles.num_chapters ?? 0, total || 0);
   const patch: Patch = {};
 
   if (numChaptersRead !== "" && numChaptersRead !== undefined) {
     patch.num_chapters_read = numChaptersRead;
+  } else if (increment) {
+    // From the stored count, never the sender's: see patchSchema. Clamped
+    // to the total like the editor's own box, and never below zero.
+    const next = Math.max(0, entry.num_chapters_read + increment);
+    patch.num_chapters_read = totalChapters > 0 ? Math.min(next, totalChapters) : next;
   }
   if (listStatus) patch.status = listStatus;
   if (score !== "" && score !== undefined) patch.score = score;

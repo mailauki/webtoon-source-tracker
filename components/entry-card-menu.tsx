@@ -17,7 +17,6 @@ import {
   addEntrySource,
   setEntrySourceUrl,
 } from "@/app/actions/entry-sources";
-import { saveProgressLocally } from "@/app/actions/progress";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -27,6 +26,8 @@ import type { LinkSuggestion } from "@/lib/data/anilist-links";
 import type { LibraryRow } from "@/lib/data/entries";
 import { linkableSources } from "@/lib/data/source-links";
 import { syncTargets } from "@/lib/data/sync-targets";
+import { useIsOffline } from "@/lib/hooks/use-is-offline";
+import { saveProgressEdit } from "@/lib/progress/outbox";
 
 /** The fields a card action changes, applied to the card optimistically. */
 export type CardPatch = Partial<
@@ -34,22 +35,18 @@ export type CardPatch = Partial<
 >;
 
 /**
- * Saves a partial progress update for one entry to the library. Like the
- * entry page, the sites get it from "Sync changes", not from here.
+ * Saves a partial progress update for one entry: to the library, which pushes
+ * it on to the sites, or to this device's outbox while offline.
  */
 export function submitPatch(
   entry: Pick<LibraryRow, "id">,
   patch: Record<string, string>,
+  offline: boolean,
 ) {
   const formData = new FormData();
   formData.set("entry_id", String(entry.id));
   for (const [key, value] of Object.entries(patch)) formData.set(key, value);
-  return saveProgressLocally(null, formData);
-}
-
-/** The status change the one-click status item submits. */
-function submitStatus(entry: Pick<LibraryRow, "id">, status: string) {
-  return submitPatch(entry, { list_status: status });
+  return saveProgressEdit(formData, offline);
 }
 
 /**
@@ -238,6 +235,7 @@ export function useEntryCardActions({
   open: boolean;
 }): CardAction[] {
   const [isPending, startTransition] = useTransition();
+  const offline = useIsOffline();
   const total = entry.media_titles.num_chapters;
 
   // An unknown total (ongoing series) never caps progress.
@@ -290,9 +288,8 @@ export function useEntryCardActions({
       run: () =>
         run(
           () =>
-            submitPatch(entry, {
-              num_chapters_read: String(entry.num_chapters_read + 1),
-            }),
+            // Relative, so a stale card cannot overwrite newer progress.
+            submitPatch(entry, { increment: "1" }, offline),
           { num_chapters_read: entry.num_chapters_read + 1 },
         ),
     },
@@ -306,7 +303,7 @@ export function useEntryCardActions({
       label: status.label,
       disabled: isPending || nowhereToSave,
       run: () =>
-        run(() => submitStatus(entry, status.value), {
+        run(() => submitPatch(entry, { list_status: status.value }, offline), {
           list_status: status.value,
         }),
     });

@@ -46,7 +46,7 @@ const ROWS = [
 function setup(sort: Sort = DEFAULT_SORT) {
   return render(
     <LibraryFilters initial={{ status: "", source: "", sort }}>
-      <LibraryFilterMenu statuses={[]} sources={[]} />
+      <LibraryFilterMenu sources={[]} />
       <LibraryEntries
         entries={ROWS}
         emptyFiltered={<p>No titles match</p>}
@@ -62,7 +62,7 @@ const visibleIds = () =>
 
 /** Opens the filter sheet, where the sort is two chip groups. */
 async function openMenu() {
-  await userEvent.click(screen.getByRole("button", { name: /^Filters:/ }));
+  await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
 }
 
 // Vitest does not enable RTL's auto-cleanup.

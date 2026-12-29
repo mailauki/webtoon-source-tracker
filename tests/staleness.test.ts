@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { formatLastSynced, isStale, nextRefreshDue } from "@/lib/sync/staleness";
+import { countUnsynced, formatLastSynced, isStale, nextRefreshDue } from "@/lib/sync/staleness";
 
 const minutesAgo = (n: number) =>
   new Date(Date.now() - n * 60_000).toISOString();
@@ -56,5 +56,21 @@ describe("nextRefreshDue", () => {
     expect(nextRefreshDue([newer, older], 60)).toBe(
       new Date("2026-08-21T11:00:00.000Z").getTime(),
     );
+  });
+});
+
+describe("countUnsynced", () => {
+  const now = Date.parse("2026-12-28T12:00:00Z");
+
+  it("gives a fresh edit a minute to push itself", () => {
+    expect(countUnsynced([{ pending_sync_at: "2026-12-28T11:59:30Z", anilist_pending_at: null }], now)).toBe(0);
+  });
+
+  it("counts an edit that has sat pending", () => {
+    expect(countUnsynced([{ pending_sync_at: "2026-12-28T11:50:00Z", anilist_pending_at: null }], now)).toBe(1);
+  });
+
+  it("counts a failed AniList mirror at once", () => {
+    expect(countUnsynced([{ pending_sync_at: null, anilist_pending_at: "2026-12-28T11:59:59Z" }], now)).toBe(1);
   });
 });

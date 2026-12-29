@@ -103,19 +103,13 @@ function ChipGroup({
  * Changes apply as they are made — the grid moves behind the sheet and each
  * choice is saved on its own — so "Show N series" and Done only close it.
  *
- * The trigger names the active status and counts everything else that is on,
- * so the filter most likely to be set stays legible from outside the sheet.
+ * The status is not here: it is the status tabs beside this trigger
+ * (StatusTabs), as in a list client's "My List". The trigger counts the
+ * filters that are on, so they stay legible from outside the sheet.
  */
-export function LibraryFilterMenu({
-  statuses,
-  sources,
-}: {
-  statuses: FilterChip[];
-  sources: FilterChip[];
-}) {
+export function LibraryFilterMenu({ sources }: { sources: FilterChip[] }) {
   const {
     status,
-    setStatus,
     source,
     setSource,
     hideHiatus,
@@ -140,20 +134,15 @@ export function LibraryFilterMenu({
   } = useLibraryFilters();
   const [open, setOpen] = useState(false);
 
-  const statusChips: FilterChip[] = [{ value: "", label: "All" }, ...statuses];
   const sourceChips: FilterChip[] = [
     { value: "", label: "All sources" },
     { value: "none", label: "No source" },
     ...sources,
   ];
 
-  const activeStatus =
-    statusChips.find((c) => c.value === status) ?? statusChips[0];
   const sortOption =
     SORT_OPTIONS.find((o) => o.key === sort.key) ?? SORT_OPTIONS[0];
 
-  // The status is named on the trigger rather than counted, so it is not
-  // counted again here — otherwise "Reading" would read as "Reading 1".
   const extras = [
     source,
     publication,
@@ -164,7 +153,7 @@ export function LibraryFilterMenu({
     hidePaid,
     hideNsfw,
   ].filter(Boolean).length;
-  const anyActive = Boolean(status) || extras > 0;
+  const anyActive = extras > 0;
 
   // The same function the grid narrows with, so the button's count and the
   // shelf behind it can never disagree.
@@ -191,7 +180,6 @@ export function LibraryFilterMenu({
     // One patch per filter: each setter persists what it changed, so clearing
     // is a few small writes rather than a special-case action on the server,
     // and a filter already off is not written at all.
-    if (status) setStatus("");
     if (source) setSource("");
     if (publication) setPublication("");
     if (hideHiatus) setHideHiatus(false);
@@ -223,14 +211,11 @@ export function LibraryFilterMenu({
           <Button
             rounded
             clear
-            className="h-10 gap-2 px-4 text-foreground"
+            className="h-10 gap-2 px-3 text-foreground"
             disabled={pending}
-            aria-label={`Filters: ${activeStatus.label}${
-              extras ? `, ${extras} more active` : ""
-            }`}
+            aria-label={`Filters${extras ? `, ${extras} active` : ""}`}
           >
             <SlidersHorizontal aria-hidden className="size-5" />
-            <span className="max-sm:sr-only">{activeStatus.label}</span>
             {extras ? (
               <span className="rounded-full bg-background/25 px-1.5 text-[13px] font-semibold tabular-nums">
                 {extras}
@@ -279,7 +264,6 @@ export function LibraryFilterMenu({
         </div>
 
         <div className="grid gap-5 overflow-y-auto px-4 pt-3 pb-4">
-          <ChipGroup label="Status" options={statusChips} value={status} onChange={setStatus} />
           <ChipGroup label="Source" options={sourceChips} value={source} onChange={setSource} />
           {/* Whether the series itself is still publishing, which the status
               chips cannot say: those are the reader's own progress. */}
@@ -399,6 +383,49 @@ export function LayoutToggle() {
             active={layout === value}
           >
             <Icon aria-hidden className="size-5" />
+          </SegmentedButton>
+        ))}
+      </Segmented>
+    </div>
+  );
+}
+
+/**
+ * The shelf by status, as tabs with counts: the way a list client lays out
+ * "My List". The status is the filter a reader changes most, so it sits on
+ * the shelf rather than in the sheet. Scrolls sideways when the row is
+ * narrower than the tabs; a status with nothing in it has no tab.
+ */
+export function StatusTabs({
+  statuses,
+  total,
+}: {
+  statuses: FilterChip[];
+  /** Every title on the shelf, for "All". */
+  total: number;
+}) {
+  const { status, setStatus, pending } = useLibraryFilters();
+  const tabs: FilterChip[] = [{ value: "", label: "All", count: total }, ...statuses];
+
+  return (
+    <div className="min-w-0 grow overflow-x-auto [scrollbar-width:none]">
+      <Segmented strong rounded role="tablist" aria-label="Status" className="w-max">
+        {tabs.map((tab) => (
+          <SegmentedButton
+            key={tab.value || "all"}
+            type="button"
+            role="tab"
+            aria-selected={status === tab.value}
+            active={status === tab.value}
+            disabled={pending}
+            // The active tab is already chosen: pressing it again saves nothing.
+            onClick={() => status !== tab.value && setStatus(tab.value)}
+            className="gap-1.5 px-3 whitespace-nowrap"
+          >
+            {tab.label}
+            {tab.count !== undefined ? (
+              <span className="text-[13px] tabular-nums opacity-60">{tab.count}</span>
+            ) : null}
           </SegmentedButton>
         ))}
       </Segmented>

@@ -2,12 +2,12 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { AniListAuthError, AniListRateLimitError } from "@/lib/anilist/errors";
 import { enforceRemovalRules } from "@/lib/entries/removal-rules";
-import { MalAuthError, MalRateLimitError } from "@/lib/mal/errors";
+import { pushAllPending } from "@/lib/progress/save-progress";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
+import { describeSyncError } from "./errors";
 import { progressSlice, type ProgressReporter, type SyncProgress } from "./progress";
 import { syncAniListList } from "./sync-anilist";
 import { syncMalList, type SyncResult } from "./sync-list";
@@ -23,7 +23,9 @@ export type RefreshEvent =
   | { type: "error"; error: string; needsReauth?: boolean };
 
 /** Where removal rules start on the bar; the pulls share everything before. */
-const RULES_AT = 0.92;
+const RULES_AT = 0.88;
+/** Where the push of edits made here starts. */
+const PUSH_AT = 0.94;
 
 /**
  * Refresh library: brings the signed-in user's library up to date from every
@@ -43,14 +45,41 @@ const RULES_AT = 0.92;
  * own 0–1, placed on the whole by how many sites are connected, so a library
  * linked to one site does not sit at half for the missing other.
  */
+type RefreshOptions = {
+  force?: boolean;
+  onProgress?: ProgressReporter;
+  /** The user's own client, for the removal rules and the push. Defaults to the cookie session's. */
+  supabase?: SupabaseClient<Database>;
+};
+
+/**
+ * One sync at a time per user: the background run, a press, a pull and a
+ * second tab all reach this, and two pulls racing each other's removal pass
+ * is how titles get archived by mistake. The lease lives in the database
+ * (migration 20261228120000) because each request may land on a different
+ * instance.
+ */
 export async function refreshLibrary(
   userId: string,
-  options: {
-    force?: boolean;
-    onProgress?: ProgressReporter;
-    /** The user's own client, for the removal rules. Defaults to the cookie session's. */
-    supabase?: SupabaseClient<Database>;
-  } = {},
+  options: RefreshOptions = {},
+): Promise<RefreshResult> {
+  const admin = createAdminClient();
+  const { data: claimed, error } = await admin.rpc("claim_library_sync", { p_user_id: userId });
+  // A lease that cannot be read fails open: the lock only stops two runs
+  // racing, and a sync that never runs is the worse failure.
+  if (error) console.error("[library-refresh] sync lock unavailable:", error.message);
+  else if (claimed !== true) return { ok: true, message: "A sync is already running." };
+
+  try {
+    return await runRefresh(userId, options);
+  } finally {
+    await admin.rpc("release_library_sync", { p_user_id: userId });
+  }
+}
+
+async function runRefresh(
+  userId: string,
+  options: RefreshOptions,
 ): Promise<RefreshResult> {
   const { force = false, onProgress } = options;
 
@@ -79,22 +108,13 @@ export async function refreshLibrary(
       onProgress: progressSlice(onProgress, 0, RULES_AT * malShare),
     });
   } catch (cause) {
-    if (cause instanceof MalAuthError) {
-      malError = {
-        message: "Your MyAnimeList connection expired. Please reconnect.",
-        needsReauth: true,
-      };
-    } else if (cause instanceof MalRateLimitError) {
-      malError = {
-        message: "MyAnimeList is rate limiting us. Try again in a few minutes.",
-      };
-    } else {
-      malError = { message: (cause as Error).message };
-    }
+    const failure = describeSyncError(cause, "MyAnimeList", "pull");
+    malError = { message: failure.error, needsReauth: failure.needsReauth };
   }
 
   // --- AniList -------------------------------------------------------------
   let anilistAdded = 0;
+  let anilistUpdated = 0;
   let anilistPulled = false;
   let anilistError: string | null = null;
 
@@ -104,24 +124,32 @@ export async function refreshLibrary(
       onProgress: progressSlice(onProgress, RULES_AT * malShare, RULES_AT),
     });
     anilistAdded = anilist.entriesAdded;
+    anilistUpdated = anilist.entriesUpdated;
     anilistPulled = !anilist.skipped;
   } catch (cause) {
-    if (cause instanceof AniListAuthError) {
-      anilistError = "Your AniList connection expired. Please reconnect.";
-    } else if (cause instanceof AniListRateLimitError) {
-      anilistError = "AniList is rate limiting us. Try again in a few minutes.";
-    } else {
-      anilistError = (cause as Error).message;
-    }
+    anilistError = describeSyncError(cause, "AniList", "pull").error;
   }
 
   // After both pulls, so titles either site just brought in, statuses that
   // changed there and genres the sync added are all checked against the
   // user's removal rules. A failure here must not hide what the sync did.
   onProgress?.("Applying your removal rules", RULES_AT);
-  const rules = await enforceRemovalRules(options.supabase ?? (await createClient()), userId).catch(
-    () => null,
-  );
+  const supabase = options.supabase ?? (await createClient());
+  const rules = await enforceRemovalRules(supabase, userId).catch(() => null);
+
+  // Then out: edits made here that have not reached the sites yet (a
+  // background push that failed, an edit made offline, an AniList edit the
+  // pull just took for MyAnimeList). After the pull, so an edit superseded by
+  // a newer one on a site was already dropped rather than pushed over it.
+  onProgress?.("Sending your changes", PUSH_AT);
+  const pending = await supabase
+    .from("user_entries")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .is("archived_at", null)
+    .or("pending_sync_at.not.is.null,anilist_pending_at.not.is.null");
+  const toPush = pending.count ?? 0;
+  const pushed = toPush > 0 ? await pushAllPending(supabase, userId) : null;
 
   // MyAnimeList down with nothing from AniList is a failure. One side down
   // while the other pulled still moved the library forward, so it reports
@@ -139,6 +167,9 @@ export async function refreshLibrary(
     message: describeRefresh({
       mal,
       anilistAdded,
+      anilistUpdated,
+      pushed: pushed?.ok ? toPush : 0,
+      pushFailed: pushed?.ok === false ? pushed.error : null,
       rulesRemoved: rules?.removed ?? 0,
       malFailed: malError !== null,
       malExpired: malError?.needsReauth === true,
@@ -151,6 +182,11 @@ export async function refreshLibrary(
 export function describeRefresh(run: {
   mal: Pick<SyncResult, "skipped" | "entries" | "removed"> | null;
   anilistAdded: number;
+  anilistUpdated?: number;
+  /** Edits made here that went out to the sites. */
+  pushed?: number;
+  /** Why the push stopped, when it did. */
+  pushFailed?: string | null;
   rulesRemoved: number;
   malFailed: boolean;
   malExpired?: boolean;
@@ -163,10 +199,12 @@ export function describeRefresh(run: {
     if (run.mal.removed > 0) parts.push(`${run.mal.removed} removed`);
   }
   if (run.anilistAdded > 0) parts.push(`${run.anilistAdded} added from AniList`);
+  if (run.anilistUpdated) parts.push(`${run.anilistUpdated} updated from AniList`);
+  if (run.pushed) parts.push(`${run.pushed} ${run.pushed === 1 ? "change" : "changes"} sent`);
   if (run.rulesRemoved > 0) parts.push(`${run.rulesRemoved} removed by your rules`);
 
   // Everything connected was already fresh, and nothing failed.
-  if (parts.length === 0 && !run.malFailed && !run.anilistFailed) {
+  if (parts.length === 0 && !run.malFailed && !run.anilistFailed && !run.pushFailed) {
     return "Already up to date.";
   }
 
@@ -174,5 +212,6 @@ export function describeRefresh(run: {
   else if (run.malFailed) parts.push("MyAnimeList could not be reached");
   if (run.anilistFailed) parts.push("AniList could not be reached");
 
-  return parts.join(", ") + ".";
+  const sentence = parts.length > 0 ? parts.join(", ") + "." : "";
+  return run.pushFailed ? `${sentence} ${run.pushFailed}`.trim() : sentence;
 }

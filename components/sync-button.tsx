@@ -2,23 +2,20 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Link } from "konsta/react";
 import { Loader2, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
 
 import { SyncProgressBar } from "@/components/sync-progress";
 import { Button } from "@/components/ui/button";
 import type { SyncProgress } from "@/lib/sync/progress";
-import { readSyncEvents } from "@/lib/sync/read-sync-events";
-import type { RefreshEvent } from "@/lib/sync/refresh-library";
+import { runLibraryRefresh, toastOutcome } from "@/lib/sync/run-library-refresh";
 import { useIsOffline } from "@/lib/hooks/use-is-offline";
 
 /**
- * Refresh library: brings changes made on MyAnimeList and AniList in.
- *
- * Named for what it does rather than "Sync", because it only ever reads from
- * the two sites. Writing the library out to them is a separate action on
- * /settings ("Copy between sites"), behind a confirmation, and the two used
- * to share a word that hid the difference.
+ * Sync now: brings changes made on MyAnimeList and AniList in, then sends out
+ * the progress edits made here that have not reached them yet. Copying a
+ * whole library from one site to the other is a separate action on /settings
+ * ("Copy between sites"), behind a confirmation.
  *
  * Deliberately quiet at rest: a ghost button that reads as the shelf's
  * last-synced time, with a dot when a refresh is due, so it sits beside the
@@ -40,6 +37,7 @@ export function SyncButton({
   stale,
   dueAt = null,
   hidden = false,
+  compact = false,
 }: {
   lastSyncedLabel: string;
   stale: boolean;
@@ -47,6 +45,11 @@ export function SyncButton({
   dueAt?: number | null;
   /** Only the background refresh, with no button: see AutoRefresh. */
   hidden?: boolean;
+  /**
+   * An icon for a navbar, as the library draws it: the last-synced time moves
+   * into its label, and a pressed run reports by toast with no bar.
+   */
+  compact?: boolean;
 }) {
   const router = useRouter();
   // Nothing to pull from while offline; the auto-run waits for "online".
@@ -67,66 +70,19 @@ export function SyncButton({
     setQuiet(auto);
     setProgress({ step: "Starting", value: 0 });
 
-    let finished = false;
-    const fail = (message: string, needsReauth?: boolean) => {
-      finished = true;
-      if (auto) return;
-      if (!needsReauth) return void toast.error(message);
-      toast.error(message, {
-        action: {
-          label: "Reconnect",
-          // A full page load: the route redirects on to MyAnimeList.
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-          onClick: () => window.location.assign("/api/mal/connect"),
-        },
-      });
-    };
+    const outcome = await runLibraryRefresh({
+      auto,
+      onProgress: (step, value) => setProgress({ step, value }),
+    });
+    // A background run fails quietly: the dot stays up, and nothing is retried
+    // until the page is opened again.
+    if (!auto) toastOutcome(outcome);
 
-    try {
-      const response = await fetch(
-        "/api/library-refresh",
-        auto
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ auto: true }),
-            }
-          : { method: "POST" },
-      );
-
-      if (!response.ok || !response.body) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        fail(body?.error ?? "The refresh could not start. Please try again.");
-        return;
-      }
-
-      await readSyncEvents<RefreshEvent>(response.body, (event) => {
-        if (event.type === "progress") {
-          setProgress({ step: event.step, value: event.value });
-        } else if (event.type === "done") {
-          finished = true;
-          if (!auto) toast.success(event.message);
-        } else {
-          fail(event.error, event.needsReauth);
-        }
-      });
-
-      // The stream closed without a last word: the server ran out of time.
-      // What was pulled stays pulled, and the next refresh carries on.
-      if (!finished) {
-        fail("The refresh was cut off before it finished. Run it again to continue.");
-      }
-    } catch {
-      if (!finished) fail("The connection dropped during the refresh. Run it again to continue.");
-    } finally {
-      running.current = false;
-      setProgress(null);
-      // Picks up the new shelf, the last-synced time, and any connection
-      // that expired mid-run.
-      router.refresh();
-    }
+    running.current = false;
+    setProgress(null);
+    // Picks up the new shelf, the last-synced time, and any connection that
+    // expired mid-run.
+    router.refresh();
   }
 
   const refreshInBackground = useEffectEvent(() => {
@@ -161,6 +117,39 @@ export function SyncButton({
 
   if (hidden) return null;
 
+  const label = `Sync now. ${lastSyncedLabel}${stale ? ", due for a refresh" : ""}.`;
+  const icon = pending ? (
+    <Loader2 aria-hidden className={compact ? "size-5 animate-spin" : "size-4 animate-spin"} />
+  ) : (
+    <span className="relative">
+      <RefreshCw aria-hidden className={compact ? "size-5" : "size-4"} />
+      {stale ? (
+        <span
+          aria-hidden
+          className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-background"
+        />
+      ) : null}
+    </span>
+  );
+
+  if (compact) {
+    return (
+      <Link
+        component="button"
+        type="button"
+        iconOnly
+        // Konsta types Link's props as an anchor's; linkProps reaches the
+        // button all the same.
+        linkProps={{ disabled: pending || offline, title: lastSyncedLabel }}
+        onClick={() => void run()}
+        aria-label={label}
+        className="disabled:opacity-50"
+      >
+        {icon}
+      </Link>
+    );
+  }
+
   return (
     <div className="grid justify-items-end gap-2">
       <Button
@@ -169,31 +158,17 @@ export function SyncButton({
         variant="ghost"
         disabled={pending || offline}
         onClick={() => void run()}
-        aria-label={`Refresh library. ${lastSyncedLabel}${
-          stale ? ", due for a refresh" : ""
-        }.`}
-        title="Bring in changes from MyAnimeList and AniList"
+        aria-label={label}
+        title="Sync with MyAnimeList and AniList"
         className="rounded-full font-normal text-muted-foreground"
       >
-        {pending ? (
-          <Loader2 aria-hidden className="animate-spin" data-icon="inline-start" />
-        ) : (
-          <span className="relative" data-icon="inline-start">
-            <RefreshCw aria-hidden className="size-4" />
-            {stale ? (
-              <span
-                aria-hidden
-                className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-background"
-              />
-            ) : null}
-          </span>
-        )}
-        {pending ? "Refreshing…" : lastSyncedLabel}
+        <span data-icon="inline-start">{icon}</span>
+        {pending ? "Syncing…" : lastSyncedLabel}
       </Button>
 
       {progress && !quiet ? (
         <SyncProgressBar
-          label="Refresh progress"
+          label="Sync progress"
           progress={progress}
           className="w-64 max-w-full"
         />
@@ -202,11 +177,4 @@ export function SyncButton({
   );
 }
 
-/**
- * The library's background refresh without the button, which lives on
- * /settings: opening the shelf still brings in changes from the sites once a
- * refresh is due, quietly, as the button would.
- */
-export function AutoRefresh({ dueAt }: { dueAt: number | null }) {
-  return <SyncButton hidden dueAt={dueAt} lastSyncedLabel="" stale={false} />;
-}
+

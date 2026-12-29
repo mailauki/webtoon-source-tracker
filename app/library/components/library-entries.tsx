@@ -27,6 +27,7 @@ import {
 import type { LibraryRow } from "@/lib/data/entries";
 import type { CollectionTarget } from "@/lib/data/collection-items";
 import type { Source } from "@/lib/data/rank-sources";
+import { overlay, useOutbox } from "@/lib/progress/outbox";
 
 /**
  * Status and source filtering, client-side.
@@ -341,9 +342,17 @@ export function LibraryEntries({
     setSelected,
   } = useLibraryFilters();
 
+  // Progress edits made offline and not saved yet, shown as if they were:
+  // filtered and sorted with everything else.
+  const queued = useOutbox();
+  const shelf =
+    queued.length === 0
+      ? entries
+      : entries.map((e) => overlay(e, queued, e.media_titles.num_chapters));
+
   // The same function the dice draws from, so the shelf and the roll can never
   // disagree about which titles a chip selection covers.
-  const visible = selectCandidates(entries, {
+  const visible = selectCandidates(shelf, {
     status,
     source,
     hideHiatus,

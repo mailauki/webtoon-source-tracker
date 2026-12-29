@@ -65,18 +65,6 @@ the app a re-sync cannot rebuild.
 anywhere (the only other mention of `AlertDialog` in the tree is the TODO
 comment pointing here). This is the natural first use.
 
-### `TODO(soft-delete)` — sync removal is a hard delete
-
-**Where:** `lib/sync/sync-list.ts`
-
-Entries missing from MAL are deleted outright, cascading to `entry_sources`.
-A 50%-of-existing-rows guard makes a *truncated* MAL response non-destructive,
-but a genuine MAL-side deletion is irreversible here — including source
-assignments that MAL never knew about.
-
-An `archived_at` column would make removals recoverable, at the cost of
-filtering it out of every library query.
-
 ### `TODO(encrypt-tokens)` — MAL tokens stored in plaintext
 
 **Where:** `lib/mal/token-store.ts`, `private.mal_tokens`
@@ -164,9 +152,10 @@ removal, then waiting for a sync to notice.
   progress and notes that no re-sync can rebuild. Two existing notes bear
   directly on this. `TODO(confirm-destructive)` wants the installed-but-never
   rendered `AlertDialog`, and this is a better first use than the source
-  delete: the blast radius is a whole title. `TODO(soft-delete)` wants an
-  `archived_at` column, and a *user-initiated* removal is the stronger argument
-  for one, because here the user can be deliberately wrong.
+  delete: the blast radius is a whole title. `archived_at` now
+  exists (sync removals archive rather than delete), and a *user-initiated*
+  removal is the stronger argument for it, because here the user can be
+  deliberately wrong.
 - **Two removals, and they must not sit next to each other unmarked.**
   "Remove from my library" deletes the row. "Dropped" is a `list_status` the
   progress editor already offers (`STATUSES` in `app/entry/[id]/components/progress-editor.tsx`)
@@ -215,7 +204,7 @@ just narrowed it to them.
   the library and every page that renders `CollectionFilters`.
   **Still to do:** add to collection. Bulk *removal* multiplies exactly the unrecoverable cascade
   `TODO(remove-entry)` is careful about, so it should come last if at all, and
-  not before `TODO(soft-delete)` makes it undoable.
+  not before it archives rather than deletes, so it can be undone.
 
 ### `TODO(authors)` — "more from this author"
 

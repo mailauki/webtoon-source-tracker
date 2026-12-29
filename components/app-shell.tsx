@@ -1,4 +1,5 @@
 import { OfflineBanner } from "@/components/offline-banner";
+import { OutboxFlusher } from "@/components/outbox-flusher";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { TabNav } from "@/components/tab-nav";
 import { ThemeDefault } from "@/components/theme-default";
@@ -54,6 +55,7 @@ function ShellFrame({
           accent={profile?.accent ?? null}
         />
       ) : null}
+      {profile?.id ? <OutboxFlusher userId={profile.id} /> : null}
       <div data-app-chrome className="sticky top-15 z-40">
         <OfflineBanner />
       </div>

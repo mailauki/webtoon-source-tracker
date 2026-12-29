@@ -219,14 +219,23 @@ export async function syncGenres(
 export async function fetchMalList(
   client: MalClient,
   onPage?: (entriesSoFar: number) => void,
+  /**
+   * Stop once the list reaches entries last changed before this (ISO time).
+   * The list comes newest-changed first, so everything after is older still.
+   * Such a run is `complete: false`, which is what keeps the removal step
+   * from reading the titles it never fetched as removed.
+   */
+  since?: string,
 ): Promise<{ entries: MalListEntry[]; pages: number; complete: boolean }> {
   const entries: MalListEntry[] = [];
   let pages = 0;
+  const cutoff = since ? new Date(since).getTime() : null;
 
   for (let page = 0; page < MAX_PAGES; page++) {
     const result = await getMangaList(client, {
       limit: PAGE_SIZE,
       offset: page * PAGE_SIZE,
+      sort: "list_updated_at",
     });
 
     entries.push(...result.data);
@@ -234,9 +243,48 @@ export async function fetchMalList(
     onPage?.(entries.length);
 
     if (!result.paging.next) return { entries, pages, complete: true };
+
+    const oldest = result.data.at(-1)?.list_status?.updated_at;
+    if (cutoff !== null && oldest && new Date(oldest).getTime() < cutoff) {
+      return { entries, pages, complete: false };
+    }
   }
 
   return { entries, pages, complete: false };
+}
+
+/** What a pull does with one title MyAnimeList returned that the user already has. */
+export type PullDecision =
+  /** Write MyAnimeList's progress over the row. */
+  | "take"
+  /** Leave the row alone. */
+  | "hold"
+  /** The row was removed here; bring it back with MyAnimeList's progress. */
+  | "revive";
+
+/**
+ * Last write wins, between an edit made here and one made on MyAnimeList.
+ *
+ * `remoteUpdatedAt` is when the entry last changed on MyAnimeList. A row with
+ * an edit saved here and not yet pushed keeps it unless MyAnimeList changed
+ * after it was made — then the newer edit, made over there, wins and the
+ * local one is dropped rather than pushed over it. A title removed here comes
+ * back only if it changed on MyAnimeList after the removal (re-added or
+ * edited there), which is also what makes the pull's own removals (archived,
+ * not deleted) recoverable. A title excluded from MyAnimeList is never
+ * written from it.
+ */
+export function pullDecision(
+  row: { pending_sync_at: string | null; archived_at: string | null; sync_to_mal: boolean },
+  remoteUpdatedAt: string | null,
+): PullDecision {
+  if (!row.sync_to_mal) return "hold";
+  const remote = remoteUpdatedAt ? new Date(remoteUpdatedAt).getTime() : null;
+  const newerThan = (at: string) => remote !== null && remote > new Date(at).getTime();
+
+  if (row.archived_at) return newerThan(row.archived_at) ? "revive" : "hold";
+  if (row.pending_sync_at) return newerThan(row.pending_sync_at) ? "take" : "hold";
+  return "take";
 }
 
 export async function syncMalList(
@@ -292,6 +340,14 @@ export async function syncMalList(
     expected = count ?? 0;
   }
 
+  // A background run fetches only what changed since the last one (with an
+  // hour's overlap for clock drift). A press reads the whole list, and only a
+  // whole list can tell what was removed.
+  const since =
+    !options.force && connection.last_synced_at
+      ? new Date(new Date(connection.last_synced_at).getTime() - 3_600_000).toISOString()
+      : undefined;
+
   const { entries: collected, pages, complete } = await fetchMalList(
     new MalClient(userId),
     report
@@ -301,6 +357,7 @@ export async function syncMalList(
             0.5 * Math.min(0.95, fetched / Math.max(expected, fetched + PAGE_SIZE)),
           )
       : undefined,
+    since,
   );
 
   if (collected.length === 0) {
@@ -468,44 +525,35 @@ export async function syncMalList(
     });
   }
 
-  // Rows this sync must not write over, for three different reasons.
-  //
-  // Archived: the user removed the title. Writing its progress back from
-  // MyAnimeList would make the removal look like it had silently failed, with
-  // the title reappearing on the shelf at the next sync.
-  //
-  // sync_to_mal = false: the user detached this title from MyAnimeList, either
-  // by excluding it or by removing it there while keeping it here. Their local
-  // progress is now the only copy that moves — lib/progress/save-progress.ts writes
-  // such a row from the request rather than from MAL's echo — so overwriting
-  // it here would silently undo every edit they make, and MAL's copy is stale
-  // or absent in exactly the case that matters.
-  //
-  // pending_sync_at set: the user saved progress on the entry page that has
-  // not been pushed yet. MyAnimeList's copy is the old one, so taking it would
-  // revert the edit before Sync ever sends it.
-  const { data: protectedRows, error: protectedError } = await admin
+  // What to do with the rows the user already has, decided per title by
+  // pullDecision: take MyAnimeList's progress, hold the row as it is, or
+  // revive a removed one. Only the rows that are not a plain "take" need
+  // reading — archived, excluded, or carrying an unpushed edit.
+  const { data: specialRows, error: specialError } = await admin
     .from("user_entries")
     .select("title_id, archived_at, sync_to_mal, pending_sync_at")
     .eq("user_id", userId)
     .or("archived_at.not.is.null,sync_to_mal.eq.false,pending_sync_at.not.is.null");
 
-  if (protectedError) {
-    throw new Error(`Protected-row lookup failed: ${protectedError.message}`);
+  if (specialError) {
+    throw new Error(`Protected-row lookup failed: ${specialError.message}`);
   }
 
-  // Archived is tracked separately for its own comment in the removal step
-  // below. Every protected row is exempt from that step too: it is held out of
-  // liveRows, which is what the step keeps, so without the exemption a row
-  // with an unsynced edit would be read as "gone from MyAnimeList" and
-  // deleted along with its entry_sources.
-  const archived = new Set(
-    (protectedRows ?? [])
-      .filter((r) => r.archived_at !== null)
-      .map((r) => r.title_id),
-  );
-  const protectedIds = new Set((protectedRows ?? []).map((r) => r.title_id));
-  const liveRows = entryRows.filter((r) => !protectedIds.has(r.title_id));
+  const special = new Map((specialRows ?? []).map((r) => [r.title_id, r]));
+  const liveRows = entryRows
+    .filter((r) => {
+      const existing = special.get(r.title_id);
+      return !existing || pullDecision(existing, r.mal_updated_at) !== "hold";
+    })
+    // Written over: a taken row's own unpushed edit lost to a newer one on
+    // MyAnimeList, so it is no longer pending, and a revived row is live.
+    .map((r) => ({ ...r, pending_sync_at: null, archived_at: null }));
+
+  // Every special row this pull does not write is exempt from the removal
+  // step: without the exemption a held row would read as "gone from
+  // MyAnimeList" and be archived.
+  const written = new Set(liveRows.map((r) => r.title_id));
+  const heldIds = [...special.keys()].filter((id) => !written.has(id));
 
   for (const batch of chunk(liveRows, BATCH_SIZE)) {
     const { error } = await admin
@@ -518,10 +566,11 @@ export async function syncMalList(
   report?.("Checking for removed titles", 0.9);
 
   //
-  // Deleting entries that are no longer on MAL cascades to entry_sources,
-  // destroying hand-entered source assignments. If MAL returned a partial list
-  // (a failed page, a transient error), an unguarded delete would wipe data
-  // that cannot be recovered. So removals only run when BOTH hold:
+  // A title no longer on MAL is archived, not deleted: its hand-entered
+  // entry_sources stay, and pullDecision brings it back if it reappears on
+  // MAL. Archiving is still a visible change to the shelf, and a partial list
+  // (a failed page, a transient error, a delta run) would archive titles the
+  // user still has. So removals only run when BOTH hold:
   //   a) every page was fetched without error, and
   //   b) the fetched count is more than half of what we already have.
   let removed = 0;
@@ -535,11 +584,6 @@ export async function syncMalList(
     .eq("user_id", userId)
     .is("archived_at", null);
 
-  // TODO(soft-delete): this is a hard delete, and it cascades to entry_sources
-  // — the hand-entered data no sync can rebuild. The 50% guard below makes a
-  // truncated MAL response non-destructive, but a genuine MAL-side deletion is
-  // still irreversible here. Consider an `archived_at` column so removals are
-  // recoverable. Highest-consequence code in the app; see TODO.md.
   const looksComplete =
     complete && (existingCount ?? 0) > 0 &&
     entryRows.length > (existingCount ?? 0) * 0.5;
@@ -588,24 +632,22 @@ export async function syncMalList(
     const exempt = [
       ...(anilistOnly ?? []).map((r) => r.id),
       ...(excluded ?? []).map((r) => r.title_id),
-      // Already removed by the user. MAL not returning them is expected, and
-      // deleting the row would destroy the entry_sources that archiving was
-      // chosen to preserve.
-      ...archived,
-      // Held out of the upsert above, so not in keepTitleIds either.
-      ...protectedIds,
+      // Held out of the upsert above (archived already, excluded, or with an
+      // unpushed edit), so not in keepTitleIds either.
+      ...heldIds,
     ];
     const keep = [...new Set([...keepTitleIds, ...exempt])];
 
-    const { data: deleted, error } = await admin
+    const { data: archivedNow, error } = await admin
       .from("user_entries")
-      .delete()
+      .update({ archived_at: now })
       .eq("user_id", userId)
+      .is("archived_at", null)
       .not("title_id", "in", `(${keep.join(",")})`)
       .select("id");
 
     if (error) throw new Error(`Removal failed: ${error.message}`);
-    removed = deleted?.length ?? 0;
+    removed = archivedNow?.length ?? 0;
   }
 
   // --- 5. Mark synced ------------------------------------------------------

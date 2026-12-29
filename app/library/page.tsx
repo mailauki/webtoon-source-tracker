@@ -23,11 +23,12 @@ import { getIsPro } from "@/lib/data/pro";
 import { getSources } from "@/lib/data/sources";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./components/empty-state";
+import { LibraryNotices } from "@/components/library-notices";
 import { LibraryToolbar } from "./components/library-toolbar";
 import NavToolbar from "@/components/nav-toolbar";
 import { SyncChangesButton } from "@/components/sync-changes-button";
-import { AutoRefresh } from "@/components/sync-button";
-import { nextRefreshDue } from "@/lib/sync/staleness";
+import { SyncButton } from "@/components/sync-button";
+import { countUnsynced, nextRefreshDue, syncSummary } from "@/lib/sync/staleness";
 
 const BIG_BUTTON = "h-11 w-full rounded-[10px] text-[17px] font-semibold";
 
@@ -143,7 +144,7 @@ export default async function LibraryPage() {
     .filter((s) => s.slug !== "other" || s.owner_id !== null)
     .map((s) => ({ value: s.slug ?? `custom-${s.id}`, label: s.name }));
 
-  const unsynced = entries.filter((e) => e.pending_sync_at !== null).length;
+  const unsynced = countUnsynced(entries);
 
   return (
     // Wraps the whole shell: the filter menu renders into the header slot and
@@ -167,12 +168,30 @@ export default async function LibraryPage() {
       <AppShell>
         <NavToolbar
           pageTitle="Library"
-          // Only while progress saved here is waiting to go out to the sites.
-          right={unsynced > 0 ? <SyncChangesButton count={unsynced} /> : undefined}
-          subnavbar={<LibraryToolbar statuses={statusChips} sources={sourceChips} />}
+          // Sync now, which also runs by itself once due; and Retry sync
+          // only while an edit saved here has not made it out to the sites.
+          right={
+            <>
+              {unsynced > 0 ? <SyncChangesButton count={unsynced} /> : null}
+              <SyncButton
+                compact
+                dueAt={refreshDueAt}
+                {...syncSummary([
+                  ...(malLinked ? [connection.last_synced_at] : []),
+                  ...(anilistLinked ? [anilist.last_synced_at] : []),
+                ])}
+              />
+            </>
+          }
+          subnavbar={
+            <LibraryToolbar statuses={statusChips} sources={sourceChips} total={entries.length} />
+          }
         />
         <div className="relative grid gap-4">
-          <AutoRefresh dueAt={refreshDueAt} />
+          <LibraryNotices
+            malExpired={connection?.status === "needs_reauth"}
+            anilistExpired={anilist?.status === "needs_reauth"}
+          />
           <LibraryEntries
             entries={entries}
             catalog={sources}
@@ -191,7 +210,7 @@ export default async function LibraryPage() {
             emptyUnfiltered={
               <EmptyState
                 title="Your library is empty"
-                body="Use the refresh button beside the title to bring your list in, or find a series to add."
+                body="Use the sync button at the top to bring your list in, or find a series to add."
                 actions={
                   <Button asChild className={BIG_BUTTON}>
                     <Link href="/search">Add your first series</Link>

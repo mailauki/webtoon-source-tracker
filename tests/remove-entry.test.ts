@@ -74,7 +74,7 @@ describe("archived titles stay out of the way", () => {
     // Deleting an archived row would destroy the entry_sources that archiving
     // was chosen to preserve.
     const exempt = source.slice(source.indexOf("const exempt = ["));
-    expect(exempt.slice(0, 400)).toContain("...archived");
+    expect(exempt.slice(0, 400)).toContain("...heldIds");
   });
 
   it("can still be read by id, so it can be restored", async () => {
@@ -115,7 +115,7 @@ describe("sync exclusion and remote removal converge on the pull", () => {
     // Holding them out of the upsert must not leave them out of the keep-list:
     // that would turn "not written" into "deleted", cascading to entry_sources.
     const exempt = source.slice(source.indexOf("const exempt = ["));
-    expect(exempt.slice(0, 400)).toContain("...archived");
+    expect(exempt.slice(0, 400)).toContain("...heldIds");
     expect(source).toContain('.eq("sync_to_mal", false)');
   });
 });
@@ -127,6 +127,6 @@ describe("unsynced progress survives a MyAnimeList pull", () => {
     // Held out of the upsert, or the pull would revert the edit; and exempt
     // from the removal step, which keeps only what was upserted.
     expect(source).toContain("pending_sync_at.not.is.null");
-    expect(source).toContain("...protectedIds,");
+    expect(source).toContain("...heldIds,");
   });
 });

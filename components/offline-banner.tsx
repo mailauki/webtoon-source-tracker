@@ -6,8 +6,8 @@ import { useIsOffline } from "@/lib/hooks/use-is-offline";
 
 /**
  * Shown while the connection is gone. Pages already visited still open (see
- * public/sw.js), and edits wait and send themselves on reconnect — Next's
- * `useOffline` holds Server Actions until the network is back.
+ * public/sw.js), and progress edits are kept on this device until they can be
+ * saved (lib/progress/outbox.ts), even across a reload.
  */
 export function OfflineBanner() {
   const offline = useIsOffline();
@@ -19,7 +19,7 @@ export function OfflineBanner() {
       className="flex items-center justify-center gap-2 bg-secondary px-4 py-2 text-[13px] text-secondary-foreground"
     >
       <WifiOff aria-hidden className="size-4" />
-      Offline — showing saved pages. Changes will send when you reconnect.
+      Offline — changes are saved on this device and sync when you reconnect.
     </div>
   );
 }

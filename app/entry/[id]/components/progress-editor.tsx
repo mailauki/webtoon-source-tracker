@@ -1,19 +1,26 @@
 "use client";
 
-import { useActionState, useId, useOptimistic, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useId,
+  useOptimistic,
+  useState,
+  useTransition,
+} from "react";
+import { useRouter } from "next/navigation";
 import { Check, ChevronsUpDown, Loader2, Minus, Plus, RefreshCw } from "lucide-react";
 
 import { List, ListButton, ListItem, Segmented, SegmentedButton } from "konsta/react";
 
-import {
-  saveProgressLocally,
-  syncProgress,
-  type ProgressState,
-} from "@/app/actions/progress";
+import { syncProgress, type ProgressState } from "@/app/actions/progress";
 import { Section } from "@/components/list-section";
 import type { EntryDetail } from "@/lib/data/entries";
 import { syncTargets, type LinkedSites } from "@/lib/data/sync-targets";
+import { countUnsynced } from "@/lib/sync/staleness";
+import { useIsOffline } from "@/lib/hooks/use-is-offline";
 import { useSettled } from "@/lib/hooks/use-settled";
+import { applyEdit, fieldsOf, overlay, saveProgressEdit, useOutbox } from "@/lib/progress/outbox";
 import { cn } from "@/lib/utils";
 import { useEditMode } from "./edit-mode";
 
@@ -57,12 +64,19 @@ export function ProgressEditor({
   const { targets, nowhereToSave, label: remote } = syncTargets(entry, linked);
   const total = useSettled(liveTotal, storedTotal) ?? storedTotal;
 
-  // What the library holds right now. Every save re-renders the page with it.
-  const saved: Progress = {
-    num_chapters_read: entry.num_chapters_read,
-    list_status: entry.list_status,
-    score: entry.score,
-  };
+  // What the library holds right now, with any edits made offline and not
+  // saved yet laid over it. Every save re-renders the page with it.
+  const saved: Progress = overlay(
+    {
+      id: entry.id,
+      num_chapters_read: entry.num_chapters_read,
+      list_status: entry.list_status,
+      score: entry.score,
+    },
+    useOutbox(),
+    total,
+  );
+  const offline = useIsOffline();
 
   // Every field moves the moment it is saved and stays moved until the
   // re-render carrying the saved row lands. If the save fails, React discards
@@ -70,7 +84,7 @@ export function ProgressEditor({
   // never claims a save that did not happen.
   const [shown, applyOptimistic] = useOptimistic(
     saved,
-    (current: Progress, patch: Partial<Progress>) => ({ ...current, ...patch }),
+    (current: Progress, fields: Record<string, string>) => applyEdit(current, fields, total),
   );
 
   // What is being typed in the chapter box, or null when nothing is: the box
@@ -79,8 +93,8 @@ export function ProgressEditor({
 
   const [state, action, isPending] = useActionState<ProgressState, FormData>(
     async (prev, formData) => {
-      applyOptimistic(patchFrom(formData, total));
-      return saveProgressLocally(prev, formData);
+      applyOptimistic(fieldsOf(formData));
+      return saveProgressEdit(formData, offline);
     },
     null,
   );
@@ -92,7 +106,10 @@ export function ProgressEditor({
   const syncFormId = useId();
 
   /** Saves one field to the library. Each control saves as it changes. */
-  function save(field: "num_chapters_read" | "list_status" | "score", value: string) {
+  function save(
+    field: "num_chapters_read" | "list_status" | "score" | "increment",
+    value: string,
+  ) {
     const formData = new FormData();
     formData.set("entry_id", String(entry.id));
     formData.set(field, value);
@@ -112,7 +129,19 @@ export function ProgressEditor({
   const optimisticChapters = shown.num_chapters_read;
   const atEnd = total !== null && total > 0 && optimisticChapters >= total;
   const locked = isPending || nowhereToSave;
-  const unsynced = entry.pending_sync_at !== null && targets.length > 0;
+  // A pending edit is pushed in the background just after it is saved, so a
+  // fresh one is on its way; only one that has sat there (or a failed AniList
+  // mirror) is stuck and offers a manual Sync.
+  const stuck = targets.length > 0 && countUnsynced([entry]) > 0;
+  const inFlight = targets.length > 0 && entry.pending_sync_at !== null && !stuck;
+  const router = useRouter();
+  // The push finishes after this render, so look again shortly for the row
+  // it cleared.
+  useEffect(() => {
+    if (!inFlight) return;
+    const timer = window.setTimeout(() => router.refresh(), 3_000);
+    return () => window.clearTimeout(timer);
+  }, [inFlight, entry.pending_sync_at, router]);
   const error =
     syncState?.ok === false ? syncState : state?.ok === false ? state : null;
   // Tinted, with the up/down chevron iOS puts on a picker, so edit mode reads
@@ -130,7 +159,7 @@ export function ProgressEditor({
         nowhereToSave
           ? "This title is only on AniList, and you've turned AniList syncing off for it — so there's nowhere to record progress."
           : targets.length > 0
-            ? `Changes save to your library. Sync sends them to ${remote}.`
+            ? `Changes save to your library and sync to ${remote}.`
             : "Changes save to your library."
       }
       footer={
@@ -151,8 +180,10 @@ export function ProgressEditor({
           ) : null}
           {targets.length > 0 && !nowhereToSave ? (
             <p className="flex items-center gap-1">
-              {unsynced ? (
+              {stuck ? (
                 `Not synced to ${remote} yet.`
+              ) : inFlight ? (
+                `Syncing to ${remote}…`
               ) : (
                 <>
                   <Check aria-hidden className="size-4" />
@@ -213,7 +244,8 @@ export function ProgressEditor({
                   type="button"
                   aria-label="One chapter back"
                   disabled={locked || optimisticChapters <= 0}
-                  onClick={() => saveChapters(optimisticChapters - 1)}
+                  // Relative, like the header's +1: see `increment`.
+                  onClick={() => (setTyped(null), save("increment", "-1"))}
                   className="px-3"
                 >
                   <Minus aria-hidden className="size-[18px]" />
@@ -222,7 +254,7 @@ export function ProgressEditor({
                   type="button"
                   aria-label="One chapter forward"
                   disabled={locked || atEnd}
-                  onClick={() => saveChapters(optimisticChapters + 1)}
+                  onClick={() => (setTyped(null), save("increment", "1"))}
                   className="px-3"
                 >
                   <Plus aria-hidden className="size-[18px]" />
@@ -288,7 +320,7 @@ export function ProgressEditor({
             />
           </>
         )}
-        {unsynced ? (
+        {stuck ? (
           <ListButton
             type="submit"
             linkProps={{ form: syncFormId, disabled: syncing || isPending }}
@@ -320,34 +352,3 @@ function Picker({ children }: { children: React.ReactNode }) {
   );
 }
 
-/**
- * What a submitted form will save, as the save itself reads it — including
- * the auto-complete it applies when the last chapter is reached with no
- * status sent (see lib/progress/save-progress.ts), so the optimistic status
- * agrees with the one the re-render will bring.
- */
-function patchFrom(
-  formData: FormData,
-  total: number | null | undefined,
-): Partial<Progress> {
-  const patch: Partial<Progress> = {};
-  const chapters = formData.get("num_chapters_read");
-  if (typeof chapters === "string" && chapters !== "" && Number.isInteger(Number(chapters))) {
-    patch.num_chapters_read = Math.max(0, Number(chapters));
-  }
-  const status = formData.get("list_status");
-  if (typeof status === "string" && status !== "") patch.list_status = status;
-  const score = formData.get("score");
-  if (typeof score === "string" && score !== "") patch.score = Number(score);
-
-  if (
-    patch.list_status === undefined &&
-    patch.num_chapters_read !== undefined &&
-    total &&
-    total > 0 &&
-    patch.num_chapters_read >= total
-  ) {
-    patch.list_status = "completed";
-  }
-  return patch;
-}
