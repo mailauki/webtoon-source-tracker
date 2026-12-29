@@ -46,7 +46,7 @@ const ROWS = [
 function setup(sort: Sort = DEFAULT_SORT) {
   return render(
     <LibraryFilters initial={{ status: "", source: "", sort }}>
-      <LibraryFilterMenu sources={[]} />
+      <LibraryFilterMenu sources={[]} statuses={[]} total={0} />
       <LibraryEntries
         entries={ROWS}
         emptyFiltered={<p>No titles match</p>}

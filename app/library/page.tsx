@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "./components/empty-state";
 import { LibraryNotices } from "@/components/library-notices";
 import { LibraryToolbar } from "./components/library-toolbar";
-import { StatusTabs } from "./components/library-filter-menu";
+import { LibraryFilterSidebar, StatusTabs } from "./components/library-filter-menu";
 import NavToolbar from "@/components/nav-toolbar";
 import { SyncChangesButton } from "@/components/sync-changes-button";
 import { SyncButton } from "@/components/sync-button";
@@ -184,7 +184,9 @@ export default async function LibraryPage() {
               />
             </>
           }
-          subnavbar={<LibraryToolbar sources={sourceChips} />}
+          subnavbar={
+            <LibraryToolbar sources={sourceChips} statuses={statusChips} total={entries.length} />
+          }
         />
         <div className="relative grid gap-4">
           <StatusTabs statuses={statusChips} total={entries.length} />
@@ -192,33 +194,39 @@ export default async function LibraryPage() {
             malExpired={connection?.status === "needs_reauth"}
             anilistExpired={anilist?.status === "needs_reauth"}
           />
-          <LibraryEntries
-            entries={entries}
-            catalog={sources}
-            collections={collections}
-            isPro={isPro}
-            emptyFiltered={
-              <EmptyState
-                title="No titles match"
-                body="Try a different filter, or look the title up on Search."
-              />
-            }
-            // Both empty states are supplied as rendered nodes and the grid
-            // picks between them: which one applies depends on the filters,
-            // which are client state, and a node cannot be chosen here
-            // without re-rendering this page per click.
-            emptyUnfiltered={
-              <EmptyState
-                title="Your library is empty"
-                body="Use the sync button at the top to bring your list in, or find a series to add."
-                actions={
-                  <Button asChild className={BIG_BUTTON}>
-                    <Link href="/search">Add your first series</Link>
-                  </Button>
-                }
-              />
-            }
-          />
+          <LibraryFilterSidebar sources={sourceChips} />
+          {/* The grid fits its columns to the shelf's width (a container
+              query, see LibraryEntries), which the open filter panel takes
+              from. */}
+          <div className="@container min-w-0">
+            <LibraryEntries
+              entries={entries}
+              catalog={sources}
+              collections={collections}
+              isPro={isPro}
+              emptyFiltered={
+                <EmptyState
+                  title="No titles match"
+                  body="Try a different filter, or look the title up on Search."
+                />
+              }
+              // Both empty states are supplied as rendered nodes and the grid
+              // picks between them: which one applies depends on the filters,
+              // which are client state, and a node cannot be chosen here
+              // without re-rendering this page per click.
+              emptyUnfiltered={
+                <EmptyState
+                  title="Your library is empty"
+                  body="Use the sync button at the top to bring your list in, or find a series to add."
+                  actions={
+                    <Button asChild className={BIG_BUTTON}>
+                      <Link href="/search">Add your first series</Link>
+                    </Button>
+                  }
+                />
+              }
+            />
+          </div>
         </div>
       </AppShell>
     </LibraryFilters>
