@@ -293,6 +293,21 @@ describe("entry card quick-access menu", () => {
     expect(formData.get("list_status")).toBe("completed");
   });
 
+  it("offers putting a title being read on hold, above completing it", async () => {
+    const user = await openMenu();
+    const items = (await screen.findAllByRole("menuitem")).map((i) => i.textContent);
+    expect(items.indexOf("Put on hold")).toBe(items.indexOf("Mark as completed") - 1);
+
+    await user.click(screen.getByRole("menuitem", { name: "Put on hold" }));
+    expect(saveProgressLocally.mock.calls[0][1].get("list_status")).toBe("on_hold");
+  });
+
+  it("offers on hold only from reading", async () => {
+    await openMenu(row({ list_status: "completed" }));
+    await screen.findByRole("menuitem", { name: "Mark as reading" });
+    expect(screen.queryByRole("menuitem", { name: "Put on hold" })).toBeNull();
+  });
+
   it("offers re-reading a title that is already completed", async () => {
     const user = await openMenu(row({ list_status: "completed" }));
     await user.click(
@@ -711,6 +726,24 @@ describe("AniList links in the card's actions", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/from AniList/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add Tapas" })).toBeNull();
+  });
+
+  it("says when AniList has no links", async () => {
+    stubAniList({ add: [], fill: [] });
+    await openSheet(row({ id: 108 }));
+
+    expect(
+      await screen.findByRole("button", { name: "No links found on AniList" }),
+    ).toBeDisabled();
+  });
+
+  it("says when AniList couldn't be checked", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => null })));
+    await openSheet(row({ id: 109 }));
+
+    expect(
+      await screen.findByRole("button", { name: "Couldn't check AniList for links" }),
+    ).toBeDisabled();
   });
 
   it("says it is checking AniList while the answer is on its way", async () => {

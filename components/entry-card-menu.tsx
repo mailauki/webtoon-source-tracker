@@ -6,9 +6,14 @@ import {
   Check,
   ExternalLink,
   Link2,
+  CloudOff,
   Loader2,
+  Pause,
   Pencil,
   Plus,
+  SearchX,
+	BookCheck,
+	BookmarkPlus,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -118,9 +123,9 @@ function fetchAniListLinks(entryId: number): Promise<AniListCardLinks | null> {
 /**
  * AniList's links for one entry, fetched the first time `enabled` is true.
  *
- * Undefined while the lookup is in flight, null when it failed or AniList
- * had nothing, so the list can say "checking" rather than flash its fallback
- * shortcuts and then swap them out.
+ * Undefined while the lookup is in flight and null when it failed, so the
+ * list can say "checking", and then "none" or "couldn't check", rather than a
+ * row silently vanishing. AniList having nothing is empty lists, not null.
  */
 export function useAniListCardLinks(
   entryId: number,
@@ -277,7 +282,7 @@ export function useEntryCardActions({
     {
       kind: "run",
       key: "add-chapter",
-      Icon: Plus,
+      Icon: BookmarkPlus,
       // The disabled reason belongs in the label: both surfaces render it, and
       // a greyed-out row with no explanation is a dead end on a phone, where
       // there is no title attribute to reveal on hover.
@@ -295,11 +300,27 @@ export function useEntryCardActions({
     },
   ];
 
+  // Parking a title is the other move from reading, so it sits beside
+  // finishing it; from any other status it is a trip to the entry page.
+  if (entry.list_status === "reading") {
+    actions.push({
+      kind: "run",
+      key: "on-hold",
+      Icon: Pause,
+      label: "Put on hold",
+      disabled: isPending || nowhereToSave,
+      run: () =>
+        run(() => submitPatch(entry, { list_status: "on_hold" }, offline), {
+          list_status: "on_hold",
+        }),
+    });
+  }
+
   if (status) {
     actions.push({
       kind: "run",
       key: "status",
-      Icon: Check,
+      Icon: BookCheck,
       label: status.label,
       disabled: isPending || nowhereToSave,
       run: () =>
@@ -365,6 +386,16 @@ export function useEntryCardActions({
       key: "anilist-loading",
       Icon: Loader2,
       label: "Checking AniList for links…",
+      disabled: true,
+      run: () => {},
+    });
+  } else if (open && anilistAdds.length === 0 && anilistFills.length === 0) {
+    // The lookup's answer, said rather than implied by a row vanishing.
+    actions.push({
+      kind: "run",
+      key: "anilist-none",
+      Icon: anilist === null ? CloudOff : SearchX,
+      label: anilist === null ? "Couldn't check AniList for links" : "No links found on AniList",
       disabled: true,
       run: () => {},
     });
