@@ -188,7 +188,10 @@ export default async function LibraryPage() {
             <LibraryToolbar sources={sourceChips} statuses={statusChips} total={entries.length} />
           }
         />
-        <div className="relative grid gap-4">
+        {/* Plain block flow, not a grid: Konsta's blocks carry 32px margins
+            that are meant to collapse into each other, and inside a grid they
+            stacked instead (notice, gap and shelf came to 80px). */}
+        <div className="relative">
           <StatusTabs statuses={statusChips} total={entries.length} />
           <LibraryNotices
             malExpired={connection?.status === "needs_reauth"}
@@ -197,8 +200,10 @@ export default async function LibraryPage() {
           <LibraryFilterSidebar sources={sourceChips} />
           {/* The grid fits its columns to the shelf's width (a container
               query, see LibraryEntries), which the open filter panel takes
-              from. */}
-          <div className="@container min-w-0">
+              from. A query container is its own formatting context, so the
+              shelf's top margin cannot collapse out through it: the wrapper
+              takes that margin instead, and collapses with the notice's. */}
+          <div className="@container mt-8 min-w-0 [&>:first-child]:mt-0">
             <LibraryEntries
               entries={entries}
               catalog={sources}
