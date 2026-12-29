@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "./components/empty-state";
 import { LibraryNotices } from "@/components/library-notices";
 import { LibraryToolbar } from "./components/library-toolbar";
+import { StatusTabs } from "./components/library-filter-menu";
 import NavToolbar from "@/components/nav-toolbar";
 import { SyncChangesButton } from "@/components/sync-changes-button";
 import { SyncButton } from "@/components/sync-button";
@@ -183,11 +184,10 @@ export default async function LibraryPage() {
               />
             </>
           }
-          subnavbar={
-            <LibraryToolbar statuses={statusChips} sources={sourceChips} total={entries.length} />
-          }
+          subnavbar={<LibraryToolbar sources={sourceChips} />}
         />
         <div className="relative grid gap-4">
+          <StatusTabs statuses={statusChips} total={entries.length} />
           <LibraryNotices
             malExpired={connection?.status === "needs_reauth"}
             anilistExpired={anilist?.status === "needs_reauth"}

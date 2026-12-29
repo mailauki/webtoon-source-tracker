@@ -393,8 +393,7 @@ export function LayoutToggle() {
 /**
  * The shelf by status, as tabs with counts: the way a list client lays out
  * "My List". The status is the filter a reader changes most, so it sits on
- * the shelf rather than in the sheet. Scrolls sideways when the row is
- * narrower than the tabs; a status with nothing in it has no tab.
+ * the shelf rather than in the sheet. A status with nothing in it has no tab.
  */
 export function StatusTabs({
   statuses,
@@ -408,7 +407,10 @@ export function StatusTabs({
   const tabs: FilterChip[] = [{ value: "", label: "All", count: total }, ...statuses];
 
   return (
-    <div className="min-w-0 grow overflow-x-auto [scrollbar-width:none]">
+    // Its own full-width row at the top of the shelf, starting on the
+    // cards' 16px inset and scrolling sideways to the screen edge, so the next
+    // tab is visibly cut off there: the cue that there are more.
+    <div className="overflow-x-auto px-4 [scrollbar-width:none]">
       <Segmented strong rounded role="tablist" aria-label="Status" className="w-max">
         {tabs.map((tab) => (
           <SegmentedButton
