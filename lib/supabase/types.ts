@@ -825,6 +825,7 @@ export type Database = {
       }
       user_entries: {
         Row: {
+          anilist_pending_at: string | null
           archived_at: string | null
           cover_url: string | null
           created_at: string
@@ -844,6 +845,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          anilist_pending_at?: string | null
           archived_at?: string | null
           cover_url?: string | null
           created_at?: string
@@ -863,6 +865,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          anilist_pending_at?: string | null
           archived_at?: string | null
           cover_url?: string | null
           created_at?: string
@@ -904,6 +907,8 @@ export type Database = {
     }
     Functions: {
       anilist_tokens_delete: { Args: { p_user_id: string }; Returns: undefined }
+      claim_library_sync: { Args: { p_user_id: string }; Returns: boolean }
+      release_library_sync: { Args: { p_user_id: string }; Returns: undefined }
       approve_collection_suggestion: {
         Args: { p_slug: string; p_suggestion_id: number }
         Returns: number

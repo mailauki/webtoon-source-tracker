@@ -42,10 +42,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const button = () => screen.getByRole("button", { name: /refresh library/i });
+const button = () => screen.getByRole("button", { name: /sync now/i });
 
 /**
- * Refresh library: the library's quiet, read-only sync.
+ * Sync now: the library's sync, in and out.
  *
  * Named apart from "Copy between sites" on /settings, which writes. These pin
  * the name, the progress bar the stream drives, and that what happened
@@ -77,7 +77,7 @@ describe("SyncButton", () => {
       method: "POST",
     });
     expect(button()).toBeDisabled();
-    expect(button()).toHaveTextContent("Refreshing…");
+    expect(button()).toHaveTextContent("Syncing…");
 
     act(() =>
       stream.send({
@@ -87,7 +87,7 @@ describe("SyncButton", () => {
       }),
     );
 
-    const bar = await screen.findByRole("progressbar", { name: "Refresh progress" });
+    const bar = await screen.findByRole("progressbar", { name: "Sync progress" });
     await waitFor(() => expect(bar).toHaveAttribute("aria-valuenow", "42"));
     expect(screen.getByText("Reading your MyAnimeList list…")).toBeInTheDocument();
 
@@ -137,7 +137,7 @@ describe("SyncButton", () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        "The refresh was cut off before it finished. Run it again to continue.",
+        "The sync was cut off before it finished. Run it again to continue.",
       ),
     );
   });
@@ -169,7 +169,7 @@ describe("SyncButton", () => {
       await waitFor(() =>
         expect(fetchMock).toHaveBeenCalledWith("/api/library-refresh", autoRequest),
       );
-      expect(button()).toHaveTextContent("Refreshing…");
+      expect(button()).toHaveTextContent("Syncing…");
 
       act(() => {
         stream.send({ type: "progress", step: "Updating titles", value: 0.5 });
@@ -217,5 +217,22 @@ describe("SyncButton", () => {
       });
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe("SyncButton in the library's navbar", () => {
+  it("is an icon that names the last sync, and syncs on a press", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ type: "done", message: "Already up to date." }) + "\n"),
+    );
+    render(<SyncButton compact lastSyncedLabel="Synced 5m ago" stale={false} />);
+
+    const sync = screen.getByRole("button", { name: /sync now\. synced 5m ago/i });
+    expect(sync).not.toHaveTextContent("Synced 5m ago");
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+
+    await userEvent.click(sync);
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Already up to date."));
   });
 });

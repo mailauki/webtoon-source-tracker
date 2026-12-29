@@ -9,13 +9,13 @@ import { toast } from "sonner";
 import { syncAllProgress } from "@/app/actions/progress";
 
 /**
- * Sends every title's unsynced progress to MyAnimeList and AniList.
+ * Retries the edits whose background push did not reach MyAnimeList or
+ * AniList: a site that was down, a rate limit, an expired connection.
  *
- * Edits on the entry page, the library cards and bulk edit save to the
- * library only; this is the one action that writes them out, so it is never
- * run in the background — the library's own refresh only ever reads.
- * Rendered only while something is waiting, by the library's navbar and by
- * Settings' sync section.
+ * Every edit pushes itself a moment after it is saved, and every sync sends
+ * what is left, so this is the failure path rather than the way edits go out.
+ * Rendered only while something is stuck (see countUnsynced), by the
+ * library's navbar and by Settings' sync section.
  */
 export function SyncChangesButton({ count }: { count: number }) {
   const router = useRouter();
@@ -48,7 +48,7 @@ export function SyncChangesButton({ count }: { count: number }) {
       className="gap-1.5 disabled:opacity-50"
     >
       {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
-      {pending ? "Syncing…" : `Sync ${count} ${count === 1 ? "change" : "changes"}`}
+      {pending ? "Syncing…" : `Retry sync (${count})`}
     </Link>
   );
 }

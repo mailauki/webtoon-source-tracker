@@ -54,8 +54,10 @@ export function SyncSection({
       footer={
         <>
           <p>
-            Progress you change is saved to your library first. Sync changes
-            sends your status, chapters and score to the linked accounts.
+            Progress you change is saved to your library and sent to your
+            linked accounts straight away. Sync now also brings in changes
+            made on the sites; when the same title changed in both places,
+            the newer change wins.
           </p>
           {!mal.linked ? (
             <p>Searching works without MyAnimeList — connect it to add titles and sync your list.</p>
@@ -66,7 +68,7 @@ export function SyncSection({
       <List strong inset dividers>
         {unsynced > 0 ? (
           <ListItem
-            title="Unsynced changes"
+            title="Changes not synced"
             footer={`${unsynced} ${unsynced === 1 ? "title" : "titles"}`}
             after={<SyncChangesButton count={unsynced} />}
           />

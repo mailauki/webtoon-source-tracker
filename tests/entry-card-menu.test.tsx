@@ -243,7 +243,7 @@ describe("entry card quick-access menu", () => {
     expect(item).toHaveAttribute("href", "/entry/7");
   });
 
-  it("submits one more chapter than the entry has read", async () => {
+  it("submits one more chapter, relative to what the library holds", async () => {
     const user = await openMenu();
     await user.click(
       await screen.findByRole("menuitem", { name: /Add 1 chapter/ }),
@@ -252,7 +252,8 @@ describe("entry card quick-access menu", () => {
     expect(saveProgressLocally).toHaveBeenCalledOnce();
     const formData = saveProgressLocally.mock.calls[0][1];
     expect(formData.get("entry_id")).toBe("7");
-    expect(formData.get("num_chapters_read")).toBe("42");
+    // Relative, so a stale card cannot overwrite newer progress.
+    expect(formData.get("increment")).toBe("1");
   });
 
   it("disables Add 1 chapter once every chapter is read", async () => {
@@ -498,7 +499,8 @@ describe("the actions sheet", () => {
 
     await vi.waitFor(() => expect(saveProgressLocally).toHaveBeenCalled());
     const formData = saveProgressLocally.mock.calls[0][1];
-    expect(formData.get("num_chapters_read")).toBe("42");
+    // Relative, so a stale card cannot overwrite newer progress.
+    expect(formData.get("increment")).toBe("1");
   });
 
   it("closes once an action is taken, rather than sitting over the shelf", async () => {

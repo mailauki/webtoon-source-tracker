@@ -27,10 +27,14 @@ import { syncGenres } from "./sync-list";
  *     entry — and its hand-entered entry_sources — on the say-so of a site
  *     that was never authoritative for it.
  *
- *  2. It does not overwrite progress on titles MAL also has. Those rows are
- *     MAL's to own, and syncMalList runs alongside this one; writing AniList's
- *     numbers over them would make the two syncs fight, with the last to run
- *     winning. Only AniList-only rows take their progress from here.
+ *  2. It overwrites progress only with a newer edit. syncMalList runs first
+ *     and leaves each row holding MAL's latest change time; an AniList entry
+ *     replaces the row's progress only when it changed after that (and after
+ *     any edit here not yet pushed) AND its values differ — see anilistWins.
+ *     The value check is what stops the two syncs fighting: the mirror writes
+ *     AniList just after MAL, so AniList's time is always a little newer, but
+ *     its values match. A MAL-backed row taken this way is marked pending, so
+ *     the push that ends every sync carries the AniList edit on to MAL.
  *
  *  3. It matches on `idMal` first and `anilist_media_id` second. The first is
  *     how an AniList entry lines up with a title the catalog already holds
@@ -55,9 +59,9 @@ export type PullAction =
  * The whole policy of this module in one function, kept pure so the two rules
  * that matter can be asserted without a database:
  *
- *  - A title MyAnimeList also has is never written from here. syncMalList owns
- *    those rows and runs alongside this pull; writing AniList's numbers over
- *    them would make the two syncs fight, with whichever ran last winning.
+ *  - A title MyAnimeList also has is never created from here: syncMalList
+ *    brings those rows in with MAL's own metadata. (A newer edit made on
+ *    AniList still reaches an existing row; see anilistWins.)
  *  - A title only AniList has is created, because nothing else ever will.
  *
  * `idMal` is what decides it — the id AniList itself publishes — not whether
@@ -73,12 +77,57 @@ export function pullActionFor(
   return knownAnilistOnly ? "entry_only" : "create";
 }
 
+/** An AniList list entry's progress, in the library's (MAL's) terms. */
+export type RemoteProgress = {
+  list_status: string;
+  num_chapters_read: number;
+  score: number;
+  /** When the entry last changed on AniList, ISO; null when it doesn't say. */
+  updatedAt: string | null;
+};
+
+/**
+ * Whether an entry from the user's AniList list should replace the progress
+ * the library holds for it: last write wins, and only a real change counts.
+ *
+ * Never for a title removed here or excluded from AniList. Otherwise when the
+ * values differ and AniList's change is later than both the row's own
+ * (`mal_updated_at`: MAL's change time, or a local edit's) and any edit here
+ * still waiting to be pushed.
+ */
+export function anilistWins(
+  row: {
+    archived_at: string | null;
+    sync_to_anilist: boolean;
+    pending_sync_at: string | null;
+    mal_updated_at: string | null;
+    list_status: string;
+    num_chapters_read: number;
+    score: number;
+  },
+  remote: RemoteProgress,
+): boolean {
+  if (row.archived_at || !row.sync_to_anilist || !remote.updatedAt) return false;
+  if (
+    row.list_status === remote.list_status &&
+    row.num_chapters_read === remote.num_chapters_read &&
+    row.score === remote.score
+  ) {
+    return false;
+  }
+  const at = new Date(remote.updatedAt).getTime();
+  const later = (than: string | null) => !than || at > new Date(than).getTime();
+  return later(row.mal_updated_at) && later(row.pending_sync_at);
+}
+
 export type AniListSyncResult = {
   skipped: boolean;
   /** Catalog rows created for titles the app had never seen. */
   titlesAdded: number;
-  /** user_entries rows created. Never updated-in-place for MAL-backed titles. */
+  /** user_entries rows created. */
   entriesAdded: number;
+  /** Existing rows that took a newer edit made on AniList. See anilistWins. */
+  entriesUpdated: number;
   complete: boolean;
   durationMs: number;
 };
@@ -102,6 +151,7 @@ export async function syncAniListList(
     skipped,
     titlesAdded: 0,
     entriesAdded: 0,
+    entriesUpdated: 0,
     complete: false,
     durationMs: Date.now() - startedAt,
   });
@@ -330,9 +380,88 @@ export async function syncAniListList(
     entriesAdded += data?.length ?? 0;
   }
 
-  // Deliberately no removal step. See the header: AniList is not authoritative
-  // for anything except the titles only it has, and even those may be tracked
-  // here after being removed there.
+  // --- 4. Edits made on AniList ---------------------------------------------
+  //
+  // Rows this pull did not just create, compared one by one: see anilistWins.
+  // A MAL-backed row that takes AniList's edit is marked pending so the push
+  // sends it on to MyAnimeList — but only while MyAnimeList can take it; with
+  // it unlinked or excluded the local row simply becomes the record.
+  report?.("Checking for changes made on AniList", 0.92);
+
+  const { data: mal } = await admin
+    .from("mal_connections")
+    .select("status")
+    .eq("user_id", userId)
+    .maybeSingle();
+  const malActive = mal?.status === "active";
+
+  const titleIds = [...new Set(entries.flatMap((e) => known.get(e.mediaId)?.id ?? []))];
+  const existing = new Map<
+    number,
+    {
+      id: number;
+      archived_at: string | null;
+      sync_to_anilist: boolean;
+      sync_to_mal: boolean;
+      pending_sync_at: string | null;
+      mal_updated_at: string | null;
+      list_status: string;
+      num_chapters_read: number;
+      score: number;
+    }
+  >();
+  for (const batch of chunk(titleIds, BATCH_SIZE)) {
+    const { data, error } = await admin
+      .from("user_entries")
+      .select(
+        "id, title_id, archived_at, sync_to_anilist, sync_to_mal, pending_sync_at, mal_updated_at, list_status, num_chapters_read, score",
+      )
+      .eq("user_id", userId)
+      .in("title_id", batch);
+    if (error) throw new Error(`Entry lookup failed: ${error.message}`);
+    for (const row of data ?? []) existing.set(row.title_id, row);
+  }
+
+  let entriesUpdated = 0;
+  for (const e of entries) {
+    const title = known.get(e.mediaId);
+    const row = title ? existing.get(title.id) : undefined;
+    if (!title || !row || !e.status) continue;
+
+    const mapped = toMalStatus(e.status);
+    const remote: RemoteProgress = {
+      list_status: mapped.status,
+      num_chapters_read: e.progress ?? 0,
+      score: toMalScore(e.score),
+      updatedAt: e.updatedAt ? new Date(e.updatedAt * 1000).toISOString() : null,
+    };
+    if (!anilistWins(row, remote)) continue;
+
+    const toMal = title.malBacked && malActive && row.sync_to_mal;
+    const update = admin
+      .from("user_entries")
+      .update({
+        list_status: remote.list_status,
+        num_chapters_read: remote.num_chapters_read,
+        score: remote.score,
+        is_rereading: mapped.is_rereading,
+        mal_updated_at: remote.updatedAt,
+        synced_at: now,
+        pending_sync_at: toMal ? now : null,
+      })
+      .eq("id", row.id);
+    // Guarded on the pending mark as read, so an edit made here while this
+    // ran is not overwritten.
+    const { error } = await (row.pending_sync_at
+      ? update.eq("pending_sync_at", row.pending_sync_at)
+      : update.is("pending_sync_at", null));
+    if (error) throw new Error(`Entry update failed: ${error.message}`);
+    entriesUpdated++;
+  }
+
+  // Deliberately no removal step. AniList is not authoritative for what is in
+  // the library, only for the titles only it has, and even those may be
+  // tracked here after being removed there.
 
   await admin
     .from("anilist_connections")
@@ -343,6 +472,7 @@ export async function syncAniListList(
     skipped: false,
     titlesAdded,
     entriesAdded,
+    entriesUpdated,
     complete,
     durationMs: Date.now() - startedAt,
   };

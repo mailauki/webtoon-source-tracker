@@ -5,8 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
+import { createAdminClient } from "@/lib/supabase/admin";
 import { progressSlice } from "@/lib/sync/progress";
-import { describeRefresh } from "@/lib/sync/refresh-library";
+import { describeRefresh, refreshLibrary } from "@/lib/sync/refresh-library";
 
 describe("progressSlice", () => {
   it("places a part's own 0–1 within its share of the whole", () => {
@@ -88,5 +89,47 @@ describe("describeRefresh", () => {
         malExpired: true,
       }),
     ).toBe("3 added from AniList, your MyAnimeList connection expired.");
+  });
+});
+
+describe("describeRefresh, with the push", () => {
+  const quiet = {
+    mal: null,
+    anilistAdded: 0,
+    rulesRemoved: 0,
+    malFailed: false,
+    anilistFailed: false,
+  };
+
+  it("counts edits sent and edits taken from AniList", () => {
+    expect(describeRefresh({ ...quiet, anilistUpdated: 2, pushed: 1 })).toBe(
+      "2 updated from AniList, 1 change sent.",
+    );
+  });
+
+  it("says why the push stopped", () => {
+    expect(
+      describeRefresh({
+        ...quiet,
+        mal: { skipped: false, entries: 5, removed: 0 },
+        pushFailed: "Synced 0 of 2. Your MyAnimeList connection expired. Please reconnect.",
+      }),
+    ).toBe(
+      "5 titles synced. Synced 0 of 2. Your MyAnimeList connection expired. Please reconnect.",
+    );
+  });
+});
+
+describe("refreshLibrary", () => {
+  it("does nothing while another sync for the same user is running", async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: null }));
+    vi.mocked(createAdminClient).mockReturnValue({ rpc } as never);
+
+    expect(await refreshLibrary("user-1")).toEqual({
+      ok: true,
+      message: "A sync is already running.",
+    });
+    // Not held, so not released either: the lease is the other run's.
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("claim_library_sync", { p_user_id: "user-1" });
   });
 });

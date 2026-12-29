@@ -13,6 +13,7 @@ const { saveProgressLocally, syncProgress } = vi.hoisted(() => ({
     async () => ({ ok: true, message: "Saved to MyAnimeList." }),
   ),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/actions/progress", () => ({ saveProgressLocally, syncProgress }));
 
 import { ProgressEditor } from "@/app/entry/[id]/components/progress-editor";

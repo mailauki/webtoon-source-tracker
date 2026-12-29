@@ -34,6 +34,21 @@ export function formatLastSynced(lastSyncedAt: string | null): string {
 }
 
 /**
+ * The sync button's label and due-dot, from the last-synced time of every
+ * linked site: the oldest decides, and a site never synced is oldest of all.
+ */
+export function syncSummary(syncedAts: (string | null)[]): {
+  lastSyncedLabel: string;
+  stale: boolean;
+} {
+  const oldest = syncedAts.includes(null) ? null : ([...syncedAts].sort()[0] ?? null);
+  return {
+    lastSyncedLabel: formatLastSynced(oldest),
+    stale: syncedAts.some((at) => isStale(at)),
+  };
+}
+
+/**
  * When the next background refresh is due, as epoch milliseconds.
  *
  * Takes the last-synced time of every site that can actually be pulled from
@@ -52,4 +67,25 @@ export function nextRefreshDue(
     ...syncedAts.map((at) => new Date(at as string).getTime()),
   );
   return earliest + thresholdMinutes * 60_000;
+}
+
+/** How long a background push gets before its edit counts as stuck. */
+const PUSH_GRACE_MS = 60_000;
+
+/**
+ * Titles whose edits have not reached the sites: what "Retry sync" counts.
+ *
+ * An edit pushes itself in the background a moment after it is saved, so a
+ * freshly pending row is on its way, not stuck — counting it would flash the
+ * button after every +1. A failed AniList mirror counts at once.
+ */
+export function countUnsynced(
+  rows: { pending_sync_at: string | null; anilist_pending_at?: string | null }[],
+  now = Date.now(),
+): number {
+  return rows.filter(
+    (r) =>
+      Boolean(r.anilist_pending_at) ||
+      (!!r.pending_sync_at && now - new Date(r.pending_sync_at).getTime() > PUSH_GRACE_MS),
+  ).length;
 }
