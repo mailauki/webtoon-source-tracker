@@ -131,7 +131,9 @@ export type AniListLink = { malMediaId: number; anilistMediaId: number };
  *
  * Both syncs call this with the mapping they already have in hand, because a
  * duplicate can only be recognised once the MyAnimeList row knows its AniList
- * id. The merge itself — what moves where, and why an entry that only existed
+ * id. That mapping is AniList's own idMal, so it also corrects an id a name
+ * match guessed wrong — see
+ * supabase/migrations/20261228130000_anilist_links_follow_idmal.sql. The merge itself — what moves where, and why an entry that only existed
  * on AniList stops syncing to MyAnimeList — is in
  * supabase/migrations/20261008120000_merge_duplicate_titles.sql.
  *

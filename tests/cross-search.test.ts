@@ -270,13 +270,13 @@ describe("mergeResults, lining up a missing idMal by name", () => {
     expect(merged[1]).toMatchObject({ anilist_media_id: 700, source: "anilist" });
   });
 
-  it("gives a MAL row to the first of two AniList hits claiming it by name", () => {
+  it("links neither of two AniList hits claiming one MAL row by name", () => {
     const merged = mergeResults(
       [malHit],
       [anilistHit, { ...anilistHit, anilist_media_id: 702 }],
     );
-    expect(merged.map((r) => r.anilist_media_id)).toEqual([700, 702]);
-    expect(merged.map((r) => r.source)).toEqual(["both", "anilist"]);
+    expect(merged.map((r) => r.anilist_media_id)).toEqual([null, 700, 702]);
+    expect(merged.map((r) => r.source)).toEqual(["mal", "anilist", "anilist"]);
   });
 
   it("does not second-guess an idMal that points elsewhere", () => {

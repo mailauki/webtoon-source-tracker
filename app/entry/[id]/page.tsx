@@ -11,6 +11,7 @@ import { EntryHeader } from "./components/entry-header";
 import { EntryMalLink } from "./components/entry-mal-link";
 import { EntryMoreInfo } from "./components/entry-more-info";
 import { EntryRemove } from "./components/entry-remove";
+import { EntryReportIssue } from "./components/entry-report-issue";
 import { EntrySyncStatus } from "./components/entry-sync-status";
 import { EntrySourceEditor } from "./components/entry-source-editor";
 import { EntryTags } from "./components/entry-tags";
@@ -299,6 +300,12 @@ export default async function EntryPage({ params }: PageProps<"/entry/[id]">) {
               </Suspense>
             ) : null}
           </EntrySyncStatus>
+
+          <EntryReportIssue
+            name={displayTitle(title)}
+            malMediaId={title.mal_media_id}
+            anilistMediaId={title.anilist_media_id}
+          />
 
           {/* Last on the page: this is the one action here
               that can reach past the app and change a list on another site. */}

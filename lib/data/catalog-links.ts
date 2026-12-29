@@ -16,7 +16,8 @@ const MAX_LINKS = 10;
  * Only fills a gap, never overwrites: the update is conditioned on
  * `anilist_media_id is null`, so an id the mirror resolved through AniList's
  * own `idMal` — which is AniList's statement rather than the app's inference —
- * always wins over a name match. Only rows that already exist are touched; a
+ * always wins over a name match. The reverse holds too: the next sync that
+ * finds an idMal for this title replaces a wrong guess (link_anilist_ids). Only rows that already exist are touched; a
  * title nobody tracks has no catalog row, and this does not create one.
  *
  * Written with the admin client because `media_titles` is a shared catalog
