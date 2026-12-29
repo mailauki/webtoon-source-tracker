@@ -195,7 +195,9 @@ describe.each(["grid", "row"] as const)("%s layout", (layout) => {
     it("says it is already on the shelf", () => {
       render(<EntryCard view={collectionView(item(12))} layout={layout} isPro />);
 
-      expect(screen.getByText("In library")).toBeInTheDocument();
+      // A row draws its badges twice, beside the title and in the footer,
+      // and CSS shows one per screen width; jsdom applies no CSS.
+      expect(screen.getAllByText("In library").length).toBeGreaterThan(0);
     });
   });
 
