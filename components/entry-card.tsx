@@ -2,7 +2,7 @@
 
 import { forwardRef, memo, useOptimistic, useState } from "react";
 import { Check } from "lucide-react";
-import { ListItem, Progressbar } from "konsta/react";
+import { ListItem } from "konsta/react";
 
 import { CoverImage } from "@/components/cover-image";
 import { AddTitleButton } from "@/components/add-title-button";
@@ -12,6 +12,7 @@ import {
   CardLink,
   InLibraryMark,
   MetaLine,
+  ProgressBar,
   SourceLine,
   StateBadges,
 } from "@/components/entry-card-parts";
@@ -300,11 +301,7 @@ const EntryGridBody = forwardRef<
             )
           }
         />
-        {/* Only for a tracked title with a known length: a catalog card has
-            no progress, and an ongoing series has nothing to divide by. */}
-        {entry && total ? (
-          <Progressbar className="bg-primary/20" progress={Math.min(entry.chaptersRead / total, 1)} />
-        ) : null}
+        <ProgressBar view={view} />
       </CardLink>
 
       <div className="absolute right-2 top-2 flex flex-col-reverse items-end gap-1">

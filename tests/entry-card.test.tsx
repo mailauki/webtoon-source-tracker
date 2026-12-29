@@ -378,3 +378,21 @@ describe("the adult-content badge", () => {
     expect(screen.queryByText("18+")).toBeNull();
   });
 });
+
+describe("card progress bar", () => {
+  const bar = (container: HTMLElement) => container.querySelector(".k-progressbar");
+
+  // 41 of 179, in both layouts.
+  it.each(["grid", "row"] as const)("shows how far through the title it is (%s)", (layout) => {
+    const { container } = render(<EntryCard entry={row()} layout={layout} isPro />);
+    const fill = bar(container)?.firstElementChild as HTMLElement | null;
+    expect(fill?.style.transform).toContain(`${(41 / 179) * 100 - 100}%`);
+  });
+
+  it.each(["grid", "row"] as const)("has none for an ongoing series (%s)", (layout) => {
+    const { container } = render(
+      <EntryCard entry={row([], { num_chapters: null })} layout={layout} isPro />,
+    );
+    expect(bar(container)).toBeNull();
+  });
+});
