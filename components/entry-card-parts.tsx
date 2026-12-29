@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { Check, Ellipsis, ExternalLink } from "lucide-react";
-import { Button, Glass } from "konsta/react";
+import { Button, Glass, Progressbar } from "konsta/react";
 
 import {
   HiatusBadge,
@@ -249,3 +249,23 @@ export function StateBadges({ view, overlay }: { view: EntryView; overlay: boole
   );
 }
 
+/**
+ * How far through the title the reader is, as a bar. Only for a tracked title
+ * with a known length: a catalog card has no progress, and an ongoing series
+ * has nothing to divide by.
+ */
+export function ProgressBar({
+  view: { entry, total },
+  className,
+}: {
+  view: EntryView;
+  className?: string;
+}) {
+  if (!entry || !total) return null;
+  return (
+    <Progressbar
+      className={cn("bg-primary/20", className)}
+      progress={Math.min(entry.chaptersRead / total, 1)}
+    />
+  );
+}

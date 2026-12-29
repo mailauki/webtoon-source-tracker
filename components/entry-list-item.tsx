@@ -9,6 +9,7 @@ import { CoverImage } from "@/components/cover-image";
 import {
   CardControls,
   MetaLine,
+  ProgressBar,
   SourceLine,
   StateBadges,
 } from "@/components/entry-card-parts";
@@ -44,8 +45,10 @@ const EntryListItem = forwardRef<
       {...trigger}
       ref={ref}
       className="relative"
-      // Right padding keeps the text clear of the trailing controls.
-      innerClassName={entry ? "pr-28" : "pr-16"}
+      // Right padding keeps the text clear of the trailing controls; min-w-0
+      // lets the column shrink to its share of the row, or a long title or
+      // the progress count pushes it out under those controls.
+      innerClassName={entry ? "min-w-0 pr-28" : "min-w-0 pr-16"}
       // No entry page means nowhere to go: an untracked title is a plain row.
       href={view.entryHref ?? undefined}
       chevron={false}
@@ -64,21 +67,16 @@ const EntryListItem = forwardRef<
       // titles. Preflight resets its size; Konsta's title styles it.
       title={<h3 className="line-clamp-2">{name}</h3>}
       subtitle={entry ? <SourceLine entry={entry} /> : undefined}
-      after={
-        entry ? (
-          <MetaLine
-            parts={[
-              progressLabel(entry.chaptersRead, total),
-            ]}
-          />
-        ) : undefined
-      }
+      // The count and its bar sit at the foot, as on the grid card: beside
+      // the title there was no room, and the trailing controls covered it.
       footer={
         <>
           <span className="flex flex-wrap gap-1">
             <StateBadges view={view} overlay={false} />
           </span>
           {view.note ? <MetaLine parts={[view.note]} /> : null}
+          {entry ? <MetaLine parts={[progressLabel(entry.chaptersRead, total)]} /> : null}
+          <ProgressBar view={view} className="mt-1 rounded-full" />
         </>
       }
     >
