@@ -67,15 +67,20 @@ const EntryListItem = forwardRef<
       // titles. Preflight resets its size; Konsta's title styles it.
       title={<h3 className="line-clamp-2">{name}</h3>}
       subtitle={entry ? <SourceLine entry={entry} /> : undefined}
-			after={
-				<span className="flex flex-wrap gap-1 max-w-32 mr-1 justify-end">
-					<StateBadges view={view} overlay={false} />
-				</span>
-			}
+      // Badges beside the title from sm up; on a phone that spot is under the
+      // trailing controls and squeezes the title, so they sit in the footer.
+      after={
+        <span className="mr-1 hidden max-w-32 flex-wrap justify-end gap-1 sm:flex">
+          <StateBadges view={view} overlay={false} />
+        </span>
+      }
       // The count and its bar sit at the foot, as on the grid card: beside
       // the title there was no room, and the trailing controls covered it.
       footer={
         <>
+          <span className="flex flex-wrap gap-1 sm:hidden">
+            <StateBadges view={view} overlay={false} />
+          </span>
           {view.note ? <MetaLine parts={[view.note]} /> : null}
           {entry ? <MetaLine parts={[progressLabel(entry.chaptersRead, total)]} /> : null}
           <ProgressBar view={view} className="mt-1 rounded-full max-w-xs" />
