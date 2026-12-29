@@ -12,7 +12,6 @@ import {
   Pencil,
   Plus,
   SearchX,
-	BookCheck,
 	BookmarkPlus,
   type LucideIcon,
 } from "lucide-react";
@@ -320,7 +319,7 @@ export function useEntryCardActions({
     actions.push({
       kind: "run",
       key: "status",
-      Icon: BookCheck,
+      Icon: Check,
       label: status.label,
       disabled: isPending || nowhereToSave,
       run: () =>

@@ -22,7 +22,11 @@ vi.mock("@/components/entry-card", () => ({
   ),
 }));
 
-import { LibraryFilterMenu, StatusTabs } from "@/app/library/components/library-filter-menu";
+import {
+  LibraryFilterMenu,
+  LibraryFilterSidebar,
+  StatusTabs,
+} from "@/app/library/components/library-filter-menu";
 import { LibraryFilters, LibraryEntries } from "@/app/library/components/library-entries";
 import { DEFAULT_SORT } from "@/lib/data/library-prefs";
 import type { LibraryRow } from "@/lib/data/entries";
@@ -72,7 +76,7 @@ function setup(initial = { status: "", source: "" }) {
   return render(
     <LibraryFilters initial={{ sort: DEFAULT_SORT, ...initial }}>
       <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
       <LibraryEntries
         entries={ROWS}
         emptyFiltered={<p>No titles match</p>}
@@ -107,12 +111,6 @@ async function openMenu() {
  * group rather than searched for document-wide.
  */
 async function choose(group: "Status" | "Source" | "Series", label: string) {
-  // The status is its own row of tabs on the shelf, not in the sheet.
-  if (group === "Status") {
-    if (screen.queryByRole("dialog")) await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("tab", { name: new RegExp(`^${label}`) }));
-    return;
-  }
   await openMenu();
   const chips = within(screen.getByRole("radiogroup", { name: group })).getAllByRole("radio");
   const match = chips.find((el) =>
@@ -205,7 +203,7 @@ describe("empty states", () => {
         initial={{ status: "", source: "", sort: DEFAULT_SORT }}
       >
         <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
         <LibraryEntries
           entries={[]}
           emptyFiltered={<p>No titles match</p>}
@@ -250,15 +248,33 @@ describe("persistence", () => {
 
   // Clearing is independent writes rather than one action, so each filter
   // that was set has to come back off — and the ones already off must not be
-  // written at all. The status tab is not the sheet's to reset.
-  it("clears every active filter at once, leaving the status tab", async () => {
+  // written at all.
+  it("clears every active filter at once, the status included", async () => {
     setup({ status: "reading", source: "webtoon" });
     await openMenu();
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
 
     expect(saveLibraryPrefs).toHaveBeenCalledWith({ source: "all" });
-    expect(saveLibraryPrefs).not.toHaveBeenCalledWith({ status: "all" });
-    expect(visibleIds()).toEqual([1, 2]);
+    expect(saveLibraryPrefs).toHaveBeenCalledWith({ status: "all" });
+    expect(visibleIds()).toEqual([1, 2, 3, 4]);
+  });
+
+  it("names the chosen status beside the filter icon, but not All", async () => {
+    setup({ status: "reading", source: "" });
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveTextContent("Reading");
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveAccessibleName("Filters: Reading");
+
+    await choose("Status", "All");
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveTextContent("");
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveAccessibleName("Filters");
+  });
+
+  // The wide-screen surface for the same filter.
+  it("picks a status from the tabs too", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("tab", { name: /^Reading/ }));
+    expect(saveLibraryPrefs).toHaveBeenCalledWith({ status: "reading" });
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveTextContent("Reading");
   });
 
   // Nothing to clear means no dead row in the menu.
@@ -291,7 +307,7 @@ describe("hide hiatus toggle", () => {
     return render(
       <LibraryFilters initial={{ sort: DEFAULT_SORT, ...initial }}>
         <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
         <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
@@ -342,7 +358,7 @@ describe("hide hiatus toggle", () => {
         initial={{ status: "", source: "", hideHiatus: true, sort: DEFAULT_SORT }}
       >
         <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
         <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
@@ -367,7 +383,7 @@ describe("hide hiatus toggle", () => {
     render(
       <LibraryFilters initial={{ status: "", source: "", sort: DEFAULT_SORT }}>
         <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
         <LibraryEntries
           entries={[row(9, "reading", ["webtoon"], "Title 9", null, [true])]}
           emptyFiltered={<p>No titles match</p>}
@@ -399,7 +415,7 @@ describe("owned only toggle", () => {
     return render(
       <LibraryFilters initial={{ sort: DEFAULT_SORT, ...initial }}>
         <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
         <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
@@ -451,7 +467,7 @@ describe("owned only toggle", () => {
         initial={{ status: "", source: "", ownedOnly: true, sort: DEFAULT_SORT }}
       >
         <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
         <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
@@ -476,7 +492,7 @@ describe("owned only toggle", () => {
     render(
       <LibraryFilters initial={{ status: "", source: "", sort: DEFAULT_SORT }}>
         <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
         <LibraryEntries
           entries={[row(1, "reading", ["webtoon"])]}
           emptyFiltered={<p>No titles match</p>}
@@ -506,7 +522,7 @@ describe("the hide-adult-titles toggle", () => {
         initial={{ status: "", source: "", sort: DEFAULT_SORT }}
       >
         <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
         <LibraryEntries
           entries={ROWS}
           emptyFiltered={<p>No titles match</p>}
@@ -572,7 +588,7 @@ describe("series filter", () => {
         initial={{ sort: DEFAULT_SORT, status: "", source: "", publication }}
       >
         <StatusTabs statuses={STATUSES} total={ROWS.length} />
-      <LibraryFilterMenu sources={SOURCES} />
+      <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
         <LibraryEntries
           entries={SHELF}
           emptyFiltered={<p>No titles match</p>}
@@ -624,5 +640,65 @@ describe("series filter", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(saveLibraryPrefs).toHaveBeenCalledWith({ publication: "all" });
     expect(visibleIds()).toEqual([7, 8, 9, 10, 11]);
+  });
+});
+
+describe("filter sidebar", () => {
+  // The environment's own localStorage is Node's, which lacks most of the
+  // Web Storage API; and jsdom has no matchMedia, so "wide" is stubbed.
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+    });
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(min-width: 1024px)" }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  function setupWide() {
+    return render(
+      <LibraryFilters initial={{ status: "", source: "", sort: DEFAULT_SORT }} entries={ROWS}>
+        <LibraryFilterMenu sources={SOURCES} statuses={STATUSES} total={ROWS.length} />
+        <LibraryFilterSidebar sources={SOURCES} />
+        <LibraryEntries
+          entries={ROWS}
+          emptyFiltered={<p>No titles match</p>}
+          emptyUnfiltered={<p>Nothing synced yet</p>}
+          isPro
+        />
+      </LibraryFilters>,
+    );
+  }
+
+  it("is closed by default, and the trigger toggles it instead of the sheet", async () => {
+    setupWide();
+    expect(screen.queryByRole("complementary", { name: "Filters" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    const sidebar = screen.getByRole("complementary", { name: "Filters" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(localStorage.getItem("library-filter-sidebar")).toBe("open");
+
+    // The same filters as the sheet, and they move the shelf.
+    const chips = within(within(sidebar).getByRole("radiogroup", { name: "Source" })).getAllByRole("radio");
+    await userEvent.click(chips.find((c) => c.textContent === "Tapas")!);
+    expect(saveLibraryPrefs).toHaveBeenCalledWith({ source: "tapas" });
+    expect(within(sidebar).getByText(/series$/)).toHaveTextContent(`${visibleIds().length} series`);
+
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    expect(screen.queryByRole("complementary", { name: "Filters" })).toBeNull();
+    expect(localStorage.getItem("library-filter-sidebar")).toBeNull();
+  });
+
+  it("leaves the status to the tabs and closes from its own button", async () => {
+    localStorage.setItem("library-filter-sidebar", "open");
+    setupWide();
+    const sidebar = screen.getByRole("complementary", { name: "Filters" });
+    expect(within(sidebar).queryByRole("radiogroup", { name: "Status" })).toBeNull();
+
+    await userEvent.click(within(sidebar).getByRole("button", { name: "Close filters" }));
+    expect(screen.queryByRole("complementary", { name: "Filters" })).toBeNull();
   });
 });

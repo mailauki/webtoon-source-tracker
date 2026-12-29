@@ -28,7 +28,13 @@ export default function Main({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <Page component="main" onScroll={handleScroll} className="pb-20">
+    <Page
+      component="main"
+      onScroll={handleScroll}
+      // Room for the library's filter panel while it is open (it marks the
+      // root; see LibraryFilterSidebar): its 18rem, inset 0.5rem, and a gap.
+      className="pb-20 transition-[padding] duration-400 lg:[:root[data-filter-sidebar]_&]:pl-[19rem]"
+    >
       <Header hideToolbar={hideToolbar} />
       {children}
     </Page>

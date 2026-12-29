@@ -410,7 +410,7 @@ export function LibraryEntries({
           {cards}
         </List>
       ) : (
-        <Block className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
+        <Block className="grid grid-cols-2 items-stretch gap-3 @min-[37.5rem]:grid-cols-3 @min-[37.5rem]:gap-5 @min-[60rem]:grid-cols-4 @min-[75rem]:grid-cols-5">
           {cards}
         </Block>
       )}
