@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
-import { Loader2, Tag as TagIcon, X } from "lucide-react";
+import { Loader2, Tag as TagIcon, TagPlus, X } from "lucide-react";
 import { Button, Chip } from "konsta/react";
 import { toast } from "sonner";
 
@@ -291,7 +291,7 @@ function AddTagPicker({
         disabled={pending}
         className="gap-1.5"
       >
-        {pending ? <Loader2 className="size-3.5 animate-spin" /> : <TagIcon className="size-3.5" />}
+        {pending ? <Loader2 className="size-3.5 animate-spin" /> : <TagPlus className="size-3.5" />}
         {verb}
       </Button>
     </form>
