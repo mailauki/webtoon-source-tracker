@@ -125,86 +125,18 @@ route could call it — the open questions are which direction a scheduled run
 should use (two-way is the only safe default) and the per-run write cap
 (`MAX_WRITES_PER_SIDE`), which assumes an interactive run.
 
-### `TODO(remove-entry)` — nothing can be taken off the shelf
+### `TODO(remove-entry)` — no removal from a card's quick actions
 
-**Where:** `components/entry-card-menu.tsx` (`useEntryCardActions`),
-`lib/mal/endpoints.ts` (beside `updateListStatus`), `app/entry/[id]/page.tsx`
+**Where:** `components/entry-card-menu.tsx` (`useEntryCardActions`, shared by
+the right-click menu and the ⋯ sheet)
 
-Titles only ever arrive. `addEntry` puts one on the list, `syncMalList` brings
-the rest in, and nothing anywhere says "I'm done with this, take it off." The
-only way a row leaves `user_entries` today is the sync noticing MAL no longer
-has it — which means opening MyAnimeList in another tab to do the actual
-removal, then waiting for a sync to notice.
+Removing a title shipped on the entry page (`EntryRemove`), in select mode, and
+through removal rules. A single card's quick actions still do not offer it, so
+from the shelf it takes select mode or opening the entry page.
 
-- **The endpoint exists and the client already speaks it.**
-  `DELETE /manga/{manga_id}/my_list_status`, and `RequestOptions` in
-  `lib/mal/client.ts` already lists `"DELETE"` as a method, so this is a
-  `deleteListStatus` next to `updateListStatus` in `lib/mal/endpoints.ts` and
-  nothing below it has to change.
-- **404 is a success here.** The documented response is 200 on removal and 404
-  when the title was not on the list — confirm against the API docs, but plan
-  for it: a double click, or a title already removed from another device, must
-  not surface as a failed removal when the user's intent has been satisfied.
-- **MAL first, as always.** Same non-negotiable ordering `updateProgress` and
-  `addEntry` both document. A local-only delete is silently undone by the next
-  sync, which re-adds the row from MAL's copy.
-- **The local delete cascades to `entry_sources`** — the URLs, per-source
-  progress and notes that no re-sync can rebuild. Two existing notes bear
-  directly on this. `TODO(confirm-destructive)` wants the installed-but-never
-  rendered `AlertDialog`, and this is a better first use than the source
-  delete: the blast radius is a whole title. `archived_at` now
-  exists (sync removals archive rather than delete), and a *user-initiated*
-  removal is the stronger argument for it, because here the user can be
-  deliberately wrong.
-- **Two removals, and they must not sit next to each other unmarked.**
-  "Remove from my library" deletes the row. "Dropped" is a `list_status` the
-  progress editor already offers (`STATUSES` in `app/entry/[id]/components/progress-editor.tsx`)
-  and keeps everything. They read almost identically as menu items and differ
-  by an irreversible cascade, so the destructive one needs to look destructive
-  wherever the two end up together.
-
-The card context menu is where the other per-title actions live, and the entry
-page needs it too — that is where someone lands once they have decided.
-
-### `TODO(bulk-edit)` — multi-select on the shelf
-
-**Where:** `app/library/components/library-entries.tsx` (selection belongs beside the
-filters), `components/entry-card.tsx`, `app/actions/progress.ts`
-
-Every action in the app is per title. Marking a finished series read, filing
-ten titles into a collection, attaching the same source to a batch that all
-came from one site — each is the same click repeated, and the shelf already
-knows how to show exactly the set someone wants to act on, because the chips
-just narrowed it to them.
-
-- **The closest existing surface is not actually a multi-select.**
-  `app/discover/collections/[id]/components/add-titles-dialog.tsx` looks like one — a filterable
-  list of library rows with a per-row state — but each row is its own form that
-  commits on click, and its `added` Set records what has already been written
-  rather than what is chosen. Worth reading for the list and the browser-side
-  filtering; it has no selection model to lift.
-- **It is a mode, not a checkbox.** A card's own click is already a link to its
-  entry page and its ⋯ button already opens `EntryCardSheet` (right-click opens
-  the same actions as a context menu on a desktop). All of that has to be
-  suppressed while selecting, or the first tap does two things. The state goes
-  in `<LibraryFilters>`, which already owns the rows and already spans the
-  header and the grid.
-- **The write side is the actual work.** MAL has no bulk endpoint, so N titles
-  is N sequential `PUT /manga/{id}/my_list_status` calls, and `lib/mal/client.ts`
-  deliberately does not retry a 403 over-quota. That makes a bulk action a
-  partial-failure problem rather than a loop: it needs per-title results, copy
-  that can say "7 of 10 applied", and it must leave the local cache untouched
-  for the three that failed — the invariant `updateProgress` spells out.
-- **One action taking many ids, not many actions.** Next dispatches Server
-  Actions sequentially per client, so firing N from the browser queues them
-  anyway and gives up any chance of reporting progress while they run.
-- **Done:** status change, quick-add a source, and removal (the per-title
-  dialog's library/MAL/AniList choices; Undo covers the library half only) —
-  `bulkEdit` in `app/actions/bulk-edit.ts`, `components/selection-bar.tsx`, on
-  the library and every page that renders `CollectionFilters`.
-  **Still to do:** add to collection. Bulk *removal* multiplies exactly the unrecoverable cascade
-  `TODO(remove-entry)` is careful about, so it should come last if at all, and
-  not before it archives rather than deletes, so it can be undone.
+Reuse `removeEntry` and the entry page's choices rather than a one-tap item:
+the library half archives and can be undone, but MyAnimeList and AniList
+removals cannot.
 
 ### `TODO(authors)` — "more from this author"
 

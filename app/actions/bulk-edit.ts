@@ -63,7 +63,7 @@ const bulkSchema = z.object({
 });
 
 /**
- * One edit applied to many titles. See TODO.md, `TODO(bulk-edit)`.
+ * One edit applied to many titles.
  *
  * One action taking many ids rather than many actions: Next runs a client's
  * Server Actions one at a time anyway. Each title goes through the same
