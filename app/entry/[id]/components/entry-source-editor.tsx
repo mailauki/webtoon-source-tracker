@@ -34,6 +34,17 @@ import {
 } from "@/app/actions/entry-sources";
 import { createCustomSource } from "@/app/actions/custom-sources";
 import { SubmitButton } from "@/components/auth/submit-button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Section } from "@/components/list-section";
 import { SourceFields, type EntrySource } from "@/components/source-fields";
 import { Input } from "@/components/ui/input";
@@ -279,6 +290,7 @@ export function EntrySourceEditor({
                     <RemoveButton
                       entryId={entryId}
                       sourceRowId={source.id}
+                      sourceName={source.sources?.name ?? "this source"}
                       onRemove={markRemoving}
                     />
                   </div>
@@ -721,13 +733,19 @@ function EditSourceForm({
   );
 }
 
+/**
+ * Confirmed rather than immediate: the link, progress and notes on a source
+ * are hand-entered, so this is the one deletion here no sync can rebuild.
+ */
 function RemoveButton({
   entryId,
   sourceRowId,
+  sourceName,
   onRemove,
 }: {
   entryId: number;
   sourceRowId: number;
+  sourceName: string;
   onRemove: (id: number) => void;
 }) {
   const [, action, isPending] = useActionState<EntrySourceState, FormData>(
@@ -738,27 +756,47 @@ function RemoveButton({
     null,
   );
 
-  // TODO(confirm-destructive): this deletes immediately on click, with no undo.
-  // The URL, per-source progress, and notes are hand-entered and unrecoverable
-  // — the one kind of data in this app that a sync cannot rebuild. Wrap in the
-  // AlertDialog from components/ui/alert-dialog.tsx (already installed, not yet
-  // used anywhere). See TODO.md.
+  // Dispatched from the click rather than by a form in the dialog: confirming
+  // closes the dialog, and a form unmounted with it may never submit.
+  function remove() {
+    const formData = new FormData();
+    formData.set("id", String(sourceRowId));
+    formData.set("entry_id", String(entryId));
+    startTransition(() => action(formData));
+  }
+
   return (
-    <form action={action}>
-      <input type="hidden" name="id" value={sourceRowId} />
-      <input type="hidden" name="entry_id" value={entryId} />
-      <Button
-        type="submit"
-        clear
-        rounded
-        inline
-        className="size-9 p-0 text-muted-foreground hover:text-alert"
-        disabled={sourceRowId < 0 || isPending}
-        aria-label="Remove source"
-      >
-        <Trash2 aria-hidden className="size-4" />
-      </Button>
-    </form>
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          type="button"
+          clear
+          rounded
+          inline
+          className="size-9 p-0 text-muted-foreground hover:text-alert"
+          disabled={sourceRowId < 0 || isPending}
+          aria-label="Remove source"
+        >
+          <Trash2 aria-hidden className="size-4" />
+        </Button>
+      </AlertDialogTrigger>
+
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove {sourceName}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            The link, progress and notes you saved for it are deleted, and it
+            can&rsquo;t be undone. The title stays in your library.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={remove}>
+            Remove
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

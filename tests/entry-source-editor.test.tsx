@@ -334,3 +334,47 @@ describe("outside edit mode", () => {
     expect(screen.getByRole("button", { name: /^Edit Tapas/ })).toBeInTheDocument();
   });
 });
+
+describe("removing a source", () => {
+  async function askToRemove() {
+    setup([source()]);
+    await userEvent.click(screen.getByRole("button", { name: "Remove source" }));
+    return screen.getByRole("alertdialog", { name: "Remove Tapas?" });
+  }
+
+  it("asks first, naming the source, and deletes nothing yet", async () => {
+    const dialog = await askToRemove();
+
+    expect(dialog).toHaveTextContent(/can’t be undone/);
+    expect(removeEntrySource).not.toHaveBeenCalled();
+  });
+
+  it("keeps the source when cancelled", async () => {
+    await askToRemove();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(removeEntrySource).not.toHaveBeenCalled();
+    expect(screen.getByText("Tapas")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Remove source" })).toHaveFocus();
+  });
+
+  it("keeps the source when dismissed with Escape", async () => {
+    await askToRemove();
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(removeEntrySource).not.toHaveBeenCalled();
+  });
+
+  it("deletes that source, once, when confirmed", async () => {
+    await askToRemove();
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(removeEntrySource).toHaveBeenCalledTimes(1);
+    const formData = removeEntrySource.mock.calls[0][1];
+    expect(formData.get("id")).toBe("55");
+    expect(formData.get("entry_id")).toBe("7");
+  });
+});
