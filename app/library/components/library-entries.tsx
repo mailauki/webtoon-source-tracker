@@ -52,7 +52,7 @@ import { overlay, useOutbox } from "@/lib/progress/outbox";
  * The multi-select lives here too: this already owns the rows and spans the
  * header (where the Select button starts it) and the grid (where cards are
  * picked), and the chips have just narrowed the shelf to the set someone
- * wants to act on. See TODO.md, `TODO(bulk-edit)`.
+ * wants to act on.
  */
 
 type Filters = {
