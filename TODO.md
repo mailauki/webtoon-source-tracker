@@ -53,18 +53,6 @@ Revisit only if MAL ships real OIDC discovery.
 
 ## Data safety
 
-### `TODO(confirm-destructive)` — no confirmation before deleting a source
-
-**Where:** `app/entry/[id]/components/entry-source-editor.tsx`
-
-Clicking the trash icon deletes immediately, with no undo. The URL, per-source
-progress, and notes are hand-entered and **unrecoverable** — the only data in
-the app a re-sync cannot rebuild.
-
-`components/ui/alert-dialog.tsx` is already installed but never rendered
-anywhere (the only other mention of `AlertDialog` in the tree is the TODO
-comment pointing here). This is the natural first use.
-
 ### `TODO(encrypt-tokens)` — MAL tokens stored in plaintext
 
 **Where:** `lib/mal/token-store.ts`, `private.mal_tokens`
@@ -149,10 +137,9 @@ removal, then waiting for a sync to notice.
   `addEntry` both document. A local-only delete is silently undone by the next
   sync, which re-adds the row from MAL's copy.
 - **The local delete cascades to `entry_sources`** — the URLs, per-source
-  progress and notes that no re-sync can rebuild. Two existing notes bear
-  directly on this. `TODO(confirm-destructive)` wants the installed-but-never
-  rendered `AlertDialog`, and this is a better first use than the source
-  delete: the blast radius is a whole title. `archived_at` now
+  progress and notes that no re-sync can rebuild. Confirm it with
+  `AlertDialog`, as the source delete does: the blast radius here is a whole
+  title. `archived_at` now
   exists (sync removals archive rather than delete), and a *user-initiated*
   removal is the stronger argument for it, because here the user can be
   deliberately wrong.

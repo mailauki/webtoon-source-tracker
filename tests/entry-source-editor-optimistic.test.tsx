@@ -122,6 +122,7 @@ describe("source edits show before the page re-renders", () => {
     render(<EntrySourceEditor entryId={7} sources={[tapas]} catalog={catalog} isPro />);
 
     await userEvent.click(screen.getByRole("button", { name: "Remove source" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(screen.getByText("Tapas")).not.toBeVisible();
     expect(screen.getByText("No source recorded yet.")).toBeInTheDocument();
 

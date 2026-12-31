@@ -42,7 +42,7 @@ import { Label } from "@/components/ui/label";
  *
  * Deleting is confirmed rather than immediate. It cascades to every item, and
  * the notes and ordering on them are hand-made — this is the same
- * unrecoverable-by-resync data the TODO(confirm-destructive) note is about.
+ * unrecoverable-by-resync data that removing a source also confirms for.
  * The titles are untouched: a collection holds catalog references, so deleting
  * one never takes anything out of the library.
  *
