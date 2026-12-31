@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { verifySession } from "@/lib/auth/dal";
+import { CARD_PARTS } from "@/lib/data/card-parts";
 import { ALL } from "@/lib/data/library-prefs";
 import { createClient } from "@/lib/supabase/server";
 
@@ -56,6 +57,8 @@ const prefsSchema = z.object({
   layout: prefSchema.optional(),
   official: prefSchema.optional(),
   hidePaid: z.boolean().optional(),
+  // The whole list of hidden card labels and buttons, not a change to it.
+  hiddenCardParts: z.array(z.enum(CARD_PARTS)).max(CARD_PARTS.length).optional(),
 });
 
 export type LibraryPrefsPatch = z.input<typeof prefsSchema>;
@@ -84,6 +87,7 @@ export async function saveLibraryPrefs(patch: LibraryPrefsPatch) {
     layout?: string | null;
     official?: string;
     hide_paid?: boolean;
+    hidden_card_parts?: string[];
   } = {
     user_id: userId,
   };
@@ -140,6 +144,10 @@ export async function saveLibraryPrefs(patch: LibraryPrefsPatch) {
   }
   if (parsed.data.hidePaid !== undefined) {
     row.hide_paid = parsed.data.hidePaid;
+  }
+  // An empty list is written too: it is "show everything again".
+  if (parsed.data.hiddenCardParts !== undefined) {
+    row.hidden_card_parts = parsed.data.hiddenCardParts;
   }
 
   if (Object.keys(row).length === 1) return;

@@ -1,9 +1,11 @@
+import { CardPartsProvider } from "@/components/card-parts-provider";
 import { OfflineBanner } from "@/components/offline-banner";
 import { OutboxFlusher } from "@/components/outbox-flusher";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { TabNav } from "@/components/tab-nav";
 import { ThemeDefault } from "@/components/theme-default";
-import { getProfile, type Profile } from "@/lib/auth/dal";
+import { getLibraryPrefs, getProfile, type Profile } from "@/lib/auth/dal";
+import { resolveHiddenCardParts } from "@/lib/data/card-parts";
 import Main from "@/components/main";
 
 /**
@@ -26,7 +28,12 @@ type ShellProps = {
 };
 
 export async function AppShell(props: ShellProps) {
-  return <ShellFrame {...props} profile={await getProfile()} />;
+  const [profile, prefs] = await Promise.all([getProfile(), getLibraryPrefs()]);
+  return (
+    <CardPartsProvider hidden={resolveHiddenCardParts(prefs?.hidden_card_parts)}>
+      <ShellFrame {...props} profile={profile} />
+    </CardPartsProvider>
+  );
 }
 
 /**

@@ -3,7 +3,7 @@ import NavToolbar from "@/components/nav-toolbar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Inset Konsta sections: a block title over a rounded list of rows. */
-const SECTIONS = [3, 2, 4, 2, 3];
+const SECTIONS = [3, 2, 4, 2, 3, 6];
 
 export default function SettingsLoading() {
   return (

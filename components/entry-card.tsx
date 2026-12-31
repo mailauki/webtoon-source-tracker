@@ -4,6 +4,7 @@ import { forwardRef, memo, useOptimistic, useState } from "react";
 import { Check } from "lucide-react";
 import { ListItem } from "konsta/react";
 
+import { useShowsCardPart } from "@/components/card-parts-provider";
 import { CoverImage } from "@/components/cover-image";
 import { AddTitleButton } from "@/components/add-title-button";
 import { RemoveFromCollectionButton } from "@/components/remove-from-collection-button";
@@ -254,6 +255,7 @@ const EntryGridBody = forwardRef<
   ref,
 ) {
   const { name, entry, total } = view;
+  const shows = useShowsCardPart();
 
   return (
     /* The corner controls cannot live inside the card link: the parser hoists
@@ -285,15 +287,15 @@ const EntryGridBody = forwardRef<
         <ListItem
           component="div"
           titleWrapClassName="[&>*:first-child]:line-clamp-1"
-          header={entry ? statusLabel(entry.listStatus) : undefined}
+          header={entry && shows("status") ? statusLabel(entry.listStatus) : undefined}
           // A heading, so a screen reader can jump between titles.
           title={<h3>{name}</h3>}
-          subtitle={entry ? <SourceLine entry={entry} /> : undefined}
+          subtitle={entry && shows("source") ? <SourceLine entry={entry} /> : undefined}
           footer={
             entry ? (
               <MetaLine
                 parts={[
-                  progressLabel(entry.chaptersRead, total),
+                  shows("progress") && progressLabel(entry.chaptersRead, total),
                 ]}
               />
             ) : (
