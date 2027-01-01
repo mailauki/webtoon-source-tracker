@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { Check, Ellipsis, ExternalLink } from "lucide-react";
 import { Button, Glass, Progressbar } from "konsta/react";
 
+import { useShowsCardPart } from "@/components/card-parts-provider";
 import {
   HiatusBadge,
   MatureBadge,
@@ -80,6 +81,7 @@ export function CardControls({
   view: EntryView;
   onOpenSheet: () => void;
 }) {
+  const shows = useShowsCardPart();
   const entry = view.entry;
   if (!entry) return null;
 
@@ -93,7 +95,7 @@ export function CardControls({
 
       Only the primary source gets a button. The rest are in the menu, which
       is the surface built for the full list. */}
-      {readAt && (
+      {readAt && shows("read") && (
         <GlassButton
           component="a"
           href={readAt.url!}
@@ -109,13 +111,15 @@ export function CardControls({
         </GlassButton>
       )}
 
-      <GlassButton
-        type="button"
-        onClick={onOpenSheet}
-        aria-label={`Actions for ${view.name}`}
-      >
-        <Ellipsis className="size-5" />
-      </GlassButton>
+      {shows("actions") && (
+        <GlassButton
+          type="button"
+          onClick={onOpenSheet}
+          aria-label={`Actions for ${view.name}`}
+        >
+          <Ellipsis className="size-5" />
+        </GlassButton>
+      )}
     </>
   );
 }
@@ -238,13 +242,14 @@ function sourceParts(entry: NonNullable<EntryView["entry"]>): MetaPart[] {
  * SourceLine's job, and on a grid card "In library" is the InLibraryMark's.
  */
 export function StateBadges({ view, overlay }: { view: EntryView; overlay: boolean }) {
+  const badges = useShowsCardPart()("badges");
   const entry = view.entry;
   return (
     <>
-      {entry?.onHiatus ? <HiatusBadge overlay={overlay} /> : null}
-      {entry?.ownedOutright ? <OwnedBadge overlay={overlay} /> : null}
+      {badges && entry?.onHiatus ? <HiatusBadge overlay={overlay} /> : null}
+      {badges && entry?.ownedOutright ? <OwnedBadge overlay={overlay} /> : null}
       {!entry && view.entryHref && !overlay ? <TrackedBadge /> : null}
-      {view.mature ? <MatureBadge overlay={overlay} /> : null}
+      {badges && view.mature ? <MatureBadge overlay={overlay} /> : null}
     </>
   );
 }
@@ -261,7 +266,8 @@ export function ProgressBar({
   view: EntryView;
   className?: string;
 }) {
-  if (!entry || !total) return null;
+  const shows = useShowsCardPart();
+  if (!entry || !total || !shows("progress")) return null;
   return (
     <Progressbar
       className={cn("bg-primary/20", className)}

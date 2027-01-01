@@ -5,6 +5,7 @@ import { forwardRef } from "react";
 import { ListItem } from "konsta/react";
 
 import { AddTitleButton } from "@/components/add-title-button";
+import { useShowsCardPart } from "@/components/card-parts-provider";
 import { CoverImage } from "@/components/cover-image";
 import {
   CardControls,
@@ -16,6 +17,7 @@ import {
 import { RemoveFromCollectionButton } from "@/components/remove-from-collection-button";
 import { progressLabel, statusLabel } from "@/lib/data/entry-labels";
 import type { EntryView } from "@/lib/data/entry-view";
+import { cn } from "@/lib/utils";
 
 /**
  * One title as a row of a Konsta inset list: a thumbnail, the title, and one
@@ -39,6 +41,12 @@ const EntryListItem = forwardRef<
   ref,
 ) {
   const { name, entry, total } = view;
+  const shows = useShowsCardPart();
+  // Room for the trailing controls: two for a tracked title, one for Add.
+  // Hiding a button from Settings gives its share back to the text.
+  const controls = entry
+    ? Number(shows("read")) + Number(shows("actions")) + Number(Boolean(removable))
+    : 1;
 
   return (
     <ListItem
@@ -48,7 +56,7 @@ const EntryListItem = forwardRef<
       // Right padding keeps the text clear of the trailing controls; min-w-0
       // lets the column shrink to its share of the row, or a long title or
       // the progress count pushes it out under those controls.
-      innerClassName={entry ? "min-w-0 pr-28" : "min-w-0 pr-16"}
+      innerClassName={cn("min-w-0", controls === 1 && "pr-16", controls > 1 && "pr-28")}
       // No entry page means nowhere to go: an untracked title is a plain row.
       href={view.entryHref ?? undefined}
       chevron={false}
@@ -62,11 +70,11 @@ const EntryListItem = forwardRef<
           <CoverImage src={view.coverUrl} fallback="icon" sizes="80px" />
         </div>
       }
-      header={entry ? statusLabel(entry.listStatus) : undefined}
+      header={entry && shows("status") ? statusLabel(entry.listStatus) : undefined}
       // A heading, as the grid card's is, so a screen reader can jump between
       // titles. Preflight resets its size; Konsta's title styles it.
       title={<h3 className="line-clamp-2">{name}</h3>}
-      subtitle={entry ? <SourceLine entry={entry} /> : undefined}
+      subtitle={entry && shows("source") ? <SourceLine entry={entry} /> : undefined}
       // Badges beside the title from sm up; on a phone that spot is under the
       // trailing controls and squeezes the title, so they sit in the footer.
       after={
@@ -82,7 +90,7 @@ const EntryListItem = forwardRef<
             <StateBadges view={view} overlay={false} />
           </span>
           {view.note ? <MetaLine parts={[view.note]} /> : null}
-          {entry ? <MetaLine parts={[progressLabel(entry.chaptersRead, total)]} /> : null}
+          {entry && shows("progress") ? <MetaLine parts={[progressLabel(entry.chaptersRead, total)]} /> : null}
           <ProgressBar view={view} className="mt-1 rounded-full max-w-xs" />
         </>
       }

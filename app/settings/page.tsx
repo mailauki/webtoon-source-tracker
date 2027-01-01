@@ -17,6 +17,7 @@ import {
   getRemovalRules,
   getSources,
 } from "@/lib/data/sources";
+import { resolveHiddenCardParts } from "@/lib/data/card-parts";
 import { countUnmatchedToAniList } from "@/lib/data/cross-search";
 import { findDuplicates } from "@/lib/data/duplicates";
 import { getDismissedDuplicates, getLibrary } from "@/lib/data/entries";
@@ -30,6 +31,7 @@ import {
 import { AboutSection } from "./components/about-section";
 import { AccountSection } from "./components/account-section";
 import { AppearanceSection } from "./components/appearance-section";
+import { CardPartsSection } from "./components/card-parts-section";
 import { ContentSection } from "./components/content-section";
 import { ErrorBanner } from "./components/error-banner";
 import { LibraryNotices } from "@/components/library-notices";
@@ -200,6 +202,9 @@ export default async function SettingsPage({
           theme={profile?.theme ?? null}
           accent={profile?.accent ?? null}
           layout={prefs?.layout ?? null}
+        />
+        <CardPartsSection
+          initialHidden={resolveHiddenCardParts(prefs?.hidden_card_parts)}
         />
         <AboutSection />
       </div>

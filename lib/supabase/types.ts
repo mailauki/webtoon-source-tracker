@@ -362,6 +362,7 @@ export type Database = {
       }
       library_prefs: {
         Row: {
+          hidden_card_parts: string[]
           hide_hiatus: boolean
           hide_nsfw: boolean
           hide_paid: boolean
@@ -378,6 +379,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          hidden_card_parts?: string[]
           hide_hiatus?: boolean
           hide_nsfw?: boolean
           hide_paid?: boolean
@@ -394,6 +396,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          hidden_card_parts?: string[]
           hide_hiatus?: boolean
           hide_nsfw?: boolean
           hide_paid?: boolean
